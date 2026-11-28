@@ -4,6 +4,8 @@ AbstractionRole,individual,core,3
 AcceptedStatement,individual,xai,3
 AcceptedStatus,individual,core,3
 AccountingResult,class,hydro,4
+AdministrativeArea,class,core,4
+AlertLevel,individual,hydro,3
 AlluvialAquifer,class,hydro,4
 AlongRiverPosition,class,hydro,4
 AlongRiverPositionScheme,concept scheme,hydro,3
@@ -52,6 +54,7 @@ CoverStatus,class,hydro,4
 CoverStatusScheme,concept scheme,hydro,3
 CoverUnknown,individual,hydro,3
 Covered,individual,hydro,3
+CrisisLevel,individual,hydro,3
 CropAreaObservation,class,lulc,4
 CropChangeScenario,class,xai,4
 CropClass,class,lulc,4
@@ -72,7 +75,9 @@ DirectContact,individual,hydro,3
 Document,class,med-causal,4
 DocumentPassage,class,med-causal,4
 DocumentedLateral,individual,hydro,3
+DocumentedSameSite,individual,hydro,3
 DownstreamOfZone,individual,hydro,3
+DrinkingWaterSupplyResource,individual,hydro,3
 DrinkingWaterUse,individual,hydro,3
 DriverContribution,class,xai,4
 DriverGroup,class,causal,4
@@ -99,11 +104,13 @@ GeochemicalTracing,individual,med-causal,3
 GroundwaterBody,class,hydro,4
 GroundwaterHead,individual,hydro,4
 GroundwaterRecharge,individual,causal,4
+GroundwaterResource,individual,hydro,3
 GroundwaterSource,individual,hydro,3
 HeadAboveReferenceCount,individual,hydro,4
 HeadAboveReferenceShare,individual,hydro,4
 HeadChangeAtWell,individual,xai,3
 HeadChangePerHectare,individual,xai,3
+HeadDifferenceSummary,class,hydro,4
 HedgedFinding,individual,med-causal,3
 Hedging,class,med-causal,4
 HedgingScheme,concept scheme,med-causal,3
@@ -147,6 +154,7 @@ MonitoringRole,individual,core,3
 MonitoringStation,class,hydro,4
 MultilayerAquiferSystem,class,hydro,4
 NearAverageLevel,individual,xai,3
+NearbyComparison,individual,hydro,3
 NegativeResponse,individual,causal,3
 NoExchange,individual,med-causal,3
 NoNetChange,individual,xai,3
@@ -161,6 +169,8 @@ OutcropCoverage,class,hydro,4
 OutcropSearchZone,class,hydro,4
 Outcropping,individual,hydro,3
 OverCover,individual,hydro,3
+PairType,class,hydro,4
+PairTypeScheme,concept scheme,hydro,3
 ParcelZoneOverlap,class,lulc,4
 Partial,individual,core,2
 PartlyIrrigated,individual,lulc,3
@@ -193,12 +203,19 @@ ReferenceConditionScheme,concept scheme,xai,3
 ReferenceWindow,individual,xai,3
 RegionalRechargeStress,individual,xai,3
 RegisteredParcel,class,lulc,4
+ReinforcedAlertLevel,individual,hydro,3
 RejectedStatus,individual,core,3
 ReportedObservation,individual,core,3
 Resolution,class,core,4
 ResolutionScheme,concept scheme,core,3
 ResponseSign,class,causal,4
 ResponseSignScheme,concept scheme,causal,3
+RestrictedResource,class,hydro,4
+RestrictedResourceScheme,concept scheme,hydro,3
+RestrictionLevel,class,hydro,4
+RestrictionLevelScheme,concept scheme,hydro,3
+RestrictionOrder,class,hydro,4
+RestrictionPeriod,class,hydro,4
 ReturnFlowFraction,individual,xai,3
 RiverDischarge,individual,causal,4
 RiverDischargeGroup,individual,causal,3
@@ -213,6 +230,7 @@ RuleEvaluation,class,core,4
 RuleExecution,class,core,4
 RuleValidity,class,eo,4
 RuleValidityScheme,concept scheme,eo,3
+SameSiteCandidate,individual,hydro,3
 SatelliteIndexObservation,class,eo,4
 ScenarioAssumption,class,xai,4
 ScenarioEligibility,class,xai,4
@@ -221,6 +239,7 @@ SeasonalResidual,individual,xai,3
 SemiConfinedState,individual,hydro,3
 SgiClass,class,xai,4
 SgiClassScheme,concept scheme,xai,3
+ShallowMinusDeepHeadDifference,individual,hydro,4
 SimulatedHead,class,xai,4
 SoilDrainage,individual,causal,4
 SourceRecord,class,core,4
@@ -239,6 +258,7 @@ Supported,individual,core,2
 SurfaceToAquifer,individual,med-causal,3
 SurfaceWaterBody,class,hydro,4
 SurfaceWaterIntake,class,hydro,4
+SurfaceWaterResource,individual,hydro,3
 SurfaceWaterSource,individual,hydro,3
 SynthesisStatement,individual,med-causal,3
 TotalHeadChange,individual,xai,3
@@ -260,6 +280,7 @@ ValidatedRule,individual,eo,3
 VerticalLeakage,individual,causal,3
 VeryHighLevel,individual,xai,3
 VeryLowLevel,individual,xai,3
+VigilanceLevel,individual,hydro,3
 VolumeAllocation,class,hydro,4
 WaterBalanceEstimate,individual,med-causal,3
 WaterSource,class,hydro,4
@@ -269,7 +290,9 @@ WaterUse,class,hydro,4
 WaterUseScheme,concept scheme,hydro,3
 Watercourse,class,hydro,4
 WeatherCell,class,hydro,4
+WeeklyHeadDifferenceSummaryProcedure,individual,hydro,4
 WellLink,class,core,4
+WellPair,class,hydro,4
 WellZone,class,hydro,4
 WetSeason,individual,eo,3
 WithheldStatement,individual,xai,3
@@ -277,8 +300,11 @@ aboutGroundwaterBody,object property,med-causal,5
 aboutSection,object property,med-causal,5
 aboutUnit,object property,med-causal,5
 aboutWatercourse,object property,med-causal,5
+absenceCoverageEnd,datatype property,core,5
+absenceCoverageStart,datatype property,core,5
 accountedFor,object property,hydro,2
 accountingYear,datatype property,hydro,2
+administrativeJurisdiction,datatype property,hydro,5
 admitsConfidence,object property,causal,5
 aggregateMemberUnit,object property,med-causal,5
 allocatedTo,object property,hydro,2
@@ -348,6 +374,10 @@ daysAboveReference,datatype property,hydro,5
 daysObserved,datatype property,hydro,5
 decisionBasis,datatype property,core,5
 decisionMechanism,object property,causal,5
+deepInvestigationDepthM,datatype property,hydro,5
+deepOnlyWeeks,datatype property,hydro,5
+deepUnit,object property,hydro,5
+deepWell,object property,hydro,5
 definedInModule,annotation property,core,5
 demandCategory,object property,lulc,5
 demandThresholdM3,datatype property,core,5
@@ -369,6 +399,9 @@ facilityCount,datatype property,hydro,2
 fittingProtocol,datatype property,xai,5
 fluxM3s,datatype property,med-causal,5
 fluxUncertaintyM3s,datatype property,med-causal,5
+fractionNearZero,datatype property,hydro,5
+fractionNegative,datatype property,hydro,5
+fractionPositive,datatype property,hydro,5
 gaugeCode,datatype property,hydro,5
 groundElevationM,datatype property,core,5
 groundwaterBodyCode,datatype property,profile/eu,1
@@ -388,11 +421,13 @@ hedging,object property,med-causal,5
 horizontalDistanceM,datatype property,core,5
 hostedBy,object property,hydro,5
 imputedPumpingShare,datatype property,xai,5
+inAdministrativeArea,object property,core,5
 inDocument,object property,med-causal,5
 inGroundwaterBody,object property,hydro,5
 inRelease,object property,core,5
 inSection,object property,hydro,5
 initialStageDays,datatype property,lulc,5
+inseeCommuneCode,datatype property,profile/fr,5
 intakeMember,object property,hydro,5
 intersectedCell,object property,hydro,5
 intersectedPolygon,object property,hydro,5
@@ -410,30 +445,38 @@ layerOrder,datatype property,hydro,5
 layerUnit,object property,hydro,5
 lengthOnOutcropM,datatype property,core,5
 lengthOverCoverM,datatype property,hydro,5
+listedAlertZoneName,datatype property,hydro,5
 localInfluenceCode,datatype property,hydro,5
 localInfluenceComment,datatype property,hydro,5
+localSuperposition,datatype property,hydro,5
 localizedStatement,object property,med-causal,5
 locatedInPolygon,object property,hydro,5
 lowerUnit,object property,hydro,5
 mainStemLengthM,datatype property,hydro,5
 mappedOutcropAreaM2,datatype property,hydro,5
 matchedWeatherCell,object property,eo,5
+matchedWeeks,datatype property,hydro,5
 maxSoilWetness,datatype property,eo,5
 md5,datatype property,core,5
 meanClearAcquisitions,datatype property,eo,5
 measuredAt,object property,med-causal,5
 mechanism,object property,causal,5
+medianHeadDifferenceM,datatype property,hydro,5
 midSeasonStageDays,datatype property,lulc,5
+minMatchedWeeks,datatype property,hydro,5
 minMeanClearAcquisitions,datatype property,eo,5
 minValidPixels,datatype property,eo,5
 monitors,object property,hydro,5
 ndviThreshold,datatype property,eo,5
+nearZeroToleranceM,datatype property,hydro,5
 observedTrainingWeeks,datatype property,hydro,5
 offsetFromStemM,datatype property,core,5
 omitsPathway,object property,causal,5
 onMainNetwork,datatype property,hydro,5
 onMainStem,datatype property,hydro,5
 onWatercourse,object property,hydro,5
+orderNumber,datatype property,hydro,5
+orderStatus,datatype property,hydro,5
 outcropAreaM2,datatype property,hydro,5
 overlapAreaM2,datatype property,lulc,5
 overlapParcel,object property,lulc,5
@@ -441,7 +484,10 @@ overlapZone,object property,lulc,5
 overlapsSection,object property,hydro,5
 overlies,object property,hydro,5
 overrideCode,datatype property,lulc,5
+p10HeadDifferenceM,datatype property,hydro,5
+p90HeadDifferenceM,datatype property,hydro,5
 pageLabel,datatype property,med-causal,5
+pairType,object property,hydro,5
 parcelAreaM2,datatype property,lulc,5
 perennial,datatype property,lulc,5
 periodEnd,datatype property,core,5
@@ -478,6 +524,9 @@ releaseDate,datatype property,core,5
 reportingExtent,object property,hydro,2
 resolution,object property,core,5
 responseSign,object property,causal,5
+restrictedArea,object property,hydro,5
+restrictedResource,object property,hydro,5
+restrictionLevel,object property,hydro,5
 retrievalDate,datatype property,core,5
 role,object property,core,5
 rpgEdition,datatype property,profile/fr,1
@@ -506,7 +555,12 @@ sgiClass,object property,xai,5
 sgiReferenceEnd,datatype property,xai,5
 sgiUpperBound,datatype property,xai,5
 sgiValue,datatype property,xai,5
+shallowInvestigationDepthM,datatype property,hydro,5
+shallowOnlyWeeks,datatype property,hydro,5
+shallowUnit,object property,hydro,5
+shallowWell,object property,hydro,5
 sharedUnit,object property,hydro,5
+signedDate,datatype property,hydro,5
 simulatedAt,object property,xai,5
 simulatedHeadM,datatype property,xai,5
 sourceIdentifier,datatype property,core,5
@@ -539,6 +593,7 @@ usesGaugePool,object property,hydro,5
 validPixelCount,datatype property,eo,5
 verticalDatum,datatype property,core,5
 viaUnit,object property,causal,5
+vigieauOrderId,datatype property,profile/fr,5
 waterSource,object property,hydro,5
 waterUse,object property,hydro,5
 weightCell,object property,hydro,5

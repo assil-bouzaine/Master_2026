@@ -1,0 +1,81 @@
+# CQ9 · Answer status for drought-restriction context at a well's location
+# (common answer contract, docs/competency_questions.md §2 and §4 CQ9)
+#
+# Parameters  ?W            any IRI
+#             ?periodStart  xsd:date (inclusive start of requested period)
+#             ?periodEnd    xsd:date (inclusive end of requested period)
+#             ?resource     optional lulcw:RestrictedResource
+# Reads       asserted CQ9 facts (lulcw:AdministrativeArea, lulcw:RestrictionPeriod,
+#             lulcw:DataRelease absenceCoverageStart/End); no OWL reasoning.
+# Returns     one row: ?status in {not_applicable, unknown, partial, supported},
+#             ?communeCode, ?coverageStart, ?coverageEnd, ?nSegments, and ?reason in words.
+#             "no applicable restriction" is returned ONLY when status is supported (commune
+#             known and requested period completely inside the release's absence coverage) and no
+#             restriction segment overlaps. Missing commune or dates before coverage (e.g. < 2012)
+#             return unknown, never level 0 or "none".
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+PREFIX time: <http://www.w3.org/2006/time#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?W ?periodStart ?periodEnd ?status ?communeCode ?coverageStart ?coverageEnd ?nSegments ?reason
+WHERE {
+    {
+        SELECT ?W ?periodStart ?periodEnd
+               (COUNT(DISTINCT ?w) AS ?isWell)
+               (COUNT(DISTINCT ?area) AS ?hasCommune)
+               (SAMPLE(?cc) AS ?communeCode)
+               (SAMPLE(?c0) AS ?coverageStart)
+               (SAMPLE(?c1) AS ?coverageEnd) WHERE {
+            #bind-parameters
+            OPTIONAL {
+                ?W a lulcw:Piezometer .
+                BIND (?W AS ?w)
+                OPTIONAL {
+                    ?W lulcw:inAdministrativeArea ?area .
+                    ?area a lulcw:AdministrativeArea .
+                    OPTIONAL { ?area lulcw:inseeCommuneCode|lulcw:registerCode ?cc . }
+                    OPTIONAL {
+                        ?area lulcw:inRelease ?rel .
+                        ?rel lulcw:absenceCoverageStart ?c0 ; lulcw:absenceCoverageEnd ?c1 .
+                    }
+                }
+            }
+        }
+        GROUP BY ?W ?periodStart ?periodEnd
+    }
+    {
+        SELECT ?W ?periodStart ?periodEnd (COUNT(DISTINCT ?rp) AS ?nSegments) WHERE {
+            #bind-parameters
+            OPTIONAL {
+                ?W a lulcw:Piezometer ; lulcw:inAdministrativeArea ?area2 .
+                ?rp a lulcw:RestrictionPeriod ; lulcw:restrictedArea ?area2 ;
+                    lulcw:restrictedResource ?resource ; sosa:phenomenonTime ?iv .
+                ?iv time:hasBeginning/time:inXSDDate ?rs ;
+                    time:hasEnd/time:inXSDDate ?re .
+                FILTER (?periodStart <= ?periodEnd && ?rs <= ?periodEnd && ?re > ?periodStart)
+            }
+        }
+        GROUP BY ?W ?periodStart ?periodEnd
+    }
+    BIND (?periodStart > ?periodEnd AS ?badPeriod)
+    BIND (BOUND(?coverageStart) && BOUND(?coverageEnd) AS ?hasCoverage)
+    BIND (?hasCoverage && (?periodEnd < ?coverageStart || ?periodStart > ?coverageEnd) AS ?outsideCoverage)
+    BIND (?hasCoverage && !?outsideCoverage && (?periodStart < ?coverageStart || ?periodEnd > ?coverageEnd) AS ?partlyOutside)
+    BIND (IF(?isWell = 0 || ?badPeriod, "not_applicable",
+          IF(?hasCommune = 0 || !?hasCoverage || ?outsideCoverage, "unknown",
+          IF(?partlyOutside, "partial", "supported"))) AS ?status)
+    BIND (IF(?isWell = 0, "not a piezometer of the graph",
+          IF(?badPeriod, "requested period ends before it starts",
+          IF(?hasCommune = 0, "well has no administrative area (commune) recorded: applicability unknown, never level 0",
+          IF(!?hasCoverage, "no absence-coverage bounds recorded on the restriction release",
+          IF(?outsideCoverage,
+             CONCAT("requested period lies completely outside restriction absence coverage [",
+                    STR(?coverageStart), ", ", STR(?coverageEnd), "]: unknown, never none"),
+          IF(?partlyOutside,
+             CONCAT("requested period is partly outside restriction absence coverage [",
+                    STR(?coverageStart), ", ", STR(?coverageEnd), "]; uncovered days remain unknown"),
+          IF(?nSegments = 0,
+             CONCAT("no applicable restriction recorded in the commune during [",
+                    STR(?periodStart), ", ", STR(?periodEnd), "] (inside coverage)"),
+             CONCAT(STR(?nSegments), " restriction segment(s) overlap the covered period (explanation context only, never a model input)")))))))) AS ?reason)
+}

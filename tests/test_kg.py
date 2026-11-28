@@ -504,6 +504,68 @@ def test_irrigation_s2(store):
           "no parcel-to-source link")
 
 
+def test_restrictions(store, wells):
+    """CQ9 facts on v5: 43 communes of the 65 wells, compressed restriction periods, absence coverage
+    2012-01-01..2026-11-26, and département orders never linked to any commune."""
+    if DATASET != "v5":
+        return
+    areas = rows(store, "SELECT ?c ?code WHERE { ?c a lulcw:AdministrativeArea ; lulcw:inseeCommuneCode ?code }")
+    if areas.empty:
+        print("  13. CQ9 (v5): facts built before CQ9: data part skipped")
+        return
+    from src.kg import restrictions as R
+
+    st = pd.read_parquet(RAW / "hubeau" / "stations_66.parquet",
+                         columns=["code_bss", "code_commune_insee"]).set_index("code_bss")
+    want_coms = set(st.loc[wells["code_bss"], "code_commune_insee"].dropna().astype(str).str.strip())
+    assert set(areas["code"]) == want_coms, (len(areas), len(want_coms))
+    linked = rows(store, """SELECT ?bss ?code WHERE {
+        ?w a lulcw:Piezometer ; lulcw:bssCode ?bss ; lulcw:inAdministrativeArea/lulcw:inseeCommuneCode ?code }""")
+    assert len(linked) == len(wells) and set(linked["bss"]) == set(wells["code_bss"])
+    cov = rows(store, """SELECT ?c0 ?c1 WHERE {
+        <release/vigieau-communes-66> lulcw:absenceCoverageStart ?c0 ; lulcw:absenceCoverageEnd ?c1 }""")
+    assert len(cov) == 1 and (cov.iloc[0]["c0"], cov.iloc[0]["c1"]) == (
+        R.ABSENCE_COVERAGE_START, R.ABSENCE_COVERAGE_END
+    ), cov
+    bad_ord = rows(store, """SELECT ?o ?a WHERE {
+        ?o a lulcw:RestrictionOrder ; lulcw:restrictedArea|lulcw:inAdministrativeArea ?a }""")
+    assert bad_ord.empty, f"restriction order linked to an administrative area: {bad_ord}"
+    per = rows(store, """SELECT ?res (COUNT(?p) AS ?n) WHERE {
+        ?p a lulcw:RestrictionPeriod ; lulcw:restrictedResource ?res } GROUP BY ?res""")
+    n_ord = int(rows(store, "SELECT (COUNT(?o) AS ?n) WHERE { ?o a lulcw:RestrictionOrder }")["n"].iloc[0])
+    counts = {r["res"].split("#")[-1]: int(r["n"]) for _, r in per.iterrows()}
+    print(f"  13. CQ9 (v5): {len(areas)} communes for {len(linked)} wells, {sum(counts.values())} periods "
+          f"{counts}, {n_ord} département orders (none linked to a commune)")
+
+
+def test_head_pairs(store):
+    """CQ13 facts on v5: 17 well pairs (2 SameSiteCandidate, 15 NearbyComparison, 0 DocumentedSameSite)
+    and 51 training-window head-difference summaries matching head_pairs_v5.parquet."""
+    if DATASET != "v5":
+        return
+    pairs = rows(store, """SELECT ?s ?d ?pt ?dist WHERE {
+        ?p a lulcw:WellPair ; lulcw:shallowWell/lulcw:bssCode ?s ; lulcw:deepWell/lulcw:bssCode ?d ;
+           lulcw:pairType ?pt ; lulcw:horizontalDistanceM ?dist }""")
+    if pairs.empty:
+        print("  14. CQ13 (v5): facts built before CQ13: data part skipped")
+        return
+    from src.kg import head_pairs as HP
+
+    want = pd.read_parquet(HP.out_path())
+    uniq = want.drop_duplicates(["shallow", "deep"])
+    assert len(pairs) == len(uniq) == 17, len(pairs)
+    by_type = pairs["pt"].str.split("#").str[-1].value_counts().to_dict()
+    assert by_type == {"NearbyComparison": 15, "SameSiteCandidate": 2}, by_type
+    sums = rows(store, """SELECT ?s ?d ?w ?n ?med WHERE {
+        ?o a lulcw:HeadDifferenceSummary ; sosa:hasFeatureOfInterest ?p ; lulcw:assessmentWindow ?w ;
+           lulcw:matchedWeeks ?n .
+        ?p lulcw:shallowWell/lulcw:bssCode ?s ; lulcw:deepWell/lulcw:bssCode ?d .
+        OPTIONAL { ?o lulcw:medianHeadDifferenceM ?med } }""")
+    assert len(sums) == len(want) == 51, len(sums)
+    print(f"  14. CQ13 (v5): {len(pairs)} pairs {by_type} (0 DocumentedSameSite), {len(sums)} window summaries "
+          "= head_pairs_v5.parquet")
+
+
 def main():
     test_clc_map()
     if not KG_FILE.exists():
@@ -525,6 +587,8 @@ def main():
     test_hilucs(store, net)
     test_clc(store)
     test_irrigation_s2(store)
+    test_restrictions(store, wells)
+    test_head_pairs(store)
     summary = json.loads((KG_FILE.parent / f"lulcw_kg_{DATASET}_summary.json").read_text())
     print(f"test_kg: all checks passed ({summary['triples']} triples, built {summary['built']}, "
           f"code {summary['code_version']})")

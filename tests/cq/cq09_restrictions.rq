@@ -1,0 +1,63 @@
+# CQ9 · Dated drought-restriction segments overlapping a requested period at a well's commune
+# (docs/competency_questions.md §4, CQ9; docs/analysis_plan.md §7)
+#
+# Parameters  ?W            a lulcw:Piezometer
+#             ?periodStart  xsd:date (inclusive start of requested period)
+#             ?periodEnd    xsd:date (inclusive end of requested period)
+#             ?resource     optional lulcw:RestrictedResource (SurfaceWaterResource,
+#                           GroundwaterResource or DrinkingWaterSupplyResource)
+# Reads       asserted CQ9 facts (lulcw:AdministrativeArea, lulcw:RestrictionPeriod,
+#             lulcw:RestrictionOrder, lulcw:DataRelease); no OWL reasoning.
+# Returns     one row per non-zero restriction segment overlapping [?periodStart, ?periodEnd],
+#             clipped to [?periodStart, ?periodEnd] at day precision (a mid-week restriction
+#             returns a dated sub-segment, never a whole-week level), with its resource type,
+#             level, commune, source release, and space-separated candidate département orders of
+#             the same resource type in force during the clipped segment (`?candidate_orders`;
+#             the commune-to-alert-zone link is not available, so orders are candidate context
+#             only). Never a model input (docs/analysis_plan.md §7).
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+PREFIX time: <http://www.w3.org/2006/time#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?W ?periodStart ?periodEnd ?commune ?communeCode ?communeName
+       ?resource ?resourceCode ?level ?levelNotation
+       ?segmentStart ?segmentEnd ?rawStart ?rawEndExcl ?release ?candidate_orders
+WHERE {
+    ?W a lulcw:Piezometer ; lulcw:inAdministrativeArea ?commune .
+    ?commune a lulcw:AdministrativeArea ; rdfs:label ?communeName .
+    OPTIONAL { ?commune lulcw:inseeCommuneCode|lulcw:registerCode ?communeCode . }
+    ?rp a lulcw:RestrictionPeriod ; lulcw:restrictedArea ?commune ;
+        lulcw:restrictedResource ?resource ; lulcw:restrictionLevel ?level ;
+        sosa:phenomenonTime ?iv ; lulcw:inRelease ?release .
+    ?iv time:hasBeginning/time:inXSDDate ?rawStart ;
+        time:hasEnd/time:inXSDDate ?rawEndExcl .
+    FILTER (?periodStart <= ?periodEnd && ?rawStart <= ?periodEnd && ?rawEndExcl > ?periodStart)
+    BIND (?rawEndExcl - "P1D"^^xsd:dayTimeDuration AS ?rawEndIncl)
+    BIND (IF(?rawStart > ?periodStart, ?rawStart, ?periodStart) AS ?segmentStart)
+    BIND (IF(?rawEndIncl < ?periodEnd, ?rawEndIncl, ?periodEnd) AS ?segmentEnd)
+    OPTIONAL { ?resource skos:notation ?resourceCode . }
+    OPTIONAL { ?level skos:notation ?levelNotation . }
+    OPTIONAL {
+        SELECT ?rp (GROUP_CONCAT(DISTINCT ?orderLabel; separator="; ") AS ?candidate_orders) WHERE {
+            #bind-parameters
+            ?W a lulcw:Piezometer ; lulcw:inAdministrativeArea ?commune2 .
+            ?rp a lulcw:RestrictionPeriod ; lulcw:restrictedArea ?commune2 ;
+                lulcw:restrictedResource ?res2 ; sosa:phenomenonTime ?iv2 .
+            ?iv2 time:hasBeginning/time:inXSDDate ?rs2 ;
+                 time:hasEnd/time:inXSDDate ?re2 .
+            FILTER (?periodStart <= ?periodEnd && ?rs2 <= ?periodEnd && ?re2 > ?periodStart)
+            BIND (?re2 - "P1D"^^xsd:dayTimeDuration AS ?rei2)
+            BIND (IF(?rs2 > ?periodStart, ?rs2, ?periodStart) AS ?ss2)
+            BIND (IF(?rei2 < ?periodEnd, ?rei2, ?periodEnd) AS ?se2)
+            ?ord a lulcw:RestrictionOrder ; lulcw:restrictedResource ?res2 ;
+                 lulcw:periodStart ?os ; lulcw:periodEnd ?oe ; lulcw:sourceIdentifier ?oid .
+            OPTIONAL { ?ord lulcw:orderNumber ?onum . }
+            FILTER (?os <= ?se2 && ?oe >= ?ss2)
+            BIND (IF(BOUND(?onum), CONCAT(?oid, ":", ?onum), ?oid) AS ?orderLabel)
+        }
+        GROUP BY ?rp
+    }
+}
+ORDER BY ?resourceCode ?segmentStart ?segmentEnd

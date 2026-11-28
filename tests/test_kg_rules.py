@@ -1991,6 +1991,318 @@ def test_cq16_fixture(rules, shapes, net):
     return g
 
 
+def build_cq09_fixture(rules):
+    """CQ9 synthetic fixture (docs/competency_questions.md §4, CQ9; docs/analysis_plan.md §7):
+      - W_COM in commune 66108 (Millas), release coverage 2012-01-01..2026-11-26;
+      - W_NOCOM with no administrative area (must answer unknown, never level 0);
+      - SUP Alert (2) on [2023-07-05, 2023-07-10) (starts mid-week inside 2023-07-03..2023-07-09)
+        followed by SUP Crisis (4) on [2023-07-10, 2023-07-20);
+      - SOU Vigilance (1) on [2023-08-01, 2023-08-15);
+      - Département orders O1 (SUP, 2023-07-05..2023-07-31) and O2 (SOU, 2023-08-01..2023-08-31),
+        never linked to any commune.
+    """
+    fx = Fixture()
+    a = fx.g.add
+    dt = lambda s: Literal(s, datatype=XSD.date)  # noqa: E731
+    U = fx.unit("U1")
+    a((d("extent/forcing-cells"), RDF.type, GEO.Feature))
+    w_com = fx.well("W_COM", 0, 0, U, L.Confident, depth=20)
+    w_nocom = fx.well("W_NOCOM", 1000, 0, U, L.Confident, depth=20)
+
+    r_com = d("release/vigieau-communes-test")
+    for p, v in ((RDF.type, L.DataRelease), (RDFS.label, Literal("VigiEau communes fixture", lang="en")),
+                 (L.retrievalDate, dt("2026-11-26")),
+                 (L.absenceCoverageStart, dt("2012-01-01")),
+                 (L.absenceCoverageEnd, dt("2026-11-26"))):
+        a((r_com, p, v))
+    r_ord = d("release/vigieau-arretes-test")
+    for p, v in ((RDF.type, L.DataRelease), (RDFS.label, Literal("VigiEau arretes fixture", lang="en")),
+                 (L.retrievalDate, dt("2026-10-20")),
+                 (L.absenceCoverageStart, dt("2012-01-01")),
+                 (L.absenceCoverageEnd, dt("2026-10-20"))):
+        a((r_ord, p, v))
+
+    com = d("commune/66108")
+    for p, v in ((RDF.type, L.AdministrativeArea), (RDFS.label, Literal("Millas", lang="fr")),
+                 (L.inseeCommuneCode, Literal("66108")), (L.inRelease, r_com)):
+        a((com, p, v))
+    a((w_com, L.inAdministrativeArea, com))
+
+    def add_period(key, res, lev, s_day, e_excl):
+        iv = d(f"interval/day-span/{s_day}/{e_excl}")
+        a((iv, RDF.type, TIME.ProperInterval))
+        for pred, day in ((TIME.hasBeginning, s_day), (TIME.hasEnd, e_excl)):
+            inst = d(f"instant/{day}")
+            a((inst, RDF.type, TIME.Instant))
+            a((inst, TIME.inXSDDate, dt(day)))
+            a((iv, pred, inst))
+        rp = d(f"restriction-period/{key}")
+        for p, v in ((RDF.type, L.RestrictionPeriod), (L.restrictedArea, com),
+                     (L.restrictedResource, res), (L.restrictionLevel, lev),
+                     (SOSA.phenomenonTime, iv), (L.inRelease, r_com)):
+            a((rp, p, v))
+        return rp, iv
+
+    rp_sup1, iv_sup1 = add_period("66108/sup/2023-07-05", L.SurfaceWaterResource, L.AlertLevel,
+                                  "2023-07-05", "2023-07-10")
+    rp_sup2, _ = add_period("66108/sup/2023-07-10", L.SurfaceWaterResource, L.CrisisLevel,
+                            "2023-07-10", "2023-07-20")
+    rp_sou1, _ = add_period("66108/sou/2023-08-01", L.GroundwaterResource, L.VigilanceLevel,
+                            "2023-08-01", "2023-08-15")
+
+    ord_sup = d("restriction-order/O1")
+    for p, v in ((RDF.type, L.RestrictionOrder), (L.sourceIdentifier, Literal("O1")),
+                 (L.vigieauOrderId, Literal("O1")), (L.orderNumber, Literal("DDTM-2023-1")),
+                 (L.periodStart, dt("2023-07-05")), (L.periodEnd, dt("2023-07-31")),
+                 (L.signedDate, dt("2023-07-04")), (L.orderStatus, Literal("abroge")),
+                 (L.administrativeJurisdiction, Literal("66")),
+                 (L.restrictedResource, L.SurfaceWaterResource),
+                 (L.listedAlertZoneName, Literal("Têt aval")), (L.inRelease, r_ord)):
+        a((ord_sup, p, v))
+
+    ord_sou = d("restriction-order/O2")
+    for p, v in ((RDF.type, L.RestrictionOrder), (L.sourceIdentifier, Literal("O2")),
+                 (L.vigieauOrderId, Literal("O2")), (L.orderNumber, Literal("DDTM-2023-2")),
+                 (L.periodStart, dt("2023-08-01")), (L.periodEnd, dt("2023-08-31")),
+                 (L.signedDate, dt("2023-07-31")), (L.orderStatus, Literal("abroge")),
+                 (L.administrativeJurisdiction, Literal("66")),
+                 (L.restrictedResource, L.GroundwaterResource),
+                 (L.listedAlertZoneName, Literal("Nappes Têt")), (L.inRelease, r_ord)):
+        a((ord_sou, p, v))
+
+    refs = {
+        "w_com": w_com, "w_nocom": w_nocom, "com": com, "r_com": r_com, "r_ord": r_ord,
+        "rp_sup1": rp_sup1, "iv_sup1": iv_sup1, "rp_sup2": rp_sup2, "rp_sou1": rp_sou1,
+        "ord_sup": ord_sup, "ord_sou": ord_sou,
+    }
+    records = rule_records(rules, "test", fx.g)
+    g = fx.g + records + run_rules(fx.g, rules, records)
+    return g, refs
+
+
+def test_cq09_fixture(rules, shapes, net):
+    """CQ9 positive fixture (0 violations) and negative controls covering every CQ9 shape."""
+    g, r = build_cq09_fixture(rules)
+    conforms, _, results = check(g, shapes, net)
+    assert conforms and violations(results) == 0, results
+
+    def bad(triples, remove=()):
+        h = rdflib.Graph()
+        for t in g:
+            if t not in remove:
+                h.add(t)
+        for t in triples:
+            h.add(t)
+        return check(h, shapes, net)[2]
+
+    def now(s, p):
+        return list(g.triples((s, p, None)))
+
+    dt = lambda s: Literal(s, datatype=XSD.date)  # noqa: E731
+    iv_rev = d("interval/bad-rev")
+    iv_pre = d("interval/bad-pre2012")
+    i_2011a, i_2011b = d("instant/2011-06-01"), d("instant/2011-06-10")
+    i_rev_a, i_rev_b = d("instant/2023-07-10"), d("instant/2023-07-05")
+
+    neg = {
+        "restriction period with start >= end": (
+            [(iv_rev, RDF.type, TIME.ProperInterval), (iv_rev, TIME.hasBeginning, i_rev_a),
+             (iv_rev, TIME.hasEnd, i_rev_b), (r["rp_sup1"], SOSA.phenomenonTime, iv_rev)],
+            now(r["rp_sup1"], SOSA.phenomenonTime),
+            "RestrictionPeriodIntervalShape", "start < end"),
+        "restriction period starting before absenceCoverageStart (2011)": (
+            [(iv_pre, RDF.type, TIME.ProperInterval),
+             (i_2011a, RDF.type, TIME.Instant), (i_2011a, TIME.inXSDDate, dt("2011-06-01")),
+             (i_2011b, RDF.type, TIME.Instant), (i_2011b, TIME.inXSDDate, dt("2011-06-10")),
+             (iv_pre, TIME.hasBeginning, i_2011a), (iv_pre, TIME.hasEnd, i_2011b),
+             (r["rp_sup1"], SOSA.phenomenonTime, iv_pre)],
+            now(r["rp_sup1"], SOSA.phenomenonTime),
+            "RestrictionPeriodIntervalShape", "absence coverage"),
+        "restriction order linked directly to a commune via restrictedArea": (
+            [(r["ord_sup"], L.restrictedArea, r["com"])], (),
+            "RestrictionOrderShape", "never be linked directly to an administrative area"),
+        "restriction order linked directly to a commune via inAdministrativeArea": (
+            [(r["ord_sup"], L.inAdministrativeArea, r["com"])], (),
+            "RestrictionOrderShape", "never be linked directly to an administrative area"),
+        "restriction order ending before it starts": (
+            [(r["ord_sup"], L.periodEnd, dt("2023-07-01"))],
+            now(r["ord_sup"], L.periodEnd),
+            "RestrictionOrderShape", "ends before it starts"),
+        "data release with absenceCoverageStart > absenceCoverageEnd": (
+            [(r["r_com"], L.absenceCoverageEnd, dt("2011-01-01"))],
+            now(r["r_com"], L.absenceCoverageEnd),
+            "DataReleaseAbsenceCoverageShape", "start <= end"),
+    }
+    for name, (add, remove, shape, text) in neg.items():
+        res = bad(add, remove)
+        assert violations(res, shape, text) > 0, f"{name}: not caught\n{res}"
+    print(f"  3f. CQ9 fixture: mid-week segments, commune/order separation and coverage pass (0 violations); "
+          f"all {len(neg)} CQ9 negative controls caught")
+    return g
+
+
+def build_cq13_fixture(rules):
+    """CQ13 synthetic fixture (docs/competency_questions.md §4, CQ13):
+      - pair_cand (W_SH / W_DP, 25 m, SameSiteCandidate): <= 100 m proximity only (never
+        DocumentedSameSite without a passage), 28 matched weeks alternating +1/-1 -> 50% pos / 50% neg;
+      - pair_near (W_SH / W_FAR, 2200 m, NearbyComparison): 50 matched weeks, 0.6/0.3/0.1 fractions;
+      - pair_doc (W_DOC_SH / W_DOC_DP, 15 m, DocumentedSameSite): cites passage/test-site;
+      - pair_short (W_SHORT_SH / W_SHORT_DP, 800 m, NearbyComparison): 12 matched weeks (< 26 ->
+        counts only, no statistics -> partial), and no f25 summary (-> unknown).
+    """
+    fx = Fixture()
+    a = fx.g.add
+    dbl = lambda v: Literal(float(v), datatype=XSD.double)  # noqa: E731
+    dt = lambda s: Literal(s, datatype=XSD.date)  # noqa: E731
+    u_sh = fx.unit("718BP02")
+    u_dp = fx.unit("671AA00")
+    a((d("extent/forcing-cells"), RDF.type, GEO.Feature))
+    w_sh = fx.well("W_SH", 0, 0, u_sh, L.Confident, depth=10)
+    w_dp = fx.well("W_DP", 25, 0, u_dp, L.Confident, depth=100)
+    w_far = fx.well("W_FAR", 2200, 0, u_dp, L.Confident, depth=120)
+    w_doc_sh = fx.well("W_DOC_SH", 5000, 0, u_sh, L.Confident, depth=12)
+    w_doc_dp = fx.well("W_DOC_DP", 5015, 0, u_dp, L.Confident, depth=110)
+    w_short_sh = fx.well("W_SHORT_SH", 10000, 0, u_sh, L.Confident, depth=11)
+    w_short_dp = fx.well("W_SHORT_DP", 10800, 0, u_dp, L.Confident, depth=95)
+
+    doc = d("document/test-doc")
+    for p, v in ((RDF.type, L.Document), (RDFS.label, Literal("Test hydrogeology report", lang="en")),
+                 (L.sourceUrl, Literal("https://example.org/test-report.pdf", datatype=XSD.anyURI)),
+                 (L.retrievalDate, dt("2026-11-06")),
+                 (L.md5, Literal("0123456789abcdef0123456789abcdef"))):
+        a((doc, p, v))
+    passage = d("passage/test-site")
+    for p, v in ((RDF.type, L.DocumentPassage), (L.inDocument, doc),
+                 (L.pageLabel, Literal("12")),
+                 (L.quote, Literal("Nested site with shallow W_DOC_SH and deep W_DOC_DP."))):
+        a((passage, p, v))
+
+    iv_tr = d("interval/training-window/train")
+    a((iv_tr, RDF.type, TIME.ProperInterval))
+    for pred, day in ((TIME.hasBeginning, "2005-01-01"), (TIME.hasEnd, "2020-01-01")):
+        inst = d(f"instant/{day}")
+        a((inst, RDF.type, TIME.Instant))
+        a((inst, TIME.inXSDDate, dt(day)))
+        a((iv_tr, pred, inst))
+
+    def add_pair(key, sw, dw, dist_m, ptype, depth_s, depth_d, local_sup, cite=None):
+        pn = d(f"well-pair/{key}")
+        for p, v in ((RDF.type, L.WellPair), (L.shallowWell, sw), (L.deepWell, dw),
+                     (L.shallowUnit, u_sh), (L.deepUnit, u_dp),
+                     (L.horizontalDistanceM, dbl(dist_m)),
+                     (L.shallowInvestigationDepthM, dbl(depth_s)),
+                     (L.deepInvestigationDepthM, dbl(depth_d)),
+                     (L.localSuperposition, Literal(local_sup, datatype=XSD.boolean)),
+                     (L.pairType, ptype), (L.inRelease, fx.rel)):
+            a((pn, p, v))
+        if cite is not None:
+            a((pn, PROV.wasDerivedFrom, cite))
+        return pn
+
+    def add_summary(key, pair, matched, s_only, d_only, stats=None):
+        sn = d(f"head-diff/{key}/train")
+        for p, v in ((RDF.type, L.HeadDifferenceSummary), (SOSA.hasFeatureOfInterest, pair),
+                     (SOSA.observedProperty, L.ShallowMinusDeepHeadDifference),
+                     (SOSA.usedProcedure, L.WeeklyHeadDifferenceSummaryProcedure),
+                     (SOSA.phenomenonTime, iv_tr), (L.assessmentWindow, Literal("train")),
+                     (L.verticalDatum, Literal("NGF-IGN69")),
+                     (L.matchedWeeks, Literal(matched, datatype=XSD.integer)),
+                     (L.shallowOnlyWeeks, Literal(s_only, datatype=XSD.integer)),
+                     (L.deepOnlyWeeks, Literal(d_only, datatype=XSD.integer)),
+                     (L.minMatchedWeeks, Literal(26, datatype=XSD.integer)),
+                     (L.nearZeroToleranceM, dbl(0.05)), (L.inRelease, fx.rel)):
+            a((sn, p, v))
+        if stats is not None:
+            med, p10, p90, fp, fn, fz = stats
+            for p, v in ((L.medianHeadDifferenceM, dbl(med)), (L.p10HeadDifferenceM, dbl(p10)),
+                         (L.p90HeadDifferenceM, dbl(p90)), (L.fractionPositive, dbl(fp)),
+                         (L.fractionNegative, dbl(fn)), (L.fractionNearZero, dbl(fz))):
+                a((sn, p, v))
+        return sn
+
+    pair_cand = add_pair("cand", w_sh, w_dp, 25.0, L.SameSiteCandidate, 10.0, 100.0, True)
+    sum_cand = add_summary("cand", pair_cand, 28, 2, 1, (0.0, -1.0, 1.0, 0.5, 0.5, 0.0))
+
+    pair_near = add_pair("near", w_sh, w_far, 2200.0, L.NearbyComparison, 10.0, 120.0, True)
+    sum_near = add_summary("near", pair_near, 50, 5, 3, (0.4, -0.8, 1.5, 0.6, 0.3, 0.1))
+
+    pair_doc = add_pair("doc", w_doc_sh, w_doc_dp, 15.0, L.DocumentedSameSite, 12.0, 110.0, True, cite=passage)
+    sum_doc = add_summary("doc", pair_doc, 40, 0, 0, (-0.5, -1.2, 0.2, 0.25, 0.70, 0.05))
+
+    pair_short = add_pair("short", w_short_sh, w_short_dp, 800.0, L.NearbyComparison, 11.0, 95.0, False)
+    sum_short = add_summary("short", pair_short, 12, 10, 8, stats=None)
+
+    refs = {
+        "w_sh": w_sh, "w_dp": w_dp, "w_far": w_far, "passage": passage,
+        "pair_cand": pair_cand, "sum_cand": sum_cand,
+        "pair_near": pair_near, "sum_near": sum_near,
+        "pair_doc": pair_doc, "sum_doc": sum_doc,
+        "pair_short": pair_short, "sum_short": sum_short,
+    }
+    records = rule_records(rules, "test", fx.g)
+    g = fx.g + records + run_rules(fx.g, rules, records)
+    return g, refs
+
+
+def test_cq13_fixture(rules, shapes, net):
+    """CQ13 positive fixture (0 violations) and negative controls covering every CQ13 shape."""
+    g, r = build_cq13_fixture(rules)
+    conforms, _, results = check(g, shapes, net)
+    assert conforms and violations(results) == 0, results
+
+    def bad(triples, remove=()):
+        h = rdflib.Graph()
+        for t in g:
+            if t not in remove:
+                h.add(t)
+        for t in triples:
+            h.add(t)
+        return check(h, shapes, net)[2]
+
+    def now(s, p):
+        return list(g.triples((s, p, None)))
+
+    dbl = lambda v: Literal(float(v), datatype=XSD.double)  # noqa: E731
+    neg = {
+        "pair with identical shallow and deep wells": (
+            [(r["pair_cand"], L.deepWell, r["w_sh"])],
+            now(r["pair_cand"], L.deepWell),
+            "WellPairShape", "shallow and deep wells must differ"),
+        "SameSiteCandidate with distance > 100 m": (
+            [(r["pair_cand"], L.horizontalDistanceM, dbl(150.0))],
+            now(r["pair_cand"], L.horizontalDistanceM),
+            "WellPairShape", "SameSiteCandidate requires horizontal distance <= 100 m"),
+        "DocumentedSameSite without cited DocumentPassage": (
+            [], [(r["pair_doc"], PROV.wasDerivedFrom, r["passage"])],
+            "WellPairShape", "DocumentedSameSite requires a cited DocumentPassage"),
+        "statistics attached when matchedWeeks < minMatchedWeeks": (
+            [(r["sum_short"], L.medianHeadDifferenceM, dbl(0.1)),
+             (r["sum_short"], L.p10HeadDifferenceM, dbl(-0.1)),
+             (r["sum_short"], L.p90HeadDifferenceM, dbl(0.3)),
+             (r["sum_short"], L.fractionPositive, dbl(0.5)),
+             (r["sum_short"], L.fractionNegative, dbl(0.5)),
+             (r["sum_short"], L.fractionNearZero, dbl(0.0))], (),
+            "HeadDifferenceSummaryShape", "matchedWeeks >= minMatchedWeeks"),
+        "statistics omitted when matchedWeeks >= minMatchedWeeks": (
+            [], now(r["sum_cand"], L.medianHeadDifferenceM),
+            "HeadDifferenceSummaryShape", "matchedWeeks >= minMatchedWeeks"),
+        "fractions do not sum to 1 within 1e-9": (
+            [(r["sum_near"], L.fractionNearZero, dbl(0.11))],
+            now(r["sum_near"], L.fractionNearZero),
+            "HeadDifferenceSummaryShape", "sum to 1 within 1e-9"),
+        "quantiles out of order (p10 > median)": (
+            [(r["sum_near"], L.p10HeadDifferenceM, dbl(0.9))],
+            now(r["sum_near"], L.p10HeadDifferenceM),
+            "HeadDifferenceSummaryShape", "p10 <= median <= p90"),
+    }
+    for name, (add, remove, shape, text) in neg.items():
+        res = bad(add, remove)
+        assert violations(res, shape, text) > 0, f"{name}: not caught\n{res}"
+    print(f"  3g. CQ13 fixture: SameSiteCandidate, NearbyComparison, DocumentedSameSite and under-minimum "
+          f"summary pass (0 violations); all {len(neg)} CQ13 negative controls caught")
+    return g
+
+
 # ---------------------------------------------------------------- 4. data-backed regression
 def store_of(*files):
     s = ox.Store()
@@ -2555,6 +2867,8 @@ def main():
     test_cq15_fixture(rules, shapes, net)
     test_cq10_fixture(rules, shapes, net)
     test_cq16_fixture(rules, shapes, net)
+    test_cq09_fixture(rules, shapes, net)
+    test_cq13_fixture(rules, shapes, net)
     facts, derived = KG / f"lulcw_kg_{DATASET}.ttl", KG / f"lulcw_kg_{DATASET}_rules.ttl"
     if facts.exists() and derived.exists():
         m = release.check()        # the files must form a validated release (src.kg.release)

@@ -7,12 +7,12 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.12.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.13.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/eo> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/eo/0.12.0> ;
-    owl:versionInfo "0.12.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/eo/0.13.0> ;
+    owl:versionInfo "0.13.0" ;
     dcterms:title "LULC-Water Earth-observation module"@en , "Module observation de la Terre LULC-Water"@fr ;
     dcterms:description "Country-agnostic Earth-observation vocabulary (CQ15): satellite spectral-index observations (summer NDVI, summer soil wetness), per-zone probably-irrigated shares, parcel-season irrigation classifications, probable-irrigation rule thresholds and validity, and aggregate reference evaluations."@en ,
         "Vocabulaire d'observation de la Terre indépendant des pays (CQ15) : observations d'indices spectraux satellitaires (NDVI estival, humidité estivale du sol), parts probablement irriguées par zone, classifications d'irrigation parcelle-saison, seuils et validité des règles d'irrigation probable, et évaluations agrégées de référence."@fr ;

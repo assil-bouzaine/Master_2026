@@ -82,10 +82,11 @@ from src.kg.apply_rules import RULES, SHAPES, check, ontology_network, rule_reco
 from src.kg.build_kg import BNPE_SNAPSHOT, PLAIN_MARGIN_DEG
 from src.kg import release
 from src.kg.cq import ask, iris, local, one
-from tests.test_kg_rules import (GEO, KG, L, PROV, RADIUS, SOSA, TIME, build_cq10_fixture,
-                                 build_cq15_fixture, build_cq16_fixture, build_fixture,
-                                 build_leakage_fixture, d, l93, oracle_coverage, oracle_mapped_outcrop,
-                                 oracle_relations, oracle_rivers, store_of, violations)
+from tests.test_kg_rules import (GEO, KG, L, PROV, RADIUS, SOSA, TIME, build_cq09_fixture,
+                                 build_cq10_fixture, build_cq13_fixture, build_cq15_fixture,
+                                 build_cq16_fixture, build_fixture, build_leakage_fixture, d, l93,
+                                 oracle_coverage, oracle_mapped_outcrop, oracle_relations,
+                                 oracle_rivers, store_of, violations)
 
 MAIN, CONF_ONLY = d("policy/main"), d("policy/confident-only")
 
@@ -1519,6 +1520,125 @@ def test_cq16_fixture():
           "reported, ineligible zone rejected, rankings stay strictly within one metric")
 
 
+def test_cq09_fixture():
+    """CQ9 acceptance cases on synthetic fixtures:
+      - mid-week order start yields a clipped dated segment, never a whole-week level;
+      - well without a commune returns unknown, never level 0;
+      - period before 2012 (outside absence coverage) returns unknown, never 'none';
+      - period partly outside coverage returns partial;
+      - surface-water restriction is never returned as groundwater (and the reverse);
+      - 'no applicable restriction' only when supported (commune known, inside coverage) and empty;
+      - candidate département orders of the same resource type appear under candidate_orders.
+    """
+    net = ontology_network()
+    rules_g, shapes_g = rdflib.Graph().parse(RULES), rdflib.Graph().parse(SHAPES)
+    g, r = build_cq09_fixture(rules_g)
+    conforms, _, res = check(g, shapes_g, net)
+    assert conforms and violations(res) == 0, res
+    s = to_store(g + net)
+
+    # Mid-week SUP start (2023-07-05) queried over week 2023-07-03..2023-07-09 -> clipped segment
+    seg_wk = ask(s, "cq09_restrictions", W=r["w_com"],
+                 periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09"))
+    assert len(seg_wk) == 1, seg_wk
+    row = seg_wk[0]
+    assert (row["segmentStart"], row["segmentEnd"]) == ("2023-07-05", "2023-07-09"), row
+    assert row["resourceCode"] == "SUP" and row["levelNotation"] == "2", row
+    assert row["communeCode"] == "66108" and "O1:DDTM-2023-1" in (row["candidate_orders"] or ""), row
+
+    # Multi-segment clipping across level transition (Alert -> Crisis on 2023-07-10)
+    seg_2 = ask(s, "cq09_restrictions", W=r["w_com"],
+                periodStart=DATE("2023-07-06"), periodEnd=DATE("2023-07-12"),
+                resource=L.SurfaceWaterResource)
+    assert [(x["segmentStart"], x["segmentEnd"], x["levelNotation"]) for x in seg_2] == [
+        ("2023-07-06", "2023-07-09", "2"),
+        ("2023-07-10", "2023-07-12", "4"),
+    ], seg_2
+
+    # Resource separation: SUP never returned as SOU, and SOU never returned as SUP
+    assert ask(s, "cq09_restrictions", W=r["w_com"],
+               periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09"),
+               resource=L.GroundwaterResource) == []
+    st_sou_jul = one(s, "cq09_status", W=r["w_com"],
+                     periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09"),
+                     resource=L.GroundwaterResource)
+    assert st_sou_jul["status"] == "supported" and "no applicable restriction" in st_sou_jul["reason"], st_sou_jul
+
+    assert ask(s, "cq09_restrictions", W=r["w_com"],
+               periodStart=DATE("2023-08-01"), periodEnd=DATE("2023-08-10"),
+               resource=L.SurfaceWaterResource) == []
+    seg_sou = ask(s, "cq09_restrictions", W=r["w_com"],
+                  periodStart=DATE("2023-08-01"), periodEnd=DATE("2023-08-10"),
+                  resource=L.GroundwaterResource)
+    assert len(seg_sou) == 1 and seg_sou[0]["resourceCode"] == "SOU" and seg_sou[0]["levelNotation"] == "1"
+    assert "O2:DDTM-2023-2" in (seg_sou[0]["candidate_orders"] or ""), seg_sou[0]
+
+    # Well without a commune -> unknown, never level 0
+    assert ask(s, "cq09_restrictions", W=r["w_nocom"],
+               periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09")) == []
+    st_nocom = one(s, "cq09_status", W=r["w_nocom"],
+                   periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09"))
+    assert st_nocom["status"] == "unknown" and "commune" in st_nocom["reason"].lower(), st_nocom
+
+    # Pre-2012 period -> unknown, never 'none'
+    st_pre = one(s, "cq09_status", W=r["w_com"],
+                 periodStart=DATE("2011-06-01"), periodEnd=DATE("2011-06-30"))
+    assert st_pre["status"] == "unknown" and "outside" in st_pre["reason"].lower(), st_pre
+
+    # Period partly outside coverage -> partial
+    st_part = one(s, "cq09_status", W=r["w_com"],
+                  periodStart=DATE("2011-12-15"), periodEnd=DATE("2012-01-15"))
+    assert st_part["status"] == "partial", st_part
+
+    # Supported empty period inside coverage -> 'no applicable restriction'
+    st_none = one(s, "cq09_status", W=r["w_com"],
+                  periodStart=DATE("2023-05-01"), periodEnd=DATE("2023-05-31"))
+    assert st_none["status"] == "supported" and "no applicable restriction" in st_none["reason"], st_none
+    assert one(s, "cq09_status", W=r["com"],
+               periodStart=DATE("2023-07-03"), periodEnd=DATE("2023-07-09"))["status"] == "not_applicable"
+    print("  11e. CQ9 fixtures: mid-week clipping, SUP/SOU isolation, missing commune -> unknown, "
+          "pre-2012 -> unknown, partial coverage, supported 'no applicable restriction', candidate_orders")
+
+
+def test_cq13_fixture():
+    """CQ13 acceptance cases on synthetic fixtures:
+      - proximity <= 100 m is SameSiteCandidate (never DocumentedSameSite without a cited passage);
+      - alternating +1/-1/+1/-1 gives 50% positive / 50% negative (not a head-ordering rule);
+      - DocumentedSameSite exposes its cited passage;
+      - under-minimum (< 26 matched weeks) exposes counts only, no statistics, status partial;
+      - missing window -> unknown; non-pair -> not_applicable; query works by pair or by well.
+    """
+    net = ontology_network()
+    rules_g, shapes_g = rdflib.Graph().parse(RULES), rdflib.Graph().parse(SHAPES)
+    g, r = build_cq13_fixture(rules_g)
+    conforms, _, res = check(g, shapes_g, net)
+    assert conforms and violations(res) == 0, res
+    s = to_store(g + net)
+
+    cand = one(s, "cq13_pairs", pair=r["pair_cand"], window=ox.Literal("train"))
+    assert local(cand["pairType"]) == "SameSiteCandidate" and cand["documentedPassage"] is None, cand
+    assert cand["distanceM"] == 25.0 and cand["matchedWeeks"] == 28, cand
+    assert (cand["fractionPositive"], cand["fractionNegative"], cand["fractionNearZero"]) == (0.5, 0.5, 0.0), cand
+    assert cand["medianDiffM"] == 0.0 and cand["nearZeroToleranceM"] == 0.05, cand
+
+    doc = one(s, "cq13_pairs", pair=r["pair_doc"], window=ox.Literal("train"))
+    assert local(doc["pairType"]) == "DocumentedSameSite" and doc["documentedPassage"] == str(r["passage"]), doc
+
+    # Querying by well W_SH returns both pair_cand and pair_near ordered by distance
+    by_w = ask(s, "cq13_pairs", W=r["w_sh"], window=ox.Literal("train"))
+    assert [local(x["pairType"]) for x in by_w] == ["SameSiteCandidate", "NearbyComparison"], by_w
+
+    # Under-minimum summary: counts only, no stats, status partial
+    short = one(s, "cq13_pairs", pair=r["pair_short"], window=ox.Literal("train"))
+    assert short["matchedWeeks"] == 12 and short["medianDiffM"] is None and short["fractionPositive"] is None, short
+    assert one(s, "cq13_status", pair=r["pair_cand"], window=ox.Literal("train"))["status"] == "supported"
+    assert one(s, "cq13_status", pair=r["pair_short"], window=ox.Literal("train"))["status"] == "partial"
+    assert one(s, "cq13_status", pair=r["pair_short"], window=ox.Literal("f25"))["status"] == "unknown"
+    assert one(s, "cq13_status", pair=r["w_sh"], window=ox.Literal("train"))["status"] == "not_applicable"
+    print("  11f. CQ13 fixtures: SameSiteCandidate != DocumentedSameSite, +1/-1 50% positive, cited "
+          "passage exposed, < 26 matched -> partial counts only, query by pair or well")
+
+
 def test_data_cq15(store, facts_file):
     """CQ15 on v5 real data: LU-6 parcel outcomes = irrigation_s2_parcels_v5.parquet, all 65 wells'
     zone shares = irrigation_s2_wells.parquet, recomputed LU-6 zone shares from graph overlaps and
@@ -1617,6 +1737,83 @@ def test_data_cq15(store, facts_file):
           "heuristic stated in cq15_status; facts without rules: unknown")
 
 
+def test_data_cq09(store):
+    """CQ9 on v5 real data: every one of the 65 wells checked against a pandas oracle on
+    data/interim/vigieau_communes_66.parquet, including pre-2012 unknown and SUP/SOU separation."""
+    if DATASET != "v5":
+        return
+    from src.config import RAW
+    from src.kg import restrictions as R
+
+    vc = pd.read_parquet(R.COMMUNES_PARQUET)
+    st = pd.read_parquet(RAW / "hubeau" / "stations_66.parquet",
+                         columns=["code_bss", "code_commune_insee"]).set_index("code_bss")
+    pz = iris(store, "SELECT ?c ?w WHERE { ?w a lulcw:Piezometer ; lulcw:bssCode ?c }")
+    assert len(pz) == 65, len(pz)
+
+    # Check every well across a rich summer drought window (2023-07-01..2023-09-30) against pandas
+    t0, t1 = pd.Timestamp("2023-07-01"), pd.Timestamp("2023-09-30")
+    sub = vc[vc["date"].between(t0, t1)]
+    tot_segs = 0
+    for code, w_iri in pz.items():
+        insee = str(st.loc[code, "code_commune_insee"]).strip()
+        got = ask(store, "cq09_restrictions", W=w_iri,
+                  periodStart=DATE("2023-07-01"), periodEnd=DATE("2023-09-30"))
+        # Reconstruct daily level map from returned clipped segments and compare to parquet
+        com_df = sub[sub["commune"] == insee].set_index("date")
+        for rtype in ("SUP", "SOU", "AEP"):
+            want_days = com_df[rtype].astype(int)
+            got_days = pd.Series(0, index=want_days.index, dtype=int)
+            for row in got:
+                if row["resourceCode"] != rtype:
+                    continue
+                assert row["communeCode"] == insee, (code, row)
+                s_d, e_d = pd.Timestamp(row["segmentStart"]), pd.Timestamp(row["segmentEnd"])
+                got_days.loc[s_d:e_d] = int(row["levelNotation"])
+                tot_segs += 1
+            assert got_days.equals(want_days), (code, insee, rtype)
+        assert one(store, "cq09_status", W=w_iri,
+                   periodStart=DATE("2023-07-01"), periodEnd=DATE("2023-09-30"))["status"] == "supported"
+        # Pre-2012 period must return unknown, never 'none'
+        assert one(store, "cq09_status", W=w_iri,
+                   periodStart=DATE("2011-06-01"), periodEnd=DATE("2011-06-30"))["status"] == "unknown"
+    print(f"  19. data: CQ9 checked all {len(pz)} wells on 2023-07-01..2023-09-30 ({tot_segs} clipped "
+          "segments = vigieau_communes_66.parquet daily oracle); pre-2012 -> unknown for every well")
+
+
+def test_data_cq13(store):
+    """CQ13 on v5 real data: every pair and training window matches data/interim/head_pairs_v5.parquet."""
+    if DATASET != "v5":
+        return
+    from src.kg import head_pairs as HP
+
+    want = pd.read_parquet(HP.out_path())
+    got = ask(store, "cq13_pairs")
+    assert len(got) == len(want) == 51, (len(got), len(want))
+    by_key = {(r["shallowCode"], r["deepCode"], r["window"]): r for r in got}
+    for w in want.itertuples(index=False):
+        r = by_key[(w.shallow, w.deep, w.window)]
+        assert local(r["pairType"]) == w.pair_type and r["documentedPassage"] is None, r
+        assert (r["matchedWeeks"], r["shallowOnlyWeeks"], r["deepOnlyWeeks"]) == (
+            int(w.matched_weeks), int(w.shallow_only_weeks), int(w.deep_only_weeks)
+        ), r
+        assert abs(r["distanceM"] - w.distance_m) <= 0.15, (r["distanceM"], w.distance_m)
+        if int(w.matched_weeks) >= int(w.min_matched_weeks):
+            assert abs(r["medianDiffM"] - w.median_diff_m) <= 1e-12
+            assert abs(r["p10DiffM"] - w.p10_diff_m) <= 1e-12
+            assert abs(r["p90DiffM"] - w.p90_diff_m) <= 1e-12
+            assert abs(r["fractionPositive"] - w.frac_positive) <= 1e-12
+            assert abs(r["fractionNegative"] - w.frac_negative) <= 1e-12
+            assert abs(r["fractionNearZero"] - w.frac_near_zero) <= 1e-12
+            assert one(store, "cq13_status", pair=ox.NamedNode(r["pair"]),
+                       window=ox.Literal(w.window))["status"] == "supported"
+        else:
+            assert r["medianDiffM"] is None
+            assert one(store, "cq13_status", pair=ox.NamedNode(r["pair"]),
+                       window=ox.Literal(w.window))["status"] == "partial"
+    print(f"  20. data: CQ13 {len(got)} pair-window rows (17 pairs x 3 windows) = head_pairs_v5.parquet")
+
+
 def main():
     s, u, g = fixture_store()
     test_cq1_fixture(s)
@@ -1633,6 +1830,8 @@ def main():
     test_cq15_fixture()
     test_cq10_fixture()
     test_cq16_fixture()
+    test_cq09_fixture()
+    test_cq13_fixture()
     facts, derived = KG / f"lulcw_kg_{DATASET}.ttl", KG / f"lulcw_kg_{DATASET}_rules.ttl"
     if facts.exists() and derived.exists():
         release.check()            # the files must form a validated release (src.kg.release)
@@ -1642,6 +1841,8 @@ def main():
         test_data_recharge(store)
         test_data_rivers(store)
         test_data_cq15(store, facts)
+        test_data_cq09(store)
+        test_data_cq13(store)
     else:
         print("  12-17. skipped: run src.kg.build_kg and src.kg.apply_rules first")
     print("test_cq: all checks passed")

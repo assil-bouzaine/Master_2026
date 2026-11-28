@@ -1,0 +1,62 @@
+# CQ13 · Comparable vertical well pairs and training-window head-difference summaries
+# (docs/competency_questions.md §4, CQ13; CLAUDE.md §3 no-head-ordering finding)
+#
+# Parameters  ?pair    optional lulcw:WellPair
+#             ?W       optional lulcw:Piezometer (matches pairs where ?W is shallow or deep well)
+#             ?window  optional training window ("train", "f25" or "f50")
+# Reads       asserted CQ13 facts (lulcw:WellPair, lulcw:HeadDifferenceSummary); no OWL reasoning.
+# Returns     one row per matching (pair, window): pair type (NearbyComparison, SameSiteCandidate,
+#             or DocumentedSameSite), shallow and deep wells, units, investigation depths (not
+#             screened intervals), horizontal distance, local superposition, window, vertical datum,
+#             matched and single-well week counts, minMatchedWeeks, nearZeroToleranceM, statistics
+#             (median, p10, p90, fractionPositive, fractionNegative, fractionNearZero; unbound when
+#             matchedWeeks < minMatchedWeeks), release provenance and optional cited passage.
+#             A head difference is not a vertical hydraulic gradient, and one period never
+#             establishes a permanent flow direction.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?pair ?pairType ?shallowWell ?shallowCode ?deepWell ?deepCode
+       ?shallowUnitCode ?deepUnitCode ?shallowDepthM ?deepDepthM
+       ?distanceM ?localSuperposition ?window ?verticalDatum
+       ?matchedWeeks ?shallowOnlyWeeks ?deepOnlyWeeks
+       ?minMatchedWeeks ?nearZeroToleranceM
+       ?medianDiffM ?p10DiffM ?p90DiffM
+       ?fractionPositive ?fractionNegative ?fractionNearZero
+       ?release ?documentedPassage
+WHERE {
+    ?pair a lulcw:WellPair ;
+          lulcw:pairType ?pairType ;
+          lulcw:shallowWell ?shallowWell ;
+          lulcw:deepWell ?deepWell ;
+          lulcw:shallowUnit/lulcw:bdlisaCode ?shallowUnitCode ;
+          lulcw:deepUnit/lulcw:bdlisaCode ?deepUnitCode ;
+          lulcw:horizontalDistanceM ?distanceM ;
+          lulcw:localSuperposition ?localSuperposition .
+    FILTER (!BOUND(?W) || ?shallowWell = ?W || ?deepWell = ?W)
+    ?shallowWell lulcw:bssCode ?shallowCode .
+    ?deepWell lulcw:bssCode ?deepCode .
+    OPTIONAL { ?pair lulcw:shallowInvestigationDepthM ?shallowDepthM . }
+    OPTIONAL { ?pair lulcw:deepInvestigationDepthM ?deepDepthM . }
+    OPTIONAL {
+        ?pair prov:wasDerivedFrom ?documentedPassage .
+        ?documentedPassage a lulcw:DocumentPassage .
+    }
+    ?summary a lulcw:HeadDifferenceSummary ;
+             sosa:hasFeatureOfInterest ?pair ;
+             lulcw:assessmentWindow ?window ;
+             lulcw:verticalDatum ?verticalDatum ;
+             lulcw:matchedWeeks ?matchedWeeks ;
+             lulcw:shallowOnlyWeeks ?shallowOnlyWeeks ;
+             lulcw:deepOnlyWeeks ?deepOnlyWeeks ;
+             lulcw:minMatchedWeeks ?minMatchedWeeks ;
+             lulcw:nearZeroToleranceM ?nearZeroToleranceM ;
+             lulcw:inRelease ?release .
+    OPTIONAL { ?summary lulcw:medianHeadDifferenceM ?medianDiffM . }
+    OPTIONAL { ?summary lulcw:p10HeadDifferenceM ?p10DiffM . }
+    OPTIONAL { ?summary lulcw:p90HeadDifferenceM ?p90DiffM . }
+    OPTIONAL { ?summary lulcw:fractionPositive ?fractionPositive . }
+    OPTIONAL { ?summary lulcw:fractionNegative ?fractionNegative . }
+    OPTIONAL { ?summary lulcw:fractionNearZero ?fractionNearZero . }
+}
+ORDER BY ?distanceM ?shallowCode ?deepCode ?window

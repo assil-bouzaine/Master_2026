@@ -1,0 +1,57 @@
+# CQ13 · Answer status for a comparable well pair and training window
+# (common answer contract, docs/competency_questions.md §2 and §4 CQ13)
+#
+# Parameters  ?pair    any IRI
+#             ?window  "train", "f25" or "f50"
+# Reads       asserted CQ13 facts (lulcw:WellPair, lulcw:HeadDifferenceSummary); no OWL reasoning.
+# Returns     one row: ?status in {not_applicable, unknown, partial, supported},
+#             ?pairType, ?matchedWeeks, ?minMatchedWeeks, and ?reason in words.
+#               not_applicable  ?pair is not a lulcw:WellPair of the graph
+#               unknown         no HeadDifferenceSummary recorded for (?pair, ?window)
+#               partial         summary has counts only (matchedWeeks < minMatchedWeeks)
+#               supported       summary has statistics over >= minMatchedWeeks matched weeks
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?pair ?window ?status ?pairType ?matchedWeeks ?minMatchedWeeks ?reason
+WHERE {
+    {
+        SELECT ?pair ?window
+               (COUNT(DISTINCT ?p) AS ?isPair)
+               (SAMPLE(?pt) AS ?pairType) WHERE {
+            #bind-parameters
+            OPTIONAL {
+                ?pair a lulcw:WellPair ; lulcw:pairType ?pt .
+                BIND (?pair AS ?p)
+            }
+        }
+        GROUP BY ?pair ?window
+    }
+    {
+        SELECT ?pair ?window
+               (COUNT(DISTINCT ?s) AS ?hasSummary)
+               (SAMPLE(?n) AS ?matchedWeeks)
+               (SAMPLE(?minN) AS ?minMatchedWeeks)
+               (COUNT(DISTINCT ?med) AS ?hasStats) WHERE {
+            #bind-parameters
+            OPTIONAL {
+                ?s a lulcw:HeadDifferenceSummary ;
+                   sosa:hasFeatureOfInterest ?pair ;
+                   lulcw:assessmentWindow ?window ;
+                   lulcw:matchedWeeks ?n ;
+                   lulcw:minMatchedWeeks ?minN .
+                OPTIONAL { ?s lulcw:medianHeadDifferenceM ?med . }
+            }
+        }
+        GROUP BY ?pair ?window
+    }
+    BIND (IF(?isPair = 0, "not_applicable",
+          IF(?hasSummary = 0, "unknown",
+          IF(?matchedWeeks < ?minMatchedWeeks || ?hasStats = 0, "partial", "supported"))) AS ?status)
+    BIND (IF(?isPair = 0, "not a comparable well pair of the graph",
+          IF(?hasSummary = 0, "no head-difference summary recorded for this pair and window",
+          IF(?matchedWeeks < ?minMatchedWeeks || ?hasStats = 0,
+             CONCAT("only ", STR(?matchedWeeks), " matched week(s) (minimum ",
+                    STR(?minMatchedWeeks), "): counts reported only, no head-difference statistics"),
+             CONCAT("head-difference statistics over ", STR(?matchedWeeks),
+                    " matched training weeks (not a vertical hydraulic gradient; one period does not establish a permanent flow direction)")))) AS ?reason)
+}

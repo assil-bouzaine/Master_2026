@@ -7,12 +7,12 @@
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.12.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.13.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/core> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/core/0.12.0> ;
-    owl:versionInfo "0.12.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/core/0.13.0> ;
+    owl:versionInfo "0.13.0" ;
     dcterms:title "LULC-Water core module"@en , "Module noyau LULC-Water"@fr ;
     dcterms:description "Country-agnostic core vocabulary of the LULC-Water ontology network: provenance (data releases, source records, derivation rules), qualified assertions, shared answer-contract and evidence schemes, and generic register-code and measurement properties."@en ,
         "Vocabulaire noyau indépendant des pays du réseau d'ontologies LULC-Water : provenance (versions de jeux de données, enregistrements sources, règles de dérivation), assertions qualifiées, schémas partagés du contrat de réponse et des preuves, et propriétés génériques de code de registre et de mesure."@fr ;
@@ -41,6 +41,12 @@ lulcw:AcceptedStatus a lulcw:AssessmentStatus ;
     skos:prefLabel "accepted"@en , "acceptée"@fr ;
     rdfs:label "accepted"@en , "acceptée"@fr ;
     skos:definition "Accepted after a stated check; acceptance does not raise its confidence."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:AdministrativeArea a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "administrative area"@en , "circonscription administrative"@fr ;
+    skos:definition "A territorial administrative unit (such as a commune, municipality or governorate) identified by a national register code, used to anchor administrative context such as water-use restrictions without conflating it with a hydrogeological unit."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/core> .
 
 lulcw:AnswerStatus a owl:Class ;
@@ -295,6 +301,20 @@ lulcw:WellLink a owl:Class ;
     skos:definition "A qualified, unordered pair of piezometers that share a candidate hydrogeological unit, with their horizontal distance and, when both are known, their investigation-depth difference. A modelling descriptor: it does not show the same screened horizon or a direct hydraulic connection."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/core> .
 
+lulcw:absenceCoverageEnd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DataRelease ;
+    rdfs:range xsd:date ;
+    rdfs:label "absence-coverage end"@en , "fin de couverture d'absence"@fr ;
+    skos:definition "Last calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; after this date, absence is unknown and never reported as none."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:absenceCoverageStart a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DataRelease ;
+    rdfs:range xsd:date ;
+    rdfs:label "absence-coverage start"@en , "début de couverture d'absence"@fr ;
+    skos:definition "First calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; before this date, absence is unknown and never reported as none."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
 lulcw:appliesInExtent a owl:ObjectProperty ;
     rdfs:domain lulcw:DerivationRule ;
     rdfs:range geo:Feature ;
@@ -434,6 +454,12 @@ lulcw:horizontalDistanceM a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     rdfs:label "horizontal distance (m)"@en , "distance horizontale (m)"@fr ;
     skos:definition "Projected horizontal distance in metres (Lambert-93) between the two entities of a well link or an influence; a selection descriptor, not hydraulic evidence."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:inAdministrativeArea a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "in administrative area"@en , "dans la circonscription administrative"@fr ;
+    skos:definition "The administrative area (e.g. commune) in which a monitoring point, abstraction facility or feature is located according to its register record."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/core> .
 
 lulcw:inRelease a owl:ObjectProperty ;

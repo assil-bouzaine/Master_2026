@@ -19,9 +19,9 @@
 # M2 = square metre, M3 = cubic metre) and are stated in each definition.
 
 <https://w3id.org/lulcw> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/0.12.0> ;
-    owl:versionInfo "0.12.0" ;
-    owl:priorVersion <https://w3id.org/lulcw/0.11.0> ;
+    owl:versionIRI <https://w3id.org/lulcw/0.13.0> ;
+    owl:versionInfo "0.13.0" ;
+    owl:priorVersion <https://w3id.org/lulcw/0.12.0> ;
     dcterms:title "LULC-Water bridging module"@en , "Module de liaison LULC-Water"@fr ;
     dcterms:description "Bridging module of the LULC-Water network of ontologies (SAVE Water, PRIMA): wells, abstraction facilities, hydrogeological units and the qualified, evidence-carrying assertions (unit attributions, stratigraphic relations, well links, influences, annual abstraction accounting) that structure, constrain and explain a groundwater-level model of the Roussillon multilayer aquifer."@en ,
         "Module de liaison du réseau d'ontologies LULC-Water (SAVE Water, PRIMA) : piézomètres, ouvrages de prélèvement, entités hydrogéologiques et assertions qualifiées, porteuses de preuves (attributions à une entité, relations stratigraphiques, liens entre piézomètres, influences, bilans annuels des prélèvements), qui structurent, contraignent et expliquent un modèle des niveaux piézométriques de l'aquifère multicouche du Roussillon."@fr ;
@@ -45,7 +45,8 @@
         "0.9.1 (2026-11-26, bug audit item 5.4): updated lulcw:VerticalLeakage definition to state that it is derived since 0.9.0 only as the overlying-leakage recharge proxy (lulcw:viaUnit), never as a head-difference exchange."@en ,
         "0.10.0 (2026-11-26, v5 plan R2.2): tagged every lulcw term with lulcw:definedInModule for the seven pan-Mediterranean modules and EU/FR/TN profiles; added lulcw:registerCode (super-property of string register-code properties in profiles); pruned unused lulcw:witnessAreaM2; made CropCode and ElementaryPolygon labels and definitions country-neutral."@en ,
         "0.11.0 (2026-11-26, CQ15, v5 plan R2.2): added registered parcels and parcel-zone overlaps in the lulc module, and Sentinel-2 satellite index observations, summer NDVI and soil wetness observable properties, probably-irrigated zone shares, parcel-season irrigation classifications, rule thresholds, rule validity and aggregate census evaluation properties in the eo module."@en ,
-        "0.12.0 (2026-11-27, CQ10, CQ16 and T78/T85 follow-ups, v5 plan R2.2): added model-result explanation terms (CQ10: ModelRun, SimulatedHead, DriverContribution, ExplanationStatement, v5 recharge-channel ModelStress concepts, ReferenceCondition with TrainingMean, ContributionDirection with NoNetChange, StatementStatus, the seven BRGM IPS SgiClass members with sgiUpperBound) and crop-change scenario terms (CQ16: CropChangeScenario, ScenarioAssumption, ScenarioEligibility, ScenarioResult, RankingMetric, AssumptionKind) in the xai module; widened lulcw:registerCode to rdfs:Literal and placed integer register codes (polygonCode, bdlisaNatureCode, bdlisaThemeCode, bdlisaMediumCode, rpgGroupCode) and lulcw:groundwaterBodyCode (moved to profile/eu) under it; widened lulcw:cropCode domain to the union of CropAreaObservation and RegisteredParcel."@en ;
+        "0.12.0 (2026-11-27, CQ10, CQ16 and T78/T85 follow-ups, v5 plan R2.2): added model-result explanation terms (CQ10: ModelRun, SimulatedHead, DriverContribution, ExplanationStatement, v5 recharge-channel ModelStress concepts, ReferenceCondition with TrainingMean, ContributionDirection with NoNetChange, StatementStatus, the seven BRGM IPS SgiClass members with sgiUpperBound) and crop-change scenario terms (CQ16: CropChangeScenario, ScenarioAssumption, ScenarioEligibility, ScenarioResult, RankingMetric, AssumptionKind) in the xai module; widened lulcw:registerCode to rdfs:Literal and placed integer register codes (polygonCode, bdlisaNatureCode, bdlisaThemeCode, bdlisaMediumCode, rpgGroupCode) and lulcw:groundwaterBodyCode (moved to profile/eu) under it; widened lulcw:cropCode domain to the union of CropAreaObservation and RegisteredParcel."@en ,
+        "0.13.0 (2026-11-28, CQ9 and CQ13, v5 plan R2.2): added dated drought-restriction context terms (CQ9: AdministrativeArea, inAdministrativeArea, absenceCoverageStart and absenceCoverageEnd in core; RestrictionPeriod, RestrictionOrder, RestrictedResourceScheme, RestrictionLevelScheme and their properties in hydro; inseeCommuneCode and vigieauOrderId in profile/fr; never a model input) and comparable vertical well-pair terms (CQ13: WellPair, PairTypeScheme with NearbyComparison, SameSiteCandidate and DocumentedSameSite, HeadDifferenceSummary, ShallowMinusDeepHeadDifference, WeeklyHeadDifferenceSummaryProcedure and their properties in hydro)."@en ;
     owl:imports <https://w3id.org/lulcw/imports/sosa> , <https://w3id.org/lulcw/imports/prov> ,
         <https://w3id.org/lulcw/imports/time> , <https://w3id.org/lulcw/imports/skos> ,
         <https://w3id.org/lulcw/imports/geo> .
@@ -2974,3 +2975,342 @@ lulcw:headChangeHighM a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "modelled head change upper bound (m)"@en , "borne supérieure de variation de niveau (m)"@fr ;
     skos:definition "Upper bound of the uncertainty or sensitivity range of lulcw:headChangeM across model or assumption variants, in metres (must satisfy headChangeM <= headChangeHighM)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+
+# ----------------------------------------------------------------------------- CQ9 (0.13.0, 2026-11-28)
+# Dated water-use restriction context at a monitoring well's location (docs/competency_questions.md §4,
+# CQ9; analysis plan §7). Generic administrative area and release absence-coverage bounds live in core;
+# restriction periods, orders and SKOS schemes live in hydro (pan-Mediterranean water-use governance);
+# French register codes (INSEE commune code, VigiEau order identifier) live in profile/fr.
+# Never a model input (docs/analysis_plan.md §7): explanation context only.
+
+# core module: generic administrative area and release absence coverage
+
+lulcw:AdministrativeArea a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "administrative area"@en , "circonscription administrative"@fr ;
+    skos:definition "A territorial administrative unit (such as a commune, municipality or governorate) identified by a national register code, used to anchor administrative context such as water-use restrictions without conflating it with a hydrogeological unit."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:inAdministrativeArea a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "in administrative area"@en , "dans la circonscription administrative"@fr ;
+    skos:definition "The administrative area (e.g. commune) in which a monitoring point, abstraction facility or feature is located according to its register record."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:absenceCoverageStart a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DataRelease ; rdfs:range xsd:date ;
+    rdfs:label "absence-coverage start"@en , "début de couverture d'absence"@fr ;
+    skos:definition "First calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; before this date, absence is unknown and never reported as none."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+lulcw:absenceCoverageEnd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DataRelease ; rdfs:range xsd:date ;
+    rdfs:label "absence-coverage end"@en , "fin de couverture d'absence"@fr ;
+    skos:definition "Last calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; after this date, absence is unknown and never reported as none."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/core> .
+
+# hydro module: drought restriction periods, orders and schemes
+
+lulcw:RestrictionPeriod a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "restriction period"@en , "période de restriction"@fr ;
+    skos:definition "One maximal contiguous run of calendar days with the same non-zero water-use restriction level for one administrative area and one restricted resource type, timed by an OWL-Time interval (start inclusive, end exclusive, day precision). Zero-level days inside the release's absence coverage mean no restriction; outside coverage, status is unknown. Never a model input (docs/analysis_plan.md §7: groundwater restrictions are triggered by the piezometers we predict; explanation context only)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:RestrictionOrder a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "restriction order"@en , "arrêté de restriction"@fr ;
+    skos:definition "An official drought water-use restriction order issued by an administrative authority for a jurisdiction, carrying its identifier, official order number, effective dates, restricted resource type(s) and listed alert-zone names as literals (authoritative zone geometries are not available, so an order is never linked to an administrative area). Never a model input (docs/analysis_plan.md §7); serves as candidate order context for explanations."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:RestrictedResource a owl:Class ; rdfs:subClassOf skos:Concept ;
+    rdfs:label "restricted water resource"@en , "ressource en eau restreinte"@fr ;
+    skos:definition "The water-resource category governed by a drought restriction period or order (surface water, groundwater, or drinking-water supply); distinct categories are never conflated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:RestrictedResourceScheme a skos:ConceptScheme ;
+    rdfs:label "restricted water resources"@en , "ressources en eau restreintes"@fr ;
+    skos:definition "Values of lulcw:RestrictedResource (CQ9)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:SurfaceWaterResource a lulcw:RestrictedResource ; skos:inScheme lulcw:RestrictedResourceScheme ; skos:topConceptOf lulcw:RestrictedResourceScheme ;
+    skos:prefLabel "surface-water resource (restriction)"@en , "ressource en eau superficielle (restriction)"@fr ;
+    rdfs:label "surface-water resource (restriction)"@en , "ressource en eau superficielle (restriction)"@fr ;
+    skos:notation "SUP" ;
+    skos:definition "Surface-water restriction category (rivers, streams and surface bodies; VigiEau code SUP). Never relabelled as groundwater."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:GroundwaterResource a lulcw:RestrictedResource ; skos:inScheme lulcw:RestrictedResourceScheme ; skos:topConceptOf lulcw:RestrictedResourceScheme ;
+    skos:prefLabel "groundwater resource (restriction)"@en , "ressource en eau souterraine (restriction)"@fr ;
+    rdfs:label "groundwater resource (restriction)"@en , "ressource en eau souterraine (restriction)"@fr ;
+    skos:notation "SOU" ;
+    skos:definition "Groundwater restriction category (aquifers and groundwater zones; VigiEau code SOU). Never relabelled as surface water and never a model input (docs/analysis_plan.md §7)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:DrinkingWaterSupplyResource a lulcw:RestrictedResource ; skos:inScheme lulcw:RestrictedResourceScheme ; skos:topConceptOf lulcw:RestrictedResourceScheme ;
+    skos:prefLabel "drinking-water supply resource (restriction)"@en , "ressource d'alimentation en eau potable (restriction)"@fr ;
+    rdfs:label "drinking-water supply resource (restriction)"@en , "ressource d'alimentation en eau potable (restriction)"@fr ;
+    skos:notation "AEP" ;
+    skos:definition "Drinking-water supply restriction category (public supply network; VigiEau code AEP, recorded separately from 2024-04-28 onwards)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:RestrictionLevel a owl:Class ; rdfs:subClassOf skos:Concept ;
+    rdfs:label "restriction level"@en , "niveau de restriction"@fr ;
+    skos:definition "Official drought restriction severity level (1 vigilance to 4 crisis). An administrative governance level, never an SGI drought class, compliance record, or measured pumping reduction."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:RestrictionLevelScheme a skos:ConceptScheme ;
+    rdfs:label "restriction levels"@en , "niveaux de restriction"@fr ;
+    skos:definition "Values of lulcw:RestrictionLevel ordered from vigilance (1) to crisis (4) (CQ9)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:VigilanceLevel a lulcw:RestrictionLevel ; skos:inScheme lulcw:RestrictionLevelScheme ; skos:topConceptOf lulcw:RestrictionLevelScheme ;
+    skos:prefLabel "vigilance"@en , "vigilance"@fr ;
+    rdfs:label "vigilance"@en , "vigilance"@fr ;
+    skos:notation "1" ;
+    skos:definition "Restriction level 1 (vigilance): public awareness and voluntary water saving."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:AlertLevel a lulcw:RestrictionLevel ; skos:inScheme lulcw:RestrictionLevelScheme ; skos:topConceptOf lulcw:RestrictionLevelScheme ;
+    skos:prefLabel "alert"@en , "alerte"@fr ;
+    rdfs:label "alert"@en , "alerte"@fr ;
+    skos:notation "2" ;
+    skos:definition "Restriction level 2 (alerte): initial mandatory restrictions on non-priority water uses and abstraction schedules."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:ReinforcedAlertLevel a lulcw:RestrictionLevel ; skos:inScheme lulcw:RestrictionLevelScheme ; skos:topConceptOf lulcw:RestrictionLevelScheme ;
+    skos:prefLabel "reinforced alert"@en , "alerte renforcée"@fr ;
+    rdfs:label "reinforced alert"@en , "alerte renforcée"@fr ;
+    skos:notation "3" ;
+    skos:definition "Restriction level 3 (alerte renforcée): stricter mandatory reductions or bans across agricultural, domestic and other uses."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:CrisisLevel a lulcw:RestrictionLevel ; skos:inScheme lulcw:RestrictionLevelScheme ; skos:topConceptOf lulcw:RestrictionLevelScheme ;
+    skos:prefLabel "crisis"@en , "crise"@fr ;
+    rdfs:label "crisis"@en , "crise"@fr ;
+    skos:notation "4" ;
+    skos:definition "Restriction level 4 (crise): emergency restriction reserving water for priority health, safety and drinking-water uses."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:restrictedArea a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionPeriod ; rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "restricted area"@en , "circonscription restreinte"@fr ;
+    skos:definition "The administrative area to which a restriction period applies according to the source assignment; never used on lulcw:RestrictionOrder when zone geometries are unavailable."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:restrictedResource a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:RestrictionPeriod lulcw:RestrictionOrder ) ] ;
+    rdfs:range lulcw:RestrictedResource ;
+    rdfs:label "restricted resource"@en , "ressource restreinte"@fr ;
+    skos:definition "A water-resource category (surface water, groundwater or drinking-water supply) governed by a restriction period (exactly one) or a restriction order (zero or more)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:restrictionLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionPeriod ; rdfs:range lulcw:RestrictionLevel ;
+    rdfs:label "has restriction level"@en , "a pour niveau de restriction"@fr ;
+    skos:definition "The non-zero drought restriction level in force throughout a restriction period."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:orderNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:string ;
+    rdfs:label "order number"@en , "numéro d'arrêté"@fr ;
+    skos:definition "Official administrative reference number of a restriction order as published by the authority (e.g. DDTM-SER-2026-254-0001)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:orderStatus a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:string ;
+    rdfs:label "order status"@en , "statut de l'arrêté"@fr ;
+    skos:definition "Administrative lifecycle status of a restriction order as recorded in the source (e.g. abroge, publie)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:signedDate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:date ;
+    rdfs:label "signed date"@en , "date de signature"@fr ;
+    skos:definition "Calendar date on which the issuing authority signed a restriction order."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:listedAlertZoneName a owl:DatatypeProperty ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:string ;
+    rdfs:label "listed alert-zone name"@en , "nom de zone d'alerte mentionné"@fr ;
+    skos:definition "Verbatim name of an alert zone listed in a restriction order, stored as a literal because authoritative zone geometries are unavailable; never used to infer a commune-to-zone link."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:administrativeJurisdiction a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:string ;
+    rdfs:label "administrative jurisdiction"@en , "circonscription d'autorité"@fr ;
+    skos:definition "Code of the issuing administrative jurisdiction of a restriction order (e.g. French département code '66')."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+# profile/fr: French register codes for communes and VigiEau orders
+
+lulcw:inseeCommuneCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf lulcw:registerCode ;
+    rdfs:domain lulcw:AdministrativeArea ; rdfs:range xsd:string ;
+    rdfs:label "INSEE commune code"@en , "code INSEE de la commune"@fr ;
+    skos:definition "Five-character official geographic code (Code Officiel Géographique, INSEE) identifying a French commune, e.g. '66108'."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/profile/fr> .
+
+lulcw:vigieauOrderId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf lulcw:registerCode ;
+    rdfs:domain lulcw:RestrictionOrder ; rdfs:range xsd:string ;
+    rdfs:label "VigiEau order identifier"@en , "identifiant d'arrêté VigiEau"@fr ;
+    skos:definition "Identifier (id) of a French drought restriction order in the VigiEau national open-data register."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/profile/fr> .
+
+
+# ----------------------------------------------------------------------------- CQ13 (0.13.0, 2026-11-28)
+# Comparable vertical well pairs and training-window head-difference summaries
+# (docs/competency_questions.md §4, CQ13; CLAUDE.md §3 no-head-ordering finding).
+# All terms live in the hydro module.
+
+lulcw:WellPair a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "comparable well pair"@en , "paire de piézomètres comparables"@fr ;
+    skos:definition "An ordered shallow-over-deep pair of distinct monitoring piezometers in superposed hydrogeological units, classified by its pair type (NearbyComparison, SameSiteCandidate, or DocumentedSameSite). A head difference between two wells is not a vertical hydraulic gradient (screened intervals are unknown, and distant pairs also include horizontal water-table slope), and one observed period never establishes a permanent flow direction (CLAUDE.md §3)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:PairType a owl:Class ; rdfs:subClassOf skos:Concept ;
+    rdfs:label "well-pair type"@en , "type de paire de piézomètres"@fr ;
+    skos:definition "Classification of a comparable vertical well pair separating spatial proximity candidates from site pairs supported by a cited document passage."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:PairTypeScheme a skos:ConceptScheme ;
+    rdfs:label "well-pair types"@en , "types de paires de piézomètres"@fr ;
+    skos:definition "Values of lulcw:PairType (CQ13)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:NearbyComparison a lulcw:PairType ; skos:inScheme lulcw:PairTypeScheme ; skos:topConceptOf lulcw:PairTypeScheme ;
+    skos:prefLabel "nearby comparison"@en , "comparaison de proximité"@fr ;
+    rdfs:label "nearby comparison"@en , "comparaison de proximité"@fr ;
+    skos:definition "A candidate shallow/deep well pair across superposed hydrogeological units within the search radius (up to 5 km): includes horizontal water-table variation and is never treated as a same-site or nested pair."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:SameSiteCandidate a lulcw:PairType ; skos:inScheme lulcw:PairTypeScheme ; skos:topConceptOf lulcw:PairTypeScheme ;
+    skos:prefLabel "same-site candidate"@en , "candidat de même site"@fr ;
+    rdfs:label "same-site candidate"@en , "candidat de même site"@fr ;
+    skos:definition "A candidate shallow/deep well pair separated by at most 100 m horizontally: a geometric proximity candidate only, not a documented nested or same-site pair (never upgraded to DocumentedSameSite without a cited document passage)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+lulcw:DocumentedSameSite a lulcw:PairType ; skos:inScheme lulcw:PairTypeScheme ; skos:topConceptOf lulcw:PairTypeScheme ;
+    skos:prefLabel "documented same-site pair"@en , "paire de même site documentée"@fr ;
+    rdfs:label "documented same-site pair"@en , "paire de même site documentée"@fr ;
+    skos:definition "A shallow/deep well pair explicitly documented as nested or co-located at one monitoring site by a stored document passage (prov:wasDerivedFrom -> lulcw:DocumentPassage) naming both wells (or the site) and both roles."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:HeadDifferenceSummary a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "head-difference summary"@en , "bilan d'écart piézométrique"@fr ;
+    skos:definition "A window-specific statistical summary of weekly observed groundwater head differences (shallow well minus deep well, in m NGF, training window only, placeholder weeks masked) for one lulcw:WellPair. A head difference is not a vertical hydraulic gradient (no screened intervals are known) and one observed period never establishes a permanent flow direction or head-ordering rule (CLAUDE.md §3). Windows with fewer than the declared minimum matched weeks carry counts only and no statistics."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:ShallowMinusDeepHeadDifference a sosa:ObservableProperty ;
+    rdfs:label "shallow minus deep groundwater head difference"@en , "écart de niveau piézométrique superficiel moins profond"@fr ;
+    skos:definition "Weekly observed groundwater head of the shallow well minus that of the deep well, in metres above the common vertical datum (NGF-IGN69); not a vertical hydraulic gradient without screened intervals."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:WeeklyHeadDifferenceSummaryProcedure a sosa:Procedure ;
+    rdfs:label "weekly head-difference summary procedure"@en , "procédure de bilan hebdomadaire d'écart piézométrique"@fr ;
+    skos:definition "Computes, for one lulcw:WellPair and one training window (train, f25 or f50, never the test period), matched and single-well week counts from quality-filtered weekly heads (placeholder weeks masked), and when matched weeks reach the declared minimum (26), the median, 10th and 90th percentiles and positive/negative/near-zero fractions at the declared tolerance (0.05 m) (src/kg/head_pairs.py)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:shallowWell a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range lulcw:Piezometer ;
+    rdfs:label "shallow well"@en , "piézomètre superficiel"@fr ;
+    skos:definition "The piezometer monitoring the upper (shallower) hydrogeological unit in a comparable well pair."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:deepWell a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range lulcw:Piezometer ;
+    rdfs:label "deep well"@en , "piézomètre profond"@fr ;
+    skos:definition "The piezometer monitoring the lower (deeper) hydrogeological unit in a comparable well pair (distinct from lulcw:shallowWell)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:shallowUnit a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range lulcw:HydrogeologicalUnit ;
+    rdfs:label "shallow unit"@en , "entité superficielle"@fr ;
+    skos:definition "The hydrogeological unit recorded for the shallow well of a comparable well pair."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:deepUnit a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range lulcw:HydrogeologicalUnit ;
+    rdfs:label "deep unit"@en , "entité profonde"@fr ;
+    skos:definition "The hydrogeological unit recorded for the deep well of a comparable well pair."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:pairType a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range lulcw:PairType ;
+    rdfs:label "has pair type"@en , "a pour type de paire"@fr ;
+    skos:definition "Classification of a well pair as NearbyComparison, SameSiteCandidate (horizontal distance <= 100 m only) or DocumentedSameSite (supported by a cited document passage)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:shallowInvestigationDepthM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range xsd:double ;
+    rdfs:label "shallow well investigation depth (m)"@en , "profondeur d'investigation du piézomètre superficiel (m)"@fr ;
+    skos:definition "Investigation depth below ground, in metres, of the shallow well of a pair; not a screened interval."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:deepInvestigationDepthM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range xsd:double ;
+    rdfs:label "deep well investigation depth (m)"@en , "profondeur d'investigation du piézomètre profond (m)"@fr ;
+    skos:definition "Investigation depth below ground, in metres, of the deep well of a pair; not a screened interval."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:localSuperposition a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:WellPair ; rdfs:range xsd:boolean ;
+    rdfs:label "local superposition"@en , "superposition locale"@fr ;
+    skos:definition "Whether the shallow unit lies above the deep unit directly in the mapped geological stack under at least one of the two wells of the pair."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:matchedWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:integer ;
+    rdfs:label "matched weeks"@en , "semaines appariées"@fr ;
+    skos:definition "Number of calendar weeks in the window on which both wells of the pair have a quality-filtered, non-placeholder observed head."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:shallowOnlyWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:integer ;
+    rdfs:label "shallow-only weeks"@en , "semaines observées au seul piézomètre superficiel"@fr ;
+    skos:definition "Number of calendar weeks in the window on which only the shallow well has a valid observed head."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:deepOnlyWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:integer ;
+    rdfs:label "deep-only weeks"@en , "semaines observées au seul piézomètre profond"@fr ;
+    skos:definition "Number of calendar weeks in the window on which only the deep well has a valid observed head."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:minMatchedWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:integer ;
+    rdfs:label "minimum matched weeks"@en , "nombre minimal de semaines appariées"@fr ;
+    skos:definition "Minimum number of matched weeks required for a head-difference summary to report statistics (26 by default); below this count, only counts are reported."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:nearZeroToleranceM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "near-zero tolerance (m)"@en , "tolérance de quasi-égalité (m)"@fr ;
+    skos:definition "Tolerance in metres (0.05 m by default) defining near-equality of shallow and deep heads: |shallow - deep| <= tolerance counts as near-zero, > tolerance as positive, < -tolerance as negative."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:medianHeadDifferenceM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "median head difference (m)"@en , "écart piézométrique médian (m)"@fr ;
+    skos:definition "Median of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks < minMatchedWeeks. Not a vertical hydraulic gradient."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:p10HeadDifferenceM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "10th percentile head difference (m)"@en , "10e centile de l'écart piézométrique (m)"@fr ;
+    skos:definition "10th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks < minMatchedWeeks."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:p90HeadDifferenceM a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "90th percentile head difference (m)"@en , "90e centile de l'écart piézométrique (m)"@fr ;
+    skos:definition "90th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks < minMatchedWeeks."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:fractionPositive a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "fraction shallow above deep"@en , "part superficiel au-dessus du profond"@fr ;
+    skos:definition "Share of matched weeks in [0, 1] on which shallow head exceeds deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks < minMatchedWeeks."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:fractionNegative a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "fraction shallow below deep"@en , "part superficiel en dessous du profond"@fr ;
+    skos:definition "Share of matched weeks in [0, 1] on which shallow head is below deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks < minMatchedWeeks."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:fractionNearZero a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:HeadDifferenceSummary ; rdfs:range xsd:double ;
+    rdfs:label "fraction near zero"@en , "part proche de zéro"@fr ;
+    skos:definition "Share of matched weeks in [0, 1] on which |shallow minus deep| is at most lulcw:nearZeroToleranceM; absent when matchedWeeks < minMatchedWeeks."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .

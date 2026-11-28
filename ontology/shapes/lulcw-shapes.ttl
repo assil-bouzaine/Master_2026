@@ -8,6 +8,7 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix sosa:    <http://www.w3.org/ns/sosa/> .
+@prefix time:    <http://www.w3.org/2006/time#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 
@@ -1980,4 +1981,180 @@ SELECT $this ?value WHERE {
         ?osc lulcw:rankingMetric ?om .
         FILTER (?orun = ?run && ?om = ?m)
     }
+}""" ] .
+
+
+#################################################################
+# CQ9: dated drought-restriction context (0.13.0, 2026-11-28)
+#################################################################
+
+lulcwsh:DataReleaseAbsenceCoverageShape a sh:NodeShape ;
+    sh:targetClass lulcw:DataRelease ;
+    sh:property [ sh:path lulcw:absenceCoverageStart ; sh:maxCount 1 ; sh:datatype xsd:date ] ,
+        [ sh:path lulcw:absenceCoverageEnd ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:sparql [
+        sh:message "absenceCoverageStart and absenceCoverageEnd must be paired with start <= end" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    OPTIONAL { $this lulcw:absenceCoverageStart ?a . }
+    OPTIONAL { $this lulcw:absenceCoverageEnd ?b . }
+    FILTER ((BOUND(?a) != BOUND(?b)) || (BOUND(?a) && BOUND(?b) && ?a > ?b))
+}""" ] .
+
+lulcwsh:AdministrativeAreaShape a sh:NodeShape ;
+    sh:targetClass lulcw:AdministrativeArea ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ] ,
+        [ sh:path lulcw:inseeCommuneCode ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:inRelease ; sh:maxCount 1 ; sh:class lulcw:DataRelease ] .
+
+lulcwsh:RestrictionPeriodShape a sh:NodeShape ;
+    sh:targetClass lulcw:RestrictionPeriod ;
+    sh:property [ sh:path lulcw:restrictedArea ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:restrictedResource ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:RestrictedResource ] ,
+        [ sh:path lulcw:restrictionLevel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:RestrictionLevel ] ,
+        [ sh:path sosa:phenomenonTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:class time:ProperInterval ] ,
+        [ sh:path lulcw:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:DataRelease ] .
+
+# Whole-graph check (single query over all RestrictionPeriod instances rather than per-focus-node).
+lulcwsh:RestrictionPeriodIntervalShape a sh:NodeShape ;
+    sh:targetNode lulcw:RestrictionPeriod ;
+    sh:sparql [
+        sh:message "restriction period interval must have start < end (day precision, start inclusive, end exclusive) inside its release's absence coverage" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    ?value a lulcw:RestrictionPeriod ; sosa:phenomenonTime ?iv ; lulcw:inRelease ?rel .
+    OPTIONAL { ?iv time:hasBeginning/time:inXSDDate ?b . }
+    OPTIONAL { ?iv time:hasEnd/time:inXSDDate ?e . }
+    OPTIONAL { ?rel lulcw:absenceCoverageStart ?c0 ; lulcw:absenceCoverageEnd ?c1 . }
+    FILTER (
+        !BOUND(?b) || !BOUND(?e) || ?b >= ?e
+        || (BOUND(?c0) && (?b < ?c0 || ?b > ?c1))
+    )
+}""" ] .
+
+lulcwsh:RestrictionOrderShape a sh:NodeShape ;
+    sh:targetClass lulcw:RestrictionOrder ;
+    sh:property [ sh:path lulcw:sourceIdentifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:vigieauOrderId ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:orderNumber ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:periodStart ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ,
+        [ sh:path lulcw:periodEnd ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ,
+        [ sh:path lulcw:signedDate ; sh:maxCount 1 ; sh:datatype xsd:date ] ,
+        [ sh:path lulcw:orderStatus ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:administrativeJurisdiction ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:restrictedResource ; sh:class lulcw:RestrictedResource ] ,
+        [ sh:path lulcw:listedAlertZoneName ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:DataRelease ] ,
+        [ sh:path lulcw:restrictedArea ; sh:maxCount 0 ;
+          sh:message "a restriction order must never be linked directly to an administrative area (zone geometry is unavailable)" ] ,
+        [ sh:path lulcw:inAdministrativeArea ; sh:maxCount 0 ;
+          sh:message "a restriction order must never be linked directly to an administrative area (zone geometry is unavailable)" ] ;
+    sh:sparql [
+        sh:message "restriction order period ends before it starts" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:periodStart ?a ; lulcw:periodEnd ?b .
+    FILTER (?a > ?b)
+}""" ] .
+
+
+#################################################################
+# CQ13: comparable well pairs and head-difference summaries (0.13.0, 2026-11-28)
+#################################################################
+
+lulcwsh:WellPairShape a sh:NodeShape ;
+    sh:targetClass lulcw:WellPair ;
+    sh:property [ sh:path lulcw:shallowWell ; sh:minCount 1 ; sh:maxCount 1 ;
+          sh:class lulcw:Piezometer ; sh:disjoint lulcw:deepWell ;
+          sh:message "a well pair's shallow and deep wells must differ" ] ,
+        [ sh:path lulcw:deepWell ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:Piezometer ] ,
+        [ sh:path lulcw:shallowUnit ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:HydrogeologicalUnit ] ,
+        [ sh:path lulcw:deepUnit ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:HydrogeologicalUnit ] ,
+        [ sh:path lulcw:horizontalDistanceM ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ] ,
+        [ sh:path lulcw:shallowInvestigationDepthM ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ] ,
+        [ sh:path lulcw:deepInvestigationDepthM ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ] ,
+        [ sh:path lulcw:localSuperposition ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path lulcw:pairType ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:PairType ] ;
+    sh:sparql [
+        sh:message "SameSiteCandidate requires horizontal distance <= 100 m" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    $this lulcw:pairType lulcw:SameSiteCandidate ; lulcw:horizontalDistanceM ?value .
+    FILTER (?value > 100.0)
+}""" ] , [
+        sh:message "DocumentedSameSite requires a cited DocumentPassage (prov:wasDerivedFrom)" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:pairType lulcw:DocumentedSameSite .
+    FILTER NOT EXISTS {
+        ?p a lulcw:DocumentPassage .
+        ?pair prov:wasDerivedFrom ?p .
+        FILTER (?pair = $this)
+    }
+}""" ] .
+
+lulcwsh:HeadDifferenceSummaryShape a sh:NodeShape ;
+    sh:targetClass lulcw:HeadDifferenceSummary ;
+    sh:property [ sh:path sosa:hasFeatureOfInterest ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:WellPair ] ,
+        [ sh:path sosa:observedProperty ; sh:minCount 1 ; sh:maxCount 1 ;
+          sh:hasValue lulcw:ShallowMinusDeepHeadDifference ] ,
+        [ sh:path sosa:phenomenonTime ; sh:minCount 1 ; sh:maxCount 1 ; sh:class time:ProperInterval ] ,
+        [ sh:path lulcw:assessmentWindow ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:verticalDatum ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path lulcw:matchedWeeks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+          sh:minInclusive 0 ] ,
+        [ sh:path lulcw:shallowOnlyWeeks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+          sh:minInclusive 0 ] ,
+        [ sh:path lulcw:deepOnlyWeeks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+          sh:minInclusive 0 ] ,
+        [ sh:path lulcw:minMatchedWeeks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+          sh:minInclusive 1 ] ,
+        [ sh:path lulcw:nearZeroToleranceM ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ] ,
+        [ sh:path lulcw:medianHeadDifferenceM ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:p10HeadDifferenceM ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:p90HeadDifferenceM ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:fractionPositive ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ; sh:maxInclusive 1.0 ] ,
+        [ sh:path lulcw:fractionNegative ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ; sh:maxInclusive 1.0 ] ,
+        [ sh:path lulcw:fractionNearZero ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minInclusive 0.0 ; sh:maxInclusive 1.0 ] ;
+    sh:sparql [
+        sh:message "head-difference statistics are allowed only when matchedWeeks >= minMatchedWeeks (and all six statistics must be present together)" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:matchedWeeks ?n ; lulcw:minMatchedWeeks ?minN .
+    OPTIONAL { $this lulcw:medianHeadDifferenceM ?med . }
+    OPTIONAL { $this lulcw:p10HeadDifferenceM ?p10 . }
+    OPTIONAL { $this lulcw:p90HeadDifferenceM ?p90 . }
+    OPTIONAL { $this lulcw:fractionPositive ?fp . }
+    OPTIONAL { $this lulcw:fractionNegative ?fn . }
+    OPTIONAL { $this lulcw:fractionNearZero ?fz . }
+    BIND (BOUND(?med) || BOUND(?p10) || BOUND(?p90) || BOUND(?fp) || BOUND(?fn) || BOUND(?fz) AS ?hasAny)
+    BIND (BOUND(?med) && BOUND(?p10) && BOUND(?p90) && BOUND(?fp) && BOUND(?fn) && BOUND(?fz) AS ?hasAll)
+    FILTER ((?n < ?minN && ?hasAny) || (?n >= ?minN && !?hasAll))
+}""" ] , [
+        sh:message "head-difference fractions (positive + negative + near-zero) must sum to 1 within 1e-9" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:fractionPositive ?fp ; lulcw:fractionNegative ?fn ; lulcw:fractionNearZero ?fz .
+    FILTER (ABS((?fp + ?fn + ?fz) - 1.0) > 1e-9)
+}""" ] , [
+        sh:message "head-difference quantiles must satisfy p10 <= median <= p90" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:p10HeadDifferenceM ?p10 ; lulcw:medianHeadDifferenceM ?med ; lulcw:p90HeadDifferenceM ?p90 .
+    FILTER (?p10 > ?med || ?med > ?p90)
 }""" ] .

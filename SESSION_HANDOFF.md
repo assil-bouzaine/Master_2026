@@ -122,6 +122,13 @@ session is not stored anywhere (`sudo -k` run at the end).
   CPU bundle does not pack `results/v5/*_tuning/best.json` (T98 report, doubt 1).
 - Analysis plan v3 edited for the tag (not yet tagged): T uses D's settings; the twin generator's details (§7.1 point
   7); §8 items 8–9 (today's decisions). OOPS! still 503 (13:00, 14:20, 14:55).
+- After the rebuild: all graph suites pass (test_release, test_store, test_export, test_inventory, test_controls, test_kg,
+  test_kg_rules 1,011 s, test_cq 529 s, test_twin_v2 incl. the real v5 export check). cq04_status / cq07_status rewritten
+  (identical answers on 438 / 845 calls; 3.82 s → 0.03 s, 0.61 s → 0.02 s); CQ timing on an idle laptop: 6,106 calls of
+  35 files all < 1 s (a run sharing the CPU with two suites put five over 1 s). T98 reviewed; the twin steps moved to
+  `run_v5_cpu.sh`, the v5 CPU bundle packs `results/v5/hgnn_*_tuning/best.json`. Commits `f7995b4`, `f13689d`.
+- Assil ≈ 15:20: **OOPS! deferred** (go ahead, rescan when the service is back). **Roussillon part of Gate R2 passed.**
+  Tag `analysis-plan-v3` set on `b9cb317` (local; push only when Assil says so).
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

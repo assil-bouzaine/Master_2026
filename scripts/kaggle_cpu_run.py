@@ -119,8 +119,11 @@ def install():
         pins = read_pins()
         packages = [f"{name}=={pins[name]}" for name in PINNED if name in pins]
         if DATASET == "v5":
-            # Colab supplies torch. Install PyG and its dependencies for the v3 parameter encoder.
+            # Colab supplies torch. Install PyG and its dependencies for the v3 parameter encoder, and Optuna
+            # for the tuners (src.models.tune_hgnn; missing from Colab's image: the first hgnn_tune push of
+            # 2026-11-28 failed on `import optuna`).
             packages.append(f"torch_geometric=={pins['torch_geometric']}")
+            packages.append(f"optuna=={pins['optuna']}")
         options = ["--target", str(PINS), "--upgrade", *packages]
         installed = f"{len(packages)} PyPI packages"
     else:
@@ -138,14 +141,17 @@ def install():
         f"print('{m}==' + importlib.import_module('{m}').__version__)" for m in CHECKED)
     code += "; import src.models.naive, src.models.lgbm, src.models.pastas_baseline"
     if DATASET == "v5":
-        code += "; import torch, torch_geometric, src.models.hybrid_gnn; print('torch_geometric==' + torch_geometric.__version__)"
+        code += ("; import torch, torch_geometric, optuna, src.models.hybrid_gnn; "
+                 "print('torch_geometric==' + torch_geometric.__version__); print('optuna==' + optuna.__version__)")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=CODE,
                        env=dict(os.environ, PYTHONPATH=pythonpath(), PFE_DATASET=DATASET))
     got = dict(re.findall(r"^(\w+)==(\S+)$", r.stdout, flags=re.M))
     bad = [f"{m} {got.get(m, 'missing')} (pin {pins.get(m)})" for m in CHECKED
            if got.get(m) != pins.get(m)]
-    if DATASET == "v5" and got.get("torch_geometric") != pins["torch_geometric"]:
-        bad.append(f"torch_geometric {got.get('torch_geometric', 'missing')} (pin {pins['torch_geometric']})")
+    if DATASET == "v5":
+        for m in ("torch_geometric", "optuna"):
+            if got.get(m) != pins[m]:
+                bad.append(f"{m} {got.get(m, 'missing')} (pin {pins[m]})")
     if r.returncode or bad:
         sys.exit(f"pinned versions not in use: {', '.join(bad)}\n{r.stderr}")
     log(f"{installed} installed; versions = requirements.txt for {', '.join(CHECKED)}")

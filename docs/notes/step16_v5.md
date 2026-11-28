@@ -472,3 +472,18 @@ of Tunis). Proposed minimal Manouba graph, all from the same ontology:
   opens it at once), and `src.kg.cq_timing --store memory|disk` measures either. Gate R2's "< 1 s per query" is
   therefore a query-optimisation task for `cq02_candidates` and `cq08_status` (already near or above 1 s in memory),
   not a storage choice.
+
+### 2026-11-28: the AGROVOC matchers, run blind; the Gate R2 split
+
+- Assil split Gate R2 (R3 starts once the Roussillon criteria pass; the Manouba graph, the AGROVOC scores and Track 1
+  in parallel) and declined the country-neutral rewrite of the rules and queries (`docs/gate_r2_checklist.md`,
+  "Decisions").
+- The three matchers ran on AGROVOC on Colab L4 before any gold label (0 of 198 labelled): fuzzy, BGE-M3 retrieval
+  (top 10) and Qwen3-8B (198 answers, 1 parse failure); 17 minutes, ≈ 0.7 units. The first launch lost the kernel
+  connection before the launcher ran (`colab exec`: "Connection was lost" at its first `execute_code`); the stuck
+  client was killed by PID and the same job pushed again on the same session. L4 assignments failed with "Service
+  Unavailable" for ≈ 30 minutes first. Hashes and the gold set's state: `docs/alignment_agrovoc_blind_v5.md`.
+- The university VPN (`Univ-Manouba`) cannot connect: OpenVPN's UDP 1194 gets EHOSTUNREACH and `ping` gets
+  "Destination Host Unreachable" from 196.203.126.129, a router in the university's own address block, so the server
+  is offline on the university side (as on 2026-11-26). Ferchichi 2017 is not open access (Crossref: Springer's
+  text-mining licence only); Assil will get both Manouba papers from his professor.

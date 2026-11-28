@@ -33,7 +33,7 @@ date.
 
 ## ▶ START HERE (state at the end of the session of 2026-11-27, ≈ 17:30 local time)
 
-**Running or pending (2026-11-28 ≈ 13:47):** ⚠ **Colab `agv` RUNNING** (L4, 2.33 units/h, since 13:42 local): the AGROVOC matchers, blind (`align:fuzzy align:retrieval align:llm`, `ALIGN_TARGET=agrovoc`). If this session ends: `.venv/bin/python -m scripts.colab_cli pull agv`, then `stop agv`; never leave it billing. Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
+**Running or pending (2026-11-28 ≈ 14:10):** nothing on Colab (`agv`: the AGROVOC matchers ran blind, pulled and stopped at 14:05 local; balance 159.86 units; record `docs/alignment_agrovoc_blind_v5.md`). Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
 Workers `neon` and `sol` closed (their tasks reviewed and committed). Laptop: see "End-of-session checks" in the
 session log below for the last test results. Everything is committed and **pushed** (Assil: "commit and push").
 
@@ -104,6 +104,8 @@ session is not stored anywhere (`sudo -k` run at the end).
   offline or cut off on the university side (also on 2026-11-26); another home network will not help. Ferchichi 2017 is
   not open access (Crossref: Springer TDM licence only). Colab paused during the attempt (no session), then resumed.
 - Colab L4: "Service Unavailable" on assign (no L4 free) from ≈ 13:10; retry loop in the background.
+- Assil ≈ 13:55: the Manouba papers (Ferchichi, Saidi) will come as files from his professor; he downloads them then.
+  The Manouba graph (Gate R2 criterion 5, parallel part) waits for them. Next for Assil: the Track 1 pilot review.
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

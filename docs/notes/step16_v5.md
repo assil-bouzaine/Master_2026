@@ -529,3 +529,13 @@ nothing was billing. Next: profile one fit, try mixed precision and smaller sett
 **What to consider.** A "safe" gradient trick can make an objective inconsistent: the optimiser follows a field that
 is not the gradient of the loss it reports. The check that caught it needs no fit (the closed-form target of the
 modified gradient), so it belongs before any long tuning.
+
+**The check of the fix** (Colab TPU v5e1, 20:57–21:13 UTC, ≈ 1 unit; `docs/hgnn_diag_2026-11-28.md`, made by
+`src/analysis/hgnn_diag_report.py`). The 14 trial-seeds re-run in the old mode gave the tuning's values to the last
+digit (−20,261,573.671 again for arm C, trial 16, seed 2), so the blow-ups are deterministic, not bad luck on the
+machine; 9 of 14 blew up, with pumping gains of 10⁴–10⁶ sd units. In the new mode none blew up: validation median NSE
+0.50–0.62, final training losses 0.28–0.40. The former blow-ups are now among the best fits (arm D, trial 21: 0.613;
+arm C, trial 20: 0.616), and arm C's former winner is stable across seeds (0.565, 0.526, 0.528). Some high-learning-
+rate arm C fits still show a passing spike of the training loss (up to 73) that the cosine schedule absorbs; arms A,
+B and D stay below 1.8. Arm D's former winner moved from 0.553 to 0.517: the comparison of the arms waits for the
+re-tune, which started on the same runtime at 21:17 UTC.

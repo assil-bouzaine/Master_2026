@@ -285,7 +285,11 @@ Decided by Assil on 2026-11-28, evening (AskUserQuestion, recommendation first; 
      purpose. The routing weights are constant in time, so flattening each well's imputed part per calendar
      year equals flattening every facility-year before routing.
    - *Check before the re-tune:* `src.models.hgnn_diag` re-runs 14 trial-seeds of the first tuning (its
-     blow-ups, arm C's top three, arm D's winner as the control) in both modes.
+     blow-ups, arm C's top three, arm D's winner as the control) in both modes. **Result (2026-11-28, 20:57–21:13
+     UTC, `docs/hgnn_diag_2026-11-28.md`):** "hidden" reproduced the tuning's 14 values exactly and 9 blew up
+     (pumping gains up to 7.6e5 sd units); "flat" blew up in none, with validation median NSE 0.50–0.62 and final
+     training losses 0.28–0.40; arm C's former winner gave 0.565 / 0.526 / 0.528 on its three seeds (was
+     0.04 / 0.40 / 0.16). Validation period only. The re-tune started at 21:17 UTC.
    - *Re-tune:* the same budget and rule (24 trials, 3-seed re-selection), all four arms. The first tuning is
      kept, never used (`results/v5/_superseded/hidden_2026-11-28/`); the twin refuses settings tuned before
      this amendment (`twin_v2.load_settings`).

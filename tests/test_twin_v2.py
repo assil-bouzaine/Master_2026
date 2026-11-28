@@ -691,12 +691,26 @@ def test_toy_fit_and_run_cell():
             d.mkdir(parents=True)
             (d / "best.json").write_text(json.dumps({
                 "params": {"epochs": ep, "epochs_b": 100, "lr": 0.008, "lam_shape": 0.2, "r": 0.1, "lam_delta": 0.05},
-                "config": {"arm": arm, "epochs": ep, "epochs_b": 100, "lr": 0.008, "lam_shape": 0.2, "lam_gain": 0.02, "lam_delta": 0.05},
+                "config": {"arm": arm, "epochs": ep, "epochs_b": 100, "lr": 0.008, "lam_shape": 0.2, "lam_gain": 0.02, "lam_delta": 0.05,
+                           "imputed_pumping": "flat"},
             }), encoding="utf-8")
         loaded, is_pilot = TV2.load_settings(tune_dir)
         assert is_pilot is False
         assert loaded["C"]["epochs"] == 400 and loaded["D"]["epochs"] == 600 and loaded["T"]["epochs"] == 600
         assert np.isclose(loaded["D"]["lam_gain"], 0.02)
+        assert loaded["T"]["imputed_pumping"] == "flat"
+        # Settings tuned before the imputed-pumping amendment (2026-11-28) are refused.
+        old = tmp_path / "tuned_old"
+        for arm in ("C", "D"):
+            (old / f"hgnn_{arm}_tuning").mkdir(parents=True)
+            (old / f"hgnn_{arm}_tuning" / "best.json").write_text(json.dumps(
+                {"params": {"epochs": 400}, "config": {"arm": arm, "epochs": 400}}), encoding="utf-8")
+        try:
+            TV2.load_settings(old)
+        except ValueError as err:
+            assert "imputed-pumping amendment" in str(err), err
+        else:
+            raise AssertionError("pre-amendment tuned settings must be refused")
 
         cfg_json = tmp_path / "settings.json"
         cfg_json.write_text(json.dumps({"C": {"epochs": 350, "lam_shape": 0.5, "r": 0.2}, "D": {"epochs": 450}}))

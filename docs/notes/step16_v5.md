@@ -487,3 +487,45 @@ of Tunis). Proposed minimal Manouba graph, all from the same ontology:
   "Destination Host Unreachable" from 196.203.126.129, a router in the university's own address block, so the server
   is offline on the university side (as on 2026-11-26). Ferchichi 2017 is not open access (Crossref: Springer's
   text-mining licence only); Assil will get both Manouba papers from his professor.
+
+### 2026-11-28, evening: the first Hybrid-GNN v2 tuning blew up; the cause and the fix
+
+**What was done.** The tuning of the four main arms (A–D, 24 trials each, then the 3-seed re-selection; plan v3 §3
+point 7) ran on a Colab TPU v5e1 runtime (24 CPUs) from 14:51 to 16:17 UTC (5,151 s). The CPU importer did not copy
+tuning folders (it copied prediction runs, twin runs and `_smoke` only); `scripts/kaggle_cpu.py` now copies
+`*_tuning` folders holding `best.json` or `study.db`, the rule of the GPU importer (test in `test_kaggle_runner`).
+
+**What it found.** About half of the fits had blown up: a validation median NSE below zero in 12 (A), 12 (B), 22 (C)
+and 21 (D) of 24 trials, many below −1,000, with training losses up to 1e6 (a converged fit ends near 0.5). The rule
+still chose a winner per arm (A 0.447, B 0.492, C 0.198, D 0.558, 3-seed means on the validation period), but C's
+winner held on one seed in three (0.04 / 0.40 / 0.16) and its runner-up blew up on two seeds (0.43 / −294,353 /
+−20 million). Kept like that, D could win the twin's test (Gate R3) because C crashes, not because of the knowledge.
+
+**Why** (`src/analysis/detached_pumping_check.py`, data only, no fit). The pumping-reliability rule (plan v3 §3.6,
+2026-11-26) detached the imputed part of every pumping stress from the gradients. 72–75 % of the stress is imputed:
+the 2005–2011 back-fill and the 2018-break back-fill, both constant facility levels. After 2012 the declared part,
+convolved with a long kernel, ramps up while the memory of the imputed years ramps down, and the two ramps are
+mirror images (their sum is almost flat). The gradient sees only the declared ramp, so the gain it converges to has
+a denominator Σw(D − D̄)(D − D̄ + I − Ī) near or below zero: for a long kernel, cov/var ≤ −1 for 8–13 wells per arm and
+channel (median −0.75 to −0.88), so there is no finite target. A short kernel is safe (median −0.02 to −0.31), which
+is why a trial blew up or not depending on the memory its kernels drifted to, and so on the seed.
+
+**Decided by Assil** (AskUserQuestion, the recommended option each time; plan v3 §9): find the cause, fix it and
+re-tune all four arms; flatten invented years and train normally; stop the black-box tuning until a cheaper set-up
+is found. The fix (`hybrid_gnn.flat_imputed_pumping`, `--imputed-pumping flat`, the new default): for training,
+each well's imputed part is flat within every calendar year (the same as flattening every facility-year before the
+fixed-weight routing), and the model trains with ordinary gradients; predictions, centres and saved outputs keep the
+dataset's values. `test_hybrid_gnn` 3f checks it (annual totals kept, flat within years, declared weeks untouched,
+within-year reshuffles invisible, losses identical to ordinary training on the flat inputs); the old mode stays as
+`--imputed-pumping hidden`, and a config saved before the amendment reads as "hidden". The first tuning moved to
+`results/v5/_superseded/hidden_2026-11-28/` (kept, never used); `twin_v2.load_settings` refuses tuned settings
+without `imputed_pumping`.
+
+**The black box.** The Hetero-STGNN tuning on an L4 took 50 and 22 minutes for its first two trials (GPU at 100 %):
+about 35 hours and 80 units for C and D, before any 10-seed fit. Assil stopped it. The session itself had already
+vanished from Colab while his answer was pending (the two trials were on the runtime's disk, so they were lost);
+nothing was billing. Next: profile one fit, try mixed precision and smaller settings, then a cost estimate for him.
+
+**What to consider.** A "safe" gradient trick can make an objective inconsistent: the optimiser follows a field that
+is not the gradient of the loss it reports. The check that caught it needs no fit (the closed-form target of the
+modified gradient), so it belongs before any long tuning.

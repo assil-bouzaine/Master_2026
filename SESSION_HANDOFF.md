@@ -33,7 +33,9 @@ date.
 
 ## ▶ START HERE (state at the end of the session of 2026-11-27, ≈ 17:30 local time)
 
-**Running or pending (2026-11-28 ≈ 15:55):** ⚠ **Colab `hgt` RUNNING** (TPU v5e1, 24 vCPU AMD EPYC 7B13, 3.26 units/h, from 15:50 local, budget 3 h): `hgnn_tune` (Hybrid-GNN v2 arms A–D, 24 trials + 3-seed re-selection each; outputs `results/v5/hgnn_<arm>_tuning/best.json`). If this session ends: `.venv/bin/python -m scripts.colab_cli pull hgt`, then `stop hgt`. ⚠ **Colab `hst` RUNNING** (L4, 2.33 units/h, from 16:06 local): `hstgnn_tune:C hstgnn_tune:D` (Hetero-STGNN, 24 trials + re-selection per arm). If this session ends: `pull hst`, then `stop hst`. (Earlier: `agv` pulled and stopped 14:05.) Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
+**Running or pending (2026-11-28 ≈ 22:00 local):** ⚠ **Colab `dg` RUNNING** (TPU v5e1, 24 vCPU, 3.26 units/h, from 21:55 local, budget 1 h): `hgnn_diag` (14 trial-seeds of the first tuning × 2 modes, hidden and flat; outputs `results/v5/_diag/hgnn_2026-11-28/*.json`). If this session ends: `.venv/bin/python -m scripts.colab_cli pull dg`, then `stop dg`. `hgt` pulled and stopped 17:20 (its tuning is superseded, kept in `results/v5/_superseded/hidden_2026-11-28/`); `hst` vanished from Colab while Assil's answer was pending (gone before 19:55 local; nothing billing; its 2 trials lost). Balance 150.36 units at 21:54 local.
+
+**Next (plan v3 §9, decided by Assil 2026-11-28 evening):** (1) read the diagnostic (`hidden` should reproduce the blow-ups, `flat` should have none); (2) if so, re-tune A–D with the fix (`colab_cli up`, `push-cpu NAME --dataset v5 --steps hgnn_tune`; new `results/v5/hgnn_*_tuning`), pull, check the blow-up count and C's seed stability; (3) then twin v2 (rebuild the CPU bundle so it packs the new best.json; `--env TWIN_V2_SETTINGS=results/v5 TWIN_V2_PARALLEL=24`); (4) black box: profile one fit, try mixed precision and smaller settings, bring Assil a full cost estimate before any restart.
 Workers `neon` and `sol` closed (their tasks reviewed and committed). Laptop: see "End-of-session checks" in the
 session log below for the last test results. Everything is committed and **pushed** (Assil: "commit and push").
 
@@ -129,6 +131,10 @@ session is not stored anywhere (`sudo -k` run at the end).
   `run_v5_cpu.sh`, the v5 CPU bundle packs `results/v5/hgnn_*_tuning/best.json`. Commits `f7995b4`, `f13689d`.
 - Assil ≈ 15:20: **OOPS! deferred** (go ahead, rescan when the service is back). **Roussillon part of Gate R2 passed.**
   Tag `analysis-plan-v3` set on `b9cb317` (local; push only when Assil says so).
+- 16:17 UTC: `hgt` (Hybrid-GNN v2 tuning) ended, 5,151 s. The CPU importer skipped tuning folders; fixed (`kaggle_cpu.pull` copies `*_tuning` with `best.json`/`study.db`, as the GPU importer does; test in `test_kaggle_runner`). Pulled, imported from the archive, stopped.
+- **The tuning blew up in about half of the fits** (negative validation NSE in 12/12/22/21 of 24 trials of A/B/C/D, many below −1,000); winners A 0.447, B 0.492, C 0.198 (seeds 0.04/0.40/0.16), D 0.558. Assil (AskUserQuestion): find the cause, fix, re-tune all 4; stop the black-box tuning (≈ 22–50 min per trial on L4, ≈ 35 h and ≈ 80 units for C+D) until a cheaper set-up is found.
+- **Cause** (data only, `src/analysis/detached_pumping_check.py`): the detached imputed pumping (plan v3 §3.6) and the declared part form mirror-image ramps after 2012 under a long kernel, so the detached gradient has no finite target (cov/var ≤ −1 for 8–13 wells per arm and channel). Assil: **flatten invented years, train normally** (`--imputed-pumping flat`, default; `hidden` kept for the record). Plan v3 §9 (amendments after the tag) and §3.6 note; step note section "2026-11-28, evening". Tests: `test_hybrid_gnn` (new 3f), `test_tune_hgnn`, `test_twin_v2`, `test_kaggle_runner` pass.
+- `src/models/hgnn_diag.py` (+ step `hgnn_diag` in `run_v5_cpu.sh`; importer copies `_diag`): re-runs 14 trial-seeds in both modes with loss and gain snapshots. Pushed to Colab `dg` at 21:55 local.
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

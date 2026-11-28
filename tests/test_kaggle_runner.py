@@ -372,6 +372,10 @@ def test_v5_pull(root):
     prediction = fixture / "results_cpu/v5/finished/predictions.parquet"
     prediction.parent.mkdir(parents=True)
     prediction.touch()
+    best = fixture / "results_cpu/v5/hgnn_D_tuning/best.json"
+    best.parent.mkdir(parents=True)
+    best.write_text('{"arm": "D"}')
+    (fixture / "results_cpu/v5/unfinished_tuning").mkdir()    # no best.json, no study.db: left out
     (fixture / "run_kaggle_cpu.log").write_text("v5 log\n")
     with patch.object(local.subprocess, "run") as evaluate:
         local.pull(stage=stage, results=results, dataset="v5",
@@ -380,6 +384,9 @@ def test_v5_pull(root):
         assert evaluate.call_args.kwargs["env"]["PFE_DATASET"] == "v5"
         assert evaluate.call_args.args[0][-1] == "finished"
     assert (results / "_smoke/hgnn_C/seed_0.pt").read_bytes() == b"smoke checkpoint"
+    # Tuning studies are copied (the twin and the arms read best.json) but never scored.
+    assert (results / "hgnn_D_tuning/best.json").read_text() == '{"arm": "D"}'
+    assert not (results / "unfinished_tuning").exists()
     archive = root / "state.zip"
     assert local.bundle_state(stage, archive, dataset="v5")
     with zipfile.ZipFile(archive) as z:
@@ -396,7 +403,7 @@ def test_v5_pull(root):
                     raise AssertionError("v5 must not replace the configured v4 Kaggle resources")
         kg.assert_not_called()
         user.assert_not_called()
-    print("  9. v5 pull and resume keep smoke checkpoints; only finished predictions are scored.")
+    print("  9. v5 pull and resume keep smoke checkpoints and tuning studies; only finished predictions are scored.")
 
 
 if __name__ == "__main__":

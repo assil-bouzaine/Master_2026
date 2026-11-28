@@ -137,6 +137,7 @@ SETTING_KEYS = (
     "lam_shape", "lam_gain", "lam_delta", "lam_res",
     "stage", "signs", "sign_ref", "soft", "soft_stresses", "residual",
     "kernel_weeks", "hidden", "heads", "dropout", "n_layers", "bucket_smooth",
+    "imputed_pumping",     # plan v3 §3.6, amended 2026-11-28 (flat imputed facility-years)
 )
 
 IDENTITY = (
@@ -803,6 +804,11 @@ def _extract_setting_dict(obj, base_defaults):
         obj = json.loads(Path(obj).read_text(encoding="utf-8"))
     if not isinstance(obj, dict):
         raise ValueError(f"Expected settings dict or path, got {type(obj).__name__}")
+    if isinstance(obj.get("config"), dict) and "imputed_pumping" not in obj["config"]:
+        # A tune_hgnn result from before the amendment of plan v3 §3.6 (2026-11-28): tuned with the
+        # imputed pumping hidden from the gradients, whose fits diverged in about half of the trials.
+        raise ValueError("these tuned settings predate the imputed-pumping amendment of 2026-11-28 "
+                         "(no imputed_pumping in their config): re-tune with src.models.tune_hgnn")
     out = dict(base_defaults)
     # tune_hgnn best.json carries both 'config' and 'params'; read config first, then params,
     # then top-level keys so explicit overrides always win.
@@ -935,6 +941,7 @@ def fit_arm(base, world, arm, settings, seeds=SEEDS, verbose=False):
             dropout=float(settings["dropout"]),
             n_layers=int(settings["n_layers"]),
             bucket_smooth=float(settings["bucket_smooth"]),
+            imputed_pumping=settings["imputed_pumping"],
             device="cpu",
             state_out=state,
             verbose=verbose,

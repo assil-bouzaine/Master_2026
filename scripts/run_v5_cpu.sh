@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare v5 inputs, tune or time Hybrid-GNN v2, run the twin v2 on Colab (analysis plan v3, sections 3 and 7.1).
-# The default only builds inputs. Run hgnn_smoke, hgnn_tune, twin_v2 and twin_v2_slices on remote compute,
+# The default only builds inputs. Run hgnn_smoke, hgnn_tune, hgnn_diag, twin_v2 and twin_v2_slices on remote compute,
 # never the laptop.
 set -u
 cd "$(dirname "$0")/.."
@@ -102,6 +102,7 @@ PY
       ;;
     hgnn_smoke) hgnn_smoke ;;
     hgnn_tune) hgnn_tune ;;
+    hgnn_diag) PFE_ALLOW_TRAIN=1 PFE_THREADS=1 "$PY" -m src.models.hgnn_diag --workers "${HGNN_DIAG_WORKERS:-$(nproc)}" ;;
     twin_v2) twin_v2_cells "${TWIN_V2_RUN:-twin_v2}" "${TWIN_V2_START:-0}" "${TWIN_V2_END:-29}" ;;
     twin_v2_slices) twin_v2_cells "${TWIN_V2_RUN:-twin_v2_slices}" "${TWIN_V2_SLICES_START:-0}" \
                       "${TWIN_V2_SLICES_END:-9}" --slices ;;

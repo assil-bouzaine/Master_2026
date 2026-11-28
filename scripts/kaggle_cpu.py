@@ -331,7 +331,7 @@ def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
         output.rename(previous)
     incoming.rename(output)
 
-    runs, twins = [], []
+    runs, twins, studies = [], [], []
     for d in sorted((output / cpu_results).glob("*")):
         if (d / "predictions.parquet").exists():
             shutil.copytree(d, results / d.name, dirs_exist_ok=True)
@@ -339,13 +339,21 @@ def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
         elif any(d.glob("*/world_*.json")):          # twin runs (src/models/twin.py): no rescoring
             shutil.copytree(d, results / d.name, dirs_exist_ok=True)
             twins.append(f"{d.name} ({len(list(d.glob('*/world_*.json')))} worlds)")
-        elif dataset == "v5" and d.name == "_smoke" and d.is_dir():
-            # PFE_NO_SCORE leaves checkpoints only; keep them without invoking evaluation.
+        elif d.name.endswith("_tuning") and any((d / f).exists() for f in ("study.db", "best.json")):
+            # Tuning studies (src/models/tune_hgnn.py and the like): the same rule as the GPU
+            # importer (scripts/colab_pull.py). Nothing to score; the twin and the arms read best.json.
             shutil.copytree(d, results / d.name, dirs_exist_ok=True)
-            print("smoke checkpoints copied:", d.name)
+            studies.append(d.name)
+        elif dataset == "v5" and d.name in ("_smoke", "_diag") and d.is_dir():
+            # PFE_NO_SCORE leaves checkpoints only, and diagnostics (src.models.hgnn_diag) write records
+            # only: keep them without invoking evaluation.
+            shutil.copytree(d, results / d.name, dirs_exist_ok=True)
+            print("smoke checkpoints copied:" if d.name == "_smoke" else "diagnostics copied:", d.name)
     print("finished runs copied:", " ".join(runs) or "none")
     if twins:
         print("twin runs copied:", ", ".join(twins))
+    if studies:
+        print("tuning folders copied:", " ".join(studies))
     if runs:
         subprocess.run([sys.executable, "-m", "src.models.evaluate", *runs], cwd=ROOT,
                        env={**os.environ, "PFE_DATASET": dataset, "PFE_RESULTS": str(results.resolve())},

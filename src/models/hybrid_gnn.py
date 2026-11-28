@@ -171,6 +171,10 @@ N_FAST_MIN, N_FAST_MAX = KN.N_MIN, KN.N_MAX
 N_SLOW_MIN, N_SLOW_MAX = KN.N_SLOW_MIN, KN.N_MAX
 
 RELIABLE_PUMPING_FROM = "2012-01-01"
+# How imputed facility-years enter training (plan v3 §3.6, amended 2026-11-28 by Assil): "flat" (each imputed
+# facility-year flat over its weeks, ordinary gradients; flat_imputed_pumping) or "hidden" (values unchanged,
+# the imputed part detached: the design of 2026-11-26, kept to reproduce the tuning of 2026-11-28 and tests).
+IMPUTED_PUMPING_MODES = ("flat", "hidden")
 SD_FLOOR = R.SD_FLOOR
 RESIDUAL_BOUND_SD = 0.20             # Plan v3 §3.8: |rho_i(t)| <= 0.20 * sd_i
 RESIDUAL_HARMONICS = 2
@@ -1079,6 +1083,53 @@ def hybrid_arrays(
 # Training, outputs, and replay
 # ---------------------------------------------------------------------------
 
+def flat_imputed_pumping(X, weeks, reliable_from=RELIABLE_PUMPING_FROM):
+    """Training inputs in which every imputed facility-year is flat (plan v3 §3.6, amended 2026-11-28).
+
+    For each pumping stress, the imputed part (the total minus its declared array, ``DECLARED_INPUT``) is
+    replaced in every calendar year by its mean over that year's weeks in the array, the kernel's warm-up
+    included. The routing weights are constant in time, so this equals spreading each imputed facility-year
+    flat over its weeks before routing: an invented volume keeps its annual level (the imputation rules'
+    back-fill means, constant from year to year over the training period) but loses its within-year shape,
+    so it carries no timing and no year-to-year signal that could calibrate a pumping response. Declared
+    volumes and every other input are unchanged, and so is each year's total. Without declared arrays (a
+    synthetic world), the weeks before ``reliable_from`` count as imputed, as in ``declared_pumping``; with
+    neither, every week counts as declared and nothing changes.
+
+    Returns a new dict without the declared arrays: training then uses ordinary gradients
+    (``training_forward`` treats every pumping volume as given). Why (the tuning of 2026-11-28): in the
+    "hidden" mode the declared and imputed parts of a stress convolved with a long kernel are
+    complementary ramps after 2012, and the gradient, which sees the declared ramp only, chased unbounded
+    pumping gains (docs/notes/step16_v5.md, 2026-11-28).
+    """
+    weeks = pd.DatetimeIndex(weeks)
+    out = {k: v for k, v in X.items() if k not in DECLARED_INPUT.values()}
+    for ch, decl_key in DECLARED_INPUT.items():
+        name = NON_RECHARGE_INPUT[ch]
+        if name not in X:
+            continue
+        total = np.asarray(X[name], dtype=np.float64)
+        n_hist = total.shape[-1] - len(weeks)
+        if n_hist < 0:
+            raise ValueError(f"{name} has fewer weeks ({total.shape[-1]}) than the model window ({len(weeks)})")
+        history = weeks[0] - pd.to_timedelta(7 * np.arange(n_hist, 0, -1), unit="D")
+        all_weeks = history.append(weeks)
+        if decl_key in X:
+            declared = np.asarray(X[decl_key], dtype=np.float64)
+        elif reliable_from is not None:
+            declared = total * np.asarray(all_weeks >= pd.Timestamp(reliable_from), dtype=np.float64)[None, :]
+        else:
+            continue
+        imputed = total - declared
+        years = all_weeks.year.to_numpy()
+        flat = np.empty_like(imputed)
+        for year in np.unique(years):
+            cols = years == year
+            flat[..., cols] = imputed[..., cols].mean(axis=-1, keepdims=True)
+        out[name] = (declared + flat).astype(np.asarray(X[name]).dtype, copy=False)
+    return out
+
+
 def _optimiser_groups(net, weight_decay):
     """Apply AdamW weight decay only to encoder/residual linear weights; never to theta_group or delta."""
     decay_params = []
@@ -1128,11 +1179,20 @@ def train_seed(
     train_mask=None,
     keep_wells=None,
     reliable_from=RELIABLE_PUMPING_FROM,
+    imputed_pumping="flat",
     device=None,
     state_out=None,
     verbose=True,
+    monitor=None,
 ):
     """Train one seed of ``HybridGNN`` for a fixed number of epochs (no early stopping).
+
+    ``imputed_pumping`` (plan v3 §3.6, amended 2026-11-28): "flat" trains on ``flat_imputed_pumping``'s
+    inputs with ordinary gradients; "hidden" keeps the values and detaches their imputed part (the
+    design of 2026-11-26). Either way, the centres refreshed after training, the validation score and
+    every saved output use the dataset's inputs (``data["X"]``) unchanged. ``monitor`` (diagnostics
+    only, ``src.models.hgnn_diag``) is called after every optimiser step as
+    ``monitor(phase, step, loss, net)``; it must not change the network or draw random numbers.
 
     Stage A: ``epochs`` epochs of every parameter except the per-well ``delta`` (absent), so the
     differences between wells must come from the static facts and the graph (plan v3 §3.5).
@@ -1210,24 +1270,31 @@ def train_seed(
         generator=gen,
     ).to(dev)
 
+    if imputed_pumping not in IMPUTED_PUMPING_MODES:
+        raise ValueError(f"imputed_pumping must be one of {IMPUTED_PUMPING_MODES}, got {imputed_pumping!r}")
     X_t = {k: torch.from_numpy(np.asarray(v, dtype=np.float32)).to(dev) for k, v in data["X"].items()}
+    if imputed_pumping == "flat":
+        X_fit = {k: torch.from_numpy(np.asarray(v, dtype=np.float32)).to(dev)
+                 for k, v in flat_imputed_pumping(data["X"], data["weeks"], reliable_from).items()}
+    else:
+        X_fit = X_t
     y_t = torch.from_numpy(y_np).to(dev)
     wgt_t = torch.from_numpy(wgt_np).to(dev)
     obs_centres_t = torch.from_numpy(obs_centres).to(dev)
     loss_mask_t = torch.from_numpy(train_mask & keep_wells[:, None]).to(dev)
     sd_t = torch.from_numpy(sd_safe[:, 0].astype(np.float32)).to(dev)
 
-    if reliable_from is not None:
+    if reliable_from is not None and imputed_pumping == "hidden":
         wk = pd.DatetimeIndex(data["weeks"])
         rel_np = np.asarray(wk >= pd.Timestamp(reliable_from), dtype=bool)
         reliable_t = torch.from_numpy(rel_np).to(dev)
     else:
-        reliable_t = None
+        reliable_t = None   # "flat": X_fit has no declared arrays, so every pumping volume trains as given
 
     eff_lam_res = float(lam_shape) if lam_res is None else float(lam_res)
 
     def objective():
-        pred, c, dev_raw, eff_delta = net.training_forward(X_t, obs_centres_t, reliable_t)
+        pred, c, dev_raw, eff_delta = net.training_forward(X_fit, obs_centres_t, reliable_t)
         loss = (wgt_t * (pred - y_t) ** 2).sum()
         if lam_shape > 0:
             loss = loss + float(lam_shape) * net.shape_penalty(dev=dev_raw)
@@ -1242,7 +1309,7 @@ def train_seed(
             loss = loss + eff_lam_res * net.residual_penalty()
         return loss
 
-    def run_phase(n_epochs, trainable):
+    def run_phase(n_epochs, trainable, phase):
         """AdamW with a cosine-annealed rate over ``n_epochs`` on the named parameters only."""
         for name, param in net.named_parameters():
             param.requires_grad_(trainable(name))
@@ -1257,17 +1324,19 @@ def train_seed(
             opt.step()
             scheduler.step()
             loss_history.append(float(loss.detach().cpu().item()))
+            if monitor is not None:
+                monitor(phase, len(loss_history), loss_history[-1], net)
 
     loss_history = []
     t0 = time.time()
     # Stage A (alone, or as the first phase of stage B): delta, if present, stays exactly 0.
     net.train()
-    run_phase(epochs, lambda name: name != "delta")
+    run_phase(epochs, lambda name: name != "delta", "A")
     n_epochs = int(epochs)
     if stage == "B":
         # Stage B refinement: only delta trains; eval mode so the frozen encoder has no dropout noise.
         net.eval()
-        run_phase(epochs_b, lambda name: name == "delta")
+        run_phase(epochs_b, lambda name: name == "delta", "B")
         n_epochs += int(epochs_b)
     for param in net.parameters():
         param.requires_grad_(True)
@@ -1451,6 +1520,9 @@ def build_parser():
     ap.add_argument("--n-layers", type=int, default=2)
     ap.add_argument("--bucket-smooth", type=float, default=0.0)
     ap.add_argument("--wells", nargs="*", default=None, help="subset of wells (code_bss)")
+    ap.add_argument("--imputed-pumping", choices=list(IMPUTED_PUMPING_MODES), default="flat",
+                    help="how imputed facility-years train (plan v3 §3.6, amended 2026-11-28): flat over each "
+                         "year with ordinary gradients, or hidden (values kept, gradients detached; pre-amendment)")
     return ap
 
 
@@ -1466,6 +1538,8 @@ def _parser_defaults():
 def args_from_config(cfg):
     """Rebuild an ``argparse.Namespace`` from a saved ``config.json``."""
     defaults = _parser_defaults()
+    # A config written before the amendment of 2026-11-28 has no imputed_pumping: it trained "hidden".
+    defaults["imputed_pumping"] = "hidden"
     values = {k: (cfg[k] if k in cfg else v) for k, v in defaults.items()}
     return argparse.Namespace(**values)
 
@@ -1796,6 +1870,7 @@ def main():
             bucket_smooth=args.bucket_smooth,
             train_mask=prep["train_mask"],
             keep_wells=prep["keep_wells"],
+            imputed_pumping=prep["config_args"].imputed_pumping,
             state_out=state,
             verbose=True,
         )

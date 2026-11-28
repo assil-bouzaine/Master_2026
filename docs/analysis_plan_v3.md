@@ -127,6 +127,11 @@ Head anomaly of well i at week t (metres above its training mean μ_i):
    declared week (2012) the whole pumping anomaly enters the loss as a fixed value. Values are unchanged; weather
    and the other drivers still learn from 2005–2011. Pumping weeks before the pumping record (1990–2002) are
    unknown, not zero: the well's training mean, like the canal series and the kernel's warm-up.
+   **Amended 2026-11-28 (§9 item 1, Assil): the detached imputed part is replaced.** For training, every imputed
+   facility-year is spread flat over its weeks (its annual level kept, no within-year shape), and the model
+   trains with ordinary gradients (`--imputed-pumping flat`, the default; `hybrid_gnn.flat_imputed_pumping`).
+   Predictions, centres and every saved output keep the dataset's values. The detached design above stays in the
+   code as `--imputed-pumping hidden`, for the record only.
 7. **Regularisation and convergence:** a strong penalty on the kernel and bucket parameters' spread around
    the group (λ_shape), a weak one on the gains (λ_gain < λ_shape); AdamW with cosine-annealed learning rate
    for a fixed number of epochs (no early stopping on test-like data; the epoch count and the λs are tuned on
@@ -251,3 +256,41 @@ Decided by Assil on 2026-11-28 (AskUserQuestion):
 10. **OOPS! deferred** (the recommended option): the scanner's service has been down since 2026-11-27 (HTTP 503);
     the tuning starts without it, on the last scan (2026-11-16, no critical pitfall) and the reasoner, ledger and SHACL
     gates of 2026-11-28; the rescan runs when the service is back (`docs/gate_r2_checklist.md`, "Decisions").
+
+## 9. Amendments after the tag (dated; each before any v5 contrast, twin world or test-period score)
+
+The tag `analysis-plan-v3` binds §1–8. An amendment below is written before the runs it governs, with its reason,
+and the superseded runs are kept (never scored).
+
+Decided by Assil on 2026-11-28, evening (AskUserQuestion, recommendation first; each the recommended option):
+
+1. **The Hybrid-GNN v2 tuning is re-run after a fix of §3.6** ("find the cause, fix, re-tune all 4"; "flatten
+   invented years, train normally").
+   - *What happened.* The first tuning (2026-11-28, 14:51–16:17 UTC, TPU v5e1, imputed pumping detached) ended
+     12, 12, 22 and 21 of the 24 trials of arms A, B, C and D with a validation median NSE below zero, many below
+     −1,000 (training losses up to 1e6 against about 0.5 for a converged fit). The rule of §3 point 7 still picked
+     a winner per arm (3-seed validation median NSE: A 0.447, B 0.492, C 0.198, D 0.558), but C's winner held
+     on one seed in three (0.04, 0.40, 0.16), so D could beat C in the twin by C's failures, not by knowledge.
+   - *Cause* (data only, no fit; `docs/notes/step16_v5.md`, 2026-11-28 evening). 72–75 % of the pumping stress is
+     imputed (the 2005–2011 back-fill and the 2018-break back-fill, both constant facility levels). After 2012,
+     the declared part convolved with a long kernel ramps up while the memory of the imputed years ramps down:
+     the two ramps are complementary (cov/var of the centred convolved parts over the loss weeks: median −0.75
+     to −0.88 per arm and channel; ≤ −1 for 8–13 wells per arm and channel). The detached gradient sees only the
+     declared ramp, so the gain it converges to, Σw(y − o)(D − D̄) / Σw(D − D̄)(D − D̄ + I − Ī), has a denominator
+     near or below zero: no finite target.
+   - *Fix* (§3 point 6, amended). Each imputed facility-year is flat over its weeks for training, the
+     model trains with ordinary gradients, and predictions keep the dataset's values. An invented volume then
+     keeps only a level copied from declared years (constant from year to year over the training period) and
+     carries no timing or year-to-year signal that could calibrate a pumping response, which is the rule's
+     purpose. The routing weights are constant in time, so flattening each well's imputed part per calendar
+     year equals flattening every facility-year before routing.
+   - *Check before the re-tune:* `src.models.hgnn_diag` re-runs 14 trial-seeds of the first tuning (its
+     blow-ups, arm C's top three, arm D's winner as the control) in both modes.
+   - *Re-tune:* the same budget and rule (24 trials, 3-seed re-selection), all four arms. The first tuning is
+     kept, never used (`results/v5/_superseded/hidden_2026-11-28/`); the twin refuses settings tuned before
+     this amendment (`twin_v2.load_settings`).
+2. **The black-box (Hetero-STGNN) tuning is stopped until a cheaper set-up is found** ("stop it, find a cheaper
+   way"). Measured on the L4 (2026-11-28): 50 and 22 min for its first two trials, so about 35 h and about 80
+   units for C and D's 24-trial budgets, before any 10-seed fit. Its session was lost on Colab during the wait
+   (the two trials with it). Next: measure where the time goes, try mixed precision and smaller settings, and
+   bring Assil a full cost estimate before it restarts; §6 is unchanged until then.

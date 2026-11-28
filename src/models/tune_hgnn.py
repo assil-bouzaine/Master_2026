@@ -66,7 +66,7 @@ def score_factory(args):
         values = vars(defaults) | with_gain(params)
         keys = ("epochs", "epochs_b", "lr", "weight_decay", "lam_shape", "lam_gain",
                 "lam_delta", "lam_res", "kernel_weeks", "hidden", "heads", "dropout",
-                "n_layers", "bucket_smooth")
+                "n_layers", "bucket_smooth", "imputed_pumping")
         kwargs = {key: values[key] for key in keys}
         kwargs.update({key: prep[key] for key in
                        ("stage", "signs", "sign_ref", "soft", "soft_stresses", "residual",

@@ -22,7 +22,11 @@ Checks:
    centres or the kernel's memory: docs/v5_bugs_to_fix.md item 1); training values = inference values;
    the same with declared facility-year arrays (pump_gw_decl, pump_un_decl): scaling only their
    imputed part moves no pumping gradient, and a well's weeks before its first declared week give
-   its delta no pumping gradient.
+   its delta no pumping gradient. (These check the "hidden" mode, the design of 2026-11-26.)
+3f. Flat imputed pumping (plan v3 §3.6, amended 2026-11-28, the default): every year's total kept, the
+   imputed part flat within each calendar year, declared weeks and the other inputs unchanged,
+   reshuffling imputed weeks inside a year invisible to training; "flat" training equals ordinary
+   training on the flat inputs (identical losses over 4 + 2 toy steps); the monitor hook sees every step.
 4. Stage A has no delta parameter; stage B = the stage-A fit followed by a delta-only refinement
    (its first phase equals a stage-A run, every parameter but delta is unchanged after it, the
    held-out well's predictions equal stage A's: docs/v5_bugs_to_fix.md item 4); a held-out
@@ -531,6 +535,105 @@ def test_pumping_reliability():
 # 4 & 6. Stage A vs Stage B held-out delta + 5-step 3-well toy fit + CLI guard + RQ2 soft
 # ---------------------------------------------------------------------------
 
+def test_flat_imputed_pumping():
+    """Plan v3 §3.6, amended 2026-11-28 (Assil): imputed facility-years train flat, with ordinary gradients."""
+    N, T, K = 3, 120, 16
+    weeks = pd.date_range("2010-01-03", periods=T, freq="W-SUN")
+    X_np, river_c_mask, canal_c_mask = _toy_stresses(N, T, K, seed=51)
+    L = T + K - 1
+    all_weeks = (weeks[0] - pd.to_timedelta(7 * np.arange(K - 1, 0, -1), unit="D")).append(weeks)
+    years = all_weeks.year.to_numpy()
+    # Well 0 declares everything from 2012; well 1 declares 70 % from 2011 (a back-filled facility beside
+    # declared ones); well 2 declares nothing (every facility-year imputed).
+    share = np.zeros((N, L))
+    share[0, years >= 2012] = 1.0
+    share[1, years >= 2011] = 0.7
+    for key in ("pump_gw", "pump_un"):
+        X_np[f"{key}_decl"] = (X_np[key].astype(np.float64) * share).astype(np.float32)
+
+    flat = H.flat_imputed_pumping(X_np, weeks)
+    assert not any(k.endswith("_decl") for k in flat), "the training inputs must carry no declared arrays"
+    for key in ("pump_gw", "pump_un"):
+        tot, dec, fl = (np.asarray(a, dtype=np.float64) for a in (X_np[key], X_np[f"{key}_decl"], flat[key]))
+        for year in np.unique(years):
+            cols = years == year
+            assert np.allclose(fl[:, cols].sum(1), tot[:, cols].sum(1), rtol=1e-5), (key, year)
+            imp = fl[:, cols] - dec[:, cols]
+            assert np.allclose(imp, imp[:, :1], atol=1e-5), f"imputed part not flat in {year} ({key})"
+        assert np.allclose(fl[0, years >= 2012], tot[0, years >= 2012]), "declared weeks must be unchanged"
+        assert not np.allclose(fl[2], tot[2]), "an all-imputed well must lose its within-year shape"
+    for k, v in X_np.items():
+        if k not in ("pump_gw", "pump_un") and not k.endswith("_decl"):
+            assert np.array_equal(flat[k], v), f"{k} must be unchanged"
+
+    # Reshuffling the imputed volumes inside each year changes nothing that training sees.
+    rng = np.random.default_rng(52)
+    X_shuf = {k: v.copy() for k, v in X_np.items()}
+    for key in ("pump_gw", "pump_un"):
+        imp = X_np[key] - X_np[f"{key}_decl"]
+        for year in np.unique(years):
+            cols = np.flatnonzero(years == year)
+            X_shuf[key][:, cols] = X_np[f"{key}_decl"][:, cols] + imp[:, rng.permutation(cols)]
+    flat_shuf = H.flat_imputed_pumping(X_shuf, weeks)
+    for key in ("pump_gw", "pump_un"):
+        assert np.allclose(flat_shuf[key], flat[key], atol=1e-5), key
+
+    # Without declared arrays the weeks before RELIABLE_PUMPING_FROM count as imputed; with no cut, nothing moves.
+    X_nodecl = {k: v for k, v in X_np.items() if not k.endswith("_decl")}
+    f_cut = H.flat_imputed_pumping(X_nodecl, weeks)
+    post = np.asarray(all_weeks >= pd.Timestamp(H.RELIABLE_PUMPING_FROM))
+    assert np.array_equal(f_cut["pump_gw"][:, post], X_nodecl["pump_gw"][:, post])
+    for year in np.unique(years[~post]):
+        cols = years == year
+        assert np.allclose(f_cut["pump_gw"][:, cols], f_cut["pump_gw"][:, cols][:, :1], atol=1e-6), year
+    f_none = H.flat_imputed_pumping(X_nodecl, weeks, reliable_from=None)
+    assert all(np.array_equal(f_none[k], X_nodecl[k]) for k in X_nodecl)
+
+    # "flat" training = ordinary training on the flat inputs: the same loss at every step as a "hidden" run
+    # given those inputs with nothing to hide (no declared arrays, no cut). The monitor sees every step.
+    graph = _toy_graph(N, seed=53)
+    ch_mask = np.ones((N, H.N_CHANNELS), dtype=bool)
+    ch_mask[:, H.CHANNELS.index("river_c")] = river_c_mask
+    ch_mask[:, H.CHANNELS.index("river")] = ~river_c_mask
+    ch_mask[:, H.CHANNELS.index("canal_c")] = canal_c_mask
+    ch_mask[:, H.CHANNELS.index("canal")] = ~canal_c_mask
+    head = np.cumsum(rng.normal(0.0, 0.1, (N, T)), axis=1)
+    n_train = 90
+    split = np.array(["train"] * n_train + ["validation"] * (T - n_train))[None, :].repeat(N, axis=0)
+    mu = head[:, :n_train].mean(axis=1, keepdims=True).repeat(T, axis=1)
+    sd = np.maximum(head[:, :n_train].std(axis=1, keepdims=True), 0.1).repeat(T, axis=1)
+    toy = {
+        "codes": [f"w{i}" for i in range(N)], "weeks": weeks.to_numpy(), "X": X_np, "head": head,
+        "mu": mu, "sd": sd, "split": split, "core": np.ones((N, T), dtype=bool), "groups": ["g0"],
+        "group_of": np.zeros(N, dtype=np.int64), "channel_mask": ch_mask,
+        "river_c_mask": river_c_mask, "canal_c_mask": canal_c_mask,
+    }
+    calls = []
+    fit = dict(seed=0, graph_data=graph, epochs=4, epochs_b=2, lr=1e-2, lam_shape=0.05, lam_gain=0.01,
+               lam_delta=0.05, kernel_weeks=K, dropout=0.0, device="cpu", verbose=False)
+    _, _, _, losses_flat = H.train_seed(data=toy, imputed_pumping="flat",
+                                        monitor=lambda phase, step, loss, net: calls.append((phase, step, loss)),
+                                        **fit)
+    toy_flat = dict(toy, X=flat)
+    _, _, _, losses_plain = H.train_seed(data=toy_flat, imputed_pumping="hidden", reliable_from=None, **fit)
+    assert losses_flat == losses_plain, (losses_flat, losses_plain)
+    assert [c[0] for c in calls] == ["A"] * 4 + ["B"] * 2 and [c[2] for c in calls] == losses_flat
+    _, _, _, losses_hidden = H.train_seed(data=toy, imputed_pumping="hidden", **fit)
+    assert losses_hidden != losses_flat, "the two modes must train differently on imputed pumping"
+    try:
+        H.train_seed(data=toy, imputed_pumping="zero", **fit)
+    except ValueError as err:
+        assert "imputed_pumping" in str(err)
+    else:
+        raise AssertionError("an unknown imputed_pumping mode must be refused")
+    # Configs saved before the amendment trained "hidden"; the CLI default is "flat".
+    assert H.args_from_config({}).imputed_pumping == "hidden"
+    assert H.build_parser().parse_args([]).imputed_pumping == "flat"
+    print("  3f. flat imputed pumping (amendment 2026-11-28): annual totals kept, imputed part flat in every "
+          "year, declared weeks and other inputs unchanged, within-year reshuffles invisible; training = "
+          "ordinary gradients on the flat inputs (losses identical); monitor sees every step; old configs = hidden")
+
+
 def test_stages_tiny_fit_and_guards():
     N, T, K = 3, 60, 16
     weeks = pd.date_range("2011-01-02", periods=T, freq="W-SUN")
@@ -985,6 +1088,7 @@ if __name__ == "__main__":
     test_finite_difference_signs()
     test_centring()
     test_pumping_reliability()
+    test_flat_imputed_pumping()
     test_stages_tiny_fit_and_guards()
     test_replay()
     test_encoder_never_sees_stress_and_v5_forward()

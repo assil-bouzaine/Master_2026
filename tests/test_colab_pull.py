@@ -125,7 +125,8 @@ def test_extraction(root):
                 "v5/extraction/qwen_dev/predictions_dev.json": b"[]",
                 "v5/extraction/qwen_dev/raw/x.txt": b"raw answer",
                 "v5/extraction/metadata_only/run.json": b"{}",
-                "v5/extraction/predictions_only/predictions_eval.json": b"[]"}
+                "v5/extraction/predictions_only/predictions_eval.json": b"[]",
+                "v5/_diag/hstgnn_profile/NVIDIA_L4.json": b"{}"}     # diagnostics: copied, never scored
     skipped = {"v5/extraction/incomplete/raw/x.txt": b"unfinished",
                "v5/extraction/directory_marker/run.json/nested.txt": b"not a file"}
     for name, content in {**expected, **skipped}.items():
@@ -151,7 +152,8 @@ def test_extraction(root):
     copied = {file.relative_to(local / "results").as_posix(): file.read_bytes()
               for file in (local / "results").rglob("*") if file.is_file()}
     assert copied == {**expected, "v4/finished/predictions.parquet": b"model predictions"}
-    assert "[v5] extraction runs copied: metadata_only predictions_only qwen_dev" in stdout.getvalue()
+    assert ("[v5] extraction, alignment and diagnostic folders copied: _diag extraction/metadata_only "
+            "extraction/predictions_only extraction/qwen_dev") in stdout.getvalue()
     # v5 is accepted as an explicit version for a flat extraction download too.
     flat = root / "flat"
     shutil.copytree(source / "v5", flat)

@@ -76,6 +76,11 @@ def process_folder(folder, source, version=None):
     for v, vdir in found:
         runs, studies, extractions = [], [], []
         for d in sorted(vdir.iterdir()):
+            if d.name == "_diag" and d.is_dir():
+                # Diagnostics (src.models.hstgnn_profile and the like): records only, never scored.
+                shutil.copytree(d, ROOT / "results" / v / d.name, dirs_exist_ok=True)
+                extractions.append(d.name)
+                continue
             if d.name in ("extraction", "alignment") and d.is_dir():
                 for extraction in sorted(d.iterdir()):
                     if extraction.is_dir() and ((extraction / "run.json").is_file()
@@ -95,7 +100,7 @@ def process_folder(folder, source, version=None):
             shutil.copytree(d, ROOT / "results" / v / d.name, dirs_exist_ok=True)
         print(f"[{v}] finished runs copied:", " ".join(runs) or "none")
         print(f"[{v}] tuning folders copied:", " ".join(studies) or "none")
-        print(f"[{v}] extraction and alignment runs copied:", " ".join(extractions) or "none")
+        print(f"[{v}] extraction, alignment and diagnostic folders copied:", " ".join(extractions) or "none")
         if runs:
             subprocess.run([sys.executable, "-m", "src.models.evaluate", *runs], cwd=ROOT,
                            env={**os.environ, "PFE_DATASET": v}, check=True)

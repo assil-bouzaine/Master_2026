@@ -164,6 +164,17 @@ os.execvp(python, cmd)
                  PFE_ALLOW_TRAIN=1 $PY -m src.models.tune_hstgnn \
                    --arm "${s#hstgnn_tune:}" --trials "${HSTGNN_TRIALS:-24}" \
                    --policy "${HSTGNN_POLICY:-main}" ;;
+    hstgnn_profile)
+                 # Plan v3 §9 item 2: seconds per step of the black box in variants (crop, bf16, no
+                 # checkpointing); a timing diagnostic, never a result (src/models/hstgnn_profile.py).
+                 $PY -c "import torch_geometric" 2>/dev/null || {
+                   if [ -n "${PIN_TARGET:-}" ]; then
+                     $PY -m pip install -q --no-deps --target "$PIN_TARGET" torch_geometric==2.8.1
+                   else
+                     $PY -m pip install -q --no-deps torch_geometric==2.8.1
+                   fi
+                 }
+                 PFE_ALLOW_TRAIN=1 $PY -m src.models.hstgnn_profile ;;
     hstgnn:*)    # R3.2 (plan v3 §6): hstgnn:<arm>[:<regime>], seeds from HSTGNN_SEEDS or HSTGNN_N_SEEDS (default 10).
                  $PY -c "import torch_geometric" 2>/dev/null || {
                    if [ -n "${PIN_TARGET:-}" ]; then

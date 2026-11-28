@@ -106,6 +106,22 @@ session is not stored anywhere (`sudo -k` run at the end).
 - Colab L4: "Service Unavailable" on assign (no L4 free) from ≈ 13:10; retry loop in the background.
 - Assil ≈ 13:55: the Manouba papers (Ferchichi, Saidi) will come as files from his professor; he downloads them then.
   The Manouba graph (Gate R2 criterion 5, parallel part) waits for them. Next for Assil: the Track 1 pilot review.
+- T91 (neon: CQ9 + CQ13, ontology 0.13.0) reviewed, quick tests rerun, committed `85f1bc3`. Release rebuilt
+  (`results/logs/rebuild_2026-11-28/`): **2026-11-28T13:39:45Z, no violation**; rules 303 s (288,075 triples, as
+  before), validation 894 s (690 s yesterday). Exports: contents equal to the pre-rebuild copies
+  (`results/logs/rebuild_2026-11-28/before/`) up to 5.3e-16 relative on float weights; nodes and arm C byte-identical.
+- **Bug found by the rebuild's CQ timing step:** `test_data_cq09` failed for every well: `cq09_restrictions.rq` read the
+  resource and level codes (`skos:notation`) from the ontology, which the release store never holds (the fixture had
+  passed because its store added the ontology network). Fixed (uncommitted until test_cq passes): the query carries the
+  7 codes in OPTIONAL VALUES blocks; `test_cq09_codes` checks them against `lulcw.ttl`; the CQ9 fixture store is now
+  facts-only (the old query fails it: negative control checked).
+- cq04_status and cq07_status rewritten with `#bind-parameters` sub-selects (drafts in the scratchpad, copied to
+  `results/logs/rebuild_2026-11-28/` when adopted); old-vs-new comparison on every data-check call running.
+- T98 (neon: twin v2 code) done; its real-export check rerun after the rebuild (in progress). Gap to fix before any twin
+  run: the `twin_v2` steps are in `run_v4_cpu.sh`, but `colab_cli push-cpu --dataset v5` runs `run_v5_cpu.sh`, and the v5
+  CPU bundle does not pack `results/v5/*_tuning/best.json` (T98 report, doubt 1).
+- Analysis plan v3 edited for the tag (not yet tagged): T uses D's settings; the twin generator's details (§7.1 point
+  7); §8 items 8–9 (today's decisions). OOPS! still 503 (13:00, 14:20, 14:55).
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

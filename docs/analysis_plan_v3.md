@@ -1,9 +1,9 @@
-# Analysis plan, version 3 (dataset v5, Hybrid-GNN v2) — DRAFT
+# Analysis plan, version 3 (dataset v5, Hybrid-GNN v2)
 
-**Status: draft of 2026-11-25** (Claude, branch `master_2026_fixes`). It becomes binding when it is tagged
-`analysis-plan-v3` in git, which happens **before any v5 real-data run is scored** (step R3.1 of
-`docs/v5_plan.md`). Until then each section can change; after the tag, changes are dated amendments at the
-end, as in version 2 (`docs/analysis_plan.md` §14). Everything not changed here keeps version 2's rules
+**Status: binding from the git tag `analysis-plan-v3` (2026-11-28)**, drafted from 2026-11-25 (Claude, branch
+`master_2026_fixes`). The tag was set **before any v5 real-data run was scored**: before the tuning on the validation
+period (step R3.1 of `docs/v5_plan.md`), after Gate R1 and the Roussillon part of Gate R2 (§8 points 8 and 10). Changes
+after the tag are dated amendments at the end, as in version 2 (`docs/analysis_plan.md` §14). Everything not changed here keeps version 2's rules
 (`docs/analysis_plan.md`, tag `analysis-plan-v2`): endpoints, periods, the cluster sign-flip test with Holm,
 the same-arm bands, the claim wording, the inputs that are never allowed.
 
@@ -202,7 +202,8 @@ as the learner. What a world keeps from reality: the 65 wells, the v5 weeks, wea
 3. **Base cell:** ε 0.1, u 0.3, π 0.3, ν 0.25, reconstructed timing (v1's base). **30 worlds** (seeds 0–29).
    Descriptive slices, 10 worlds each: π 0.1, π 0.5, independent timing, G.
 4. **Learner:** Hybrid-GNN v2, regime R1, stage B, signs as the main model, arms **C**, **D** and **T** (the truth's
-   own edges: the oracle), **3 seeds** each, with each arm's settings tuned on the real validation period (§3.7). A
+   own edges: the oracle), **3 seeds** each, with C's and D's settings tuned on the real validation period (§3.7);
+   T, which exists only in the twin, uses D's settings (it differs from D only in its edges, as E and F do). A
    run before the tuning exists is a **pilot** (code defaults of `hybrid_gnn.build_parser`), reported as such and never
    used for the criterion.
 5. **Primary score (the Gate R3 criterion, decided 2026-11-26):** per world and arm, the pumping-contribution error =
@@ -215,8 +216,17 @@ as the learner. What a world keeps from reality: the 65 wells, the v5 weeks, wea
    pumping on the true facilities in the drought) for D and C.
 6. **Cost:** 30 worlds × 3 arms × 3 seeds × ≈ 5 min on one thread ≈ 22 CPU-hours: about one hour on a 24-vCPU Colab
    runtime (≈ 3–4 units), plus the slices (≈ 1.5 hours).
+7. **Generator details fixed in the code (`src/models/twin_v2.py`, T98; written here on 2026-11-28, before any
+   world):** a well's recharge share (the remainder after pumping, river and canal, at least 0.2) is split equally
+   across its active recharge channels, and their sum is scaled so that the summed recharge contribution has that
+   share of the training variance (correlated rain channels would otherwise inflate it); the hidden variation of an
+   imputed facility-year is a mean-preserving log-normal factor whose CV is the facility's own CV over its declared
+   training years (at most 1), or the median CV of the facilities with at least 2 declared training years when it
+   has fewer (755 of 2,137 groundwater facilities); the learner's static facts are the real wells' facts (as for
+   every real input of the twin), never statistics of the synthetic heads except μ_i and sd_i, which come from the
+   synthetic training heads.
 
-## 8. Decisions and open points before the tag
+## 8. Decisions taken before the tag
 
 Decided by Assil on 2026-11-26 (AskUserQuestion, recommendation first; each the recommended option):
 1. **Canal sign:** hard ≥ 0 on the eligible canal edges (a measured or traced return into the well's own unit:
@@ -231,3 +241,13 @@ Settled by the data: no BSS evidence in v5 (§1; T62).
 6. **Node features:** the list in §3 point 5 (fixed from the code, 2026-11-26).
 7. **Manouba transfer** (Assil, 2026-11-26): free data only (Sentinel-2, ESA WorldCover, ERA5-Land, published
    aquifer maps; no local data); qualitative, outside these contrasts.
+
+Decided by Assil on 2026-11-28 (AskUserQuestion):
+8. **Gate R2 split** (the recommended option): this plan's tuning, the twin v2 and the black box start once the
+   Roussillon criteria of Gate R2 pass; the Manouba graph, the AGROVOC scores and Track 1 finish in parallel and
+   change none of this plan's inputs (`docs/gate_r2_checklist.md`, "Decisions").
+9. **Country-neutral rules and queries: not done** (Assil kept them as they are; the recommendation was to make them
+   neutral): no effect on this plan's contrasts; the France → Tunisia reuse numbers are reported as measured.
+10. **OOPS! deferred** (the recommended option): the scanner's service has been down since 2026-11-27 (HTTP 503);
+    the tuning starts without it, on the last scan (2026-11-16, no critical pitfall) and the reasoner, ledger and SHACL
+    gates of 2026-11-28; the rescan runs when the service is back (`docs/gate_r2_checklist.md`, "Decisions").

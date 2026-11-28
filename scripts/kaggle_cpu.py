@@ -206,6 +206,8 @@ def bundle(stage=STAGE, slim=False, export_override=None, dataset="v4"):
                *sorted((results / "_cache").glob("panel*.json"))]  # land-use identity records
     if dataset == "v4":
         include.extend([*sorted(V4.glob("*_tuning/best.json")), *sorted(V4.glob("*_tuned/best.json"))])
+    else:   # v5: the Hybrid-GNN v2 settings of src.models.tune_hgnn, read by the twin v2 (TWIN_V2_SETTINGS)
+        include.extend(sorted(results.glob("hgnn_*_tuning/best.json")))
     shutil.rmtree(ds, ignore_errors=True)
     ds.mkdir(parents=True)
     with zipfile.ZipFile(ds / "cpu_bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:

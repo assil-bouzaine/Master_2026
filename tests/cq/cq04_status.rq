@@ -27,14 +27,28 @@ WHERE {
     OPTIONAL { ?cov a lulcw:OutcropCoverage ; lulcw:coverageUnit ?U ; lulcw:withinExtent ?S ;
                     lulcw:coveredFraction ?coveredFraction ; lulcw:outcropAreaM2 ?inS . }
     OPTIONAL { ?U lulcw:mappedOutcropAreaM2 ?unitOutcrop . }
+    # Sub-selects that start from the parameters (#bind-parameters, src/kg/cq.py) instead of EXISTS
+    # tests: pyoxigraph 0.5 evaluates every pattern of an EXISTS in full, and the tests over
+    # prov:wasDerivedFrom and over the polygon stacks made this query take up to 3.7 s a call (2026-11-27).
+    OPTIONAL { SELECT DISTINCT ?S (1 AS ?hitLocal) WHERE {   #bind-parameters
+        ?S a lulcw:OutcropSearchZone . } }
+    OPTIONAL { SELECT DISTINCT ?U (1 AS ?hitUnit) WHERE {   #bind-parameters
+        ?U lulcw:bdlisaCode ?code . } }                       # every unit node, whatever its subtype
+    OPTIONAL { SELECT DISTINCT ?S (1 AS ?hitExtent) WHERE {   #bind-parameters
+        ?x lulcw:withinExtent ?S ; a lulcw:PolygonCellIntersection . } }
+    OPTIONAL { SELECT DISTINCT ?U (1 AS ?hitBdlisa) WHERE {   #bind-parameters
+        ?U prov:wasDerivedFrom ?rec . } }
+    OPTIONAL { SELECT DISTINCT ?U ?S (1 AS ?hitMapped) WHERE {   #bind-parameters
+        ?l lulcw:layerUnit ?U ; lulcw:layerOrder 1 .
+        ?p lulcw:hasStackLayer ?l .
+        ?y lulcw:intersectedPolygon ?p ; lulcw:withinExtent ?S ; a lulcw:PolygonCellIntersection . } }
     BIND (?inS / ?unitOutcrop AS ?unitShareInS)
-    BIND (EXISTS { ?S a lulcw:OutcropSearchZone . } AS ?local)
+    BIND (BOUND(?hitLocal) AS ?local)
     BIND (BOUND(?inS) && BOUND(?unitOutcrop) && !?local && ?inS < ?unitOutcrop * (1 - 1e-6) - 10.0 AS ?clipped)
-    BIND (EXISTS { ?U lulcw:bdlisaCode ?code . } AS ?isUnit)   # every unit node, whatever its subtype
-    BIND (EXISTS { ?x lulcw:withinExtent ?S ; a lulcw:PolygonCellIntersection . } AS ?isExtent)
-    BIND (EXISTS { ?U prov:wasDerivedFrom ?rec . } AS ?inBdlisa)
-    BIND (EXISTS { ?y a lulcw:PolygonCellIntersection ; lulcw:withinExtent ?S ; lulcw:intersectedPolygon ?p .
-                   ?p lulcw:hasStackLayer ?l . ?l lulcw:layerOrder 1 ; lulcw:layerUnit ?U . } AS ?mapped)
+    BIND (BOUND(?hitUnit) AS ?isUnit)
+    BIND (BOUND(?hitExtent) AS ?isExtent)
+    BIND (BOUND(?hitBdlisa) AS ?inBdlisa)
+    BIND (BOUND(?hitMapped) AS ?mapped)
     BIND (IF(!?isUnit || !?isExtent, "not_applicable",
           IF(!?inBdlisa, "unknown",
           IF(?mapped && !BOUND(?coveredFraction), "unknown",

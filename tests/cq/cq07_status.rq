@@ -24,16 +24,19 @@ SELECT ?W ?year (COUNT(DISTINCT ?c) AS ?codes) (COUNT(DISTINCT ?unaligned) AS ?u
             "crops, areas, classes, demand and alignments")))) AS ?reason)
 WHERE {
     OPTIONAL { ?zone a lulcw:CropDemandZone ; lulcw:zoneOf ?W . }
-    OPTIONAL {
-        ?z a lulcw:CropDemandZone ; lulcw:zoneOf ?W .
-        ?o a lulcw:CropAreaObservation ; sosa:hasFeatureOfInterest ?z ; lulcw:rpgEdition ?year ;
+    # Sub-selects that start from the parameters (#bind-parameters, src/kg/cq.py): as plain OPTIONALs,
+    # pyoxigraph 0.5 evaluated each on its own, over every crop-area observation and demand estimate of
+    # every zone and year, before joining (median 0.26 s, max 1.1 s a call on 2026-11-27).
+    OPTIONAL { SELECT DISTINCT ?W ?year ?c ?unaligned WHERE {   #bind-parameters
+        ?z lulcw:zoneOf ?W ; a lulcw:CropDemandZone .
+        ?o sosa:hasFeatureOfInterest ?z ; lulcw:rpgEdition ?year ; a lulcw:CropAreaObservation ;
            lulcw:cropCode ?c .
         OPTIONAL { ?c skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch|skos:relatedMatch ?al . }
         BIND (IF(BOUND(?al), ?none, ?c) AS ?unaligned)
-    }
-    OPTIONAL {
-        ?z2 a lulcw:CropDemandZone ; lulcw:zoneOf ?W .
-        ?e a lulcw:CropDemandEstimate ; sosa:hasFeatureOfInterest ?z2 ; lulcw:rpgEdition ?year .
-    }
+    } }
+    OPTIONAL { SELECT DISTINCT ?W ?year ?e WHERE {   #bind-parameters
+        ?z2 lulcw:zoneOf ?W ; a lulcw:CropDemandZone .
+        ?e sosa:hasFeatureOfInterest ?z2 ; lulcw:rpgEdition ?year ; a lulcw:CropDemandEstimate .
+    } }
 }
 GROUP BY ?W ?year

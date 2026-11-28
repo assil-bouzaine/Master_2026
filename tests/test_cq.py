@@ -75,13 +75,13 @@ from rdflib.namespace import RDF, RDFS, SKOS, XSD
 from src.analysis.bdlisa_profile import GPKG
 from src.analysis.bnpe_profile import load as load_bnpe
 from src.analysis.piezo_profile import PLAIN_BBOX
-from src.config import CRS_L93, DATASET, DATASET_DIR, INTERIM
+from src.config import CRS_L93, DATASET, DATASET_DIR, INTERIM, ROOT
 from src.dataset.crop_demand import AREA_OUT, code_to_class, load_classes
 from src.kg import pump_attribution as pa
 from src.kg.apply_rules import RULES, SHAPES, check, ontology_network, rule_records, run_rules
 from src.kg.build_kg import BNPE_SNAPSHOT, PLAIN_MARGIN_DEG
 from src.kg import release
-from src.kg.cq import ask, iris, local, one
+from src.kg.cq import CQ, ask, iris, local, one
 from tests.test_kg_rules import (GEO, KG, L, PROV, RADIUS, SOSA, TIME, build_cq09_fixture,
                                  build_cq10_fixture, build_cq13_fixture, build_cq15_fixture,
                                  build_cq16_fixture, build_fixture, build_leakage_fixture, d, l93,
@@ -1520,6 +1520,20 @@ def test_cq16_fixture():
           "reported, ineligible zone rejected, rankings stay strictly within one metric")
 
 
+def test_cq09_codes():
+    """The resource and level codes cq09_restrictions.rq carries (the store holds no ontology triples)
+    equal the skos:notation of each concept in ontology/lulcw.ttl, so the two cannot drift apart."""
+    onto = rdflib.Graph().parse(ROOT / "ontology" / "lulcw.ttl")
+    query = (CQ / "cq09_restrictions.rq").read_text()
+    names = ("SurfaceWaterResource", "GroundwaterResource", "DrinkingWaterSupplyResource",
+             "VigilanceLevel", "AlertLevel", "ReinforcedAlertLevel", "CrisisLevel")
+    for name in names:
+        codes = [str(n) for n in onto.objects(L[name], SKOS.notation)]
+        assert len(codes) == 1, (name, codes)
+        assert f'(lulcw:{name} "{codes[0]}")' in query, (name, codes[0])
+    print(f"  CQ9 codes: the query's {len(names)} resource and level codes = the ontology's notations")
+
+
 def test_cq09_fixture():
     """CQ9 acceptance cases on synthetic fixtures:
       - mid-week order start yields a clipped dated segment, never a whole-week level;
@@ -1535,7 +1549,10 @@ def test_cq09_fixture():
     g, r = build_cq09_fixture(rules_g)
     conforms, _, res = check(g, shapes_g, net)
     assert conforms and violations(res) == 0, res
-    s = to_store(g + net)
+    # Facts only, as the release store (src.kg.cq.kg_store) holds no ontology triples: with the ontology
+    # network added, a query reading a scheme's skos:notation passed here and found nothing on the data
+    # (2026-11-28).
+    s = to_store(g)
 
     # Mid-week SUP start (2023-07-05) queried over week 2023-07-03..2023-07-09 -> clipped segment
     seg_wk = ask(s, "cq09_restrictions", W=r["w_com"],
@@ -1830,6 +1847,7 @@ def main():
     test_cq15_fixture()
     test_cq10_fixture()
     test_cq16_fixture()
+    test_cq09_codes()
     test_cq09_fixture()
     test_cq13_fixture()
     facts, derived = KG / f"lulcw_kg_{DATASET}.ttl", KG / f"lulcw_kg_{DATASET}_rules.ttl"

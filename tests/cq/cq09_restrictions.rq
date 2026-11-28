@@ -37,8 +37,14 @@ WHERE {
     BIND (?rawEndExcl - "P1D"^^xsd:dayTimeDuration AS ?rawEndIncl)
     BIND (IF(?rawStart > ?periodStart, ?rawStart, ?periodStart) AS ?segmentStart)
     BIND (IF(?rawEndIncl < ?periodEnd, ?rawEndIncl, ?periodEnd) AS ?segmentEnd)
-    OPTIONAL { ?resource skos:notation ?resourceCode . }
-    OPTIONAL { ?level skos:notation ?levelNotation . }
+    # The codes of the two schemes, as ontology/lulcw.ttl states them (skos:notation). The graph store
+    # holds the facts and the rule outputs only, never statements about ontology terms, so the query
+    # carries the seven codes itself (an OPTIONAL: a concept missing here leaves its code unbound, its
+    # rows are kept); tests/test_cq.py checks that they equal the ontology's notations.
+    OPTIONAL { VALUES (?resource ?resourceCode) { (lulcw:SurfaceWaterResource "SUP")
+               (lulcw:GroundwaterResource "SOU") (lulcw:DrinkingWaterSupplyResource "AEP") } }
+    OPTIONAL { VALUES (?level ?levelNotation) { (lulcw:VigilanceLevel "1") (lulcw:AlertLevel "2")
+               (lulcw:ReinforcedAlertLevel "3") (lulcw:CrisisLevel "4") } }
     OPTIONAL {
         SELECT ?rp (GROUP_CONCAT(DISTINCT ?orderLabel; separator="; ") AS ?candidate_orders) WHERE {
             #bind-parameters

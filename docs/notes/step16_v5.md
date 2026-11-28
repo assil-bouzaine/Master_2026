@@ -539,3 +539,15 @@ arm C, trial 20: 0.616), and arm C's former winner is stable across seeds (0.565
 rate arm C fits still show a passing spike of the training loss (up to 73) that the cosine schedule absorbs; arms A,
 B and D stay below 1.8. Arm D's former winner moved from 0.553 to 0.517: the comparison of the arms waits for the
 re-tune, which started on the same runtime at 21:17 UTC.
+
+**The re-tune, stopped for the night** (Assil, ≈ 23:00 local: continue tomorrow). Pulled at 22:06 UTC after 48 min:
+94 of its 96 trials finished and **none blew up** (worst validation median NSE 0.38; best single-seed A 0.593, B 0.656,
+C 0.653, D 0.651); arm B's last two trials and every arm's 3-seed re-selection remain, and resume from the pulled
+journals. Single-seed scores are not the selection: the re-selection decides.
+
+**The black box's timing** (L4, `results/v5/_diag/hstgnn_profile/NVIDIA_L4.json`): arm C at the heaviest setting
+(hidden 64, receptive field 156) took 4.57 s per step on all 1,925 weeks and 3.06 s with the 1990–2001 weeks cropped
+(−33 %, peak memory 14.8 → 10.0 GB), with the scored weeks unchanged up to 9e-5 (GPU TF32 rounding). The run then
+stopped at its first bf16 variant: the graph convolution's sparse matrix product has no BFloat16 kernel on CUDA, so
+mixed precision needs a float32 island around it. The crop alone brings the 24-trial budgets of C and D from about
+35 h to about 23 h on an L4; the rest of the estimate waits for the bf16 and no-checkpointing timings.

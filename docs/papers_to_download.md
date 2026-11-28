@@ -37,7 +37,7 @@ Folder: `/home/mclovin/Projects/Master_2026/Articles/to_read/`
 | ☐ | Brodaric et al. 2018, GroundWaterML2 | https://doi.org/10.1007/s10040-018-1747-9 | open (blocks scripts) |
 | ☐ | Bazzi et al. 2019, irrigated areas with Sentinel-1 | https://doi.org/10.3390/rs11151836 | open (blocks scripts) |
 | ☐ | Feng et al. 2022, differentiable process-based models | https://doi.org/10.1029/2022WR032404 | open (blocks scripts) |
-| ☐ | Ferchichi et al. 2017, Manouba aquifer (study-area map for the transfer) | https://doi.org/10.1007/s12517-017-3314-4 | open (blocks scripts) |
+| ☐ | Ferchichi et al. 2017, Manouba aquifer (study-area map for the transfer) | https://doi.org/10.1007/s12517-017-3314-4 | closed: VPN (Crossref, 2026-11-28: only Springer's text-mining licence, no open licence) |
 | ☐ | Shapoori et al. 2015, pumping vs weather in heads (twin precedent) | https://doi.org/10.1007/s10040-015-1269-7 | closed: VPN |
 | ☐ | Chu et al. 2026, hybrid TFN-LSTM for groundwater | https://doi.org/10.1016/j.jenvman.2026.130474 | closed: VPN |
 | ☐ | Jeong et al. 2026, interpretable transfer learning | https://doi.org/10.1016/j.watres.2026.126321 | closed: VPN |

@@ -17,6 +17,7 @@
 <header class="hero" id="top">
   <h1>The water under the Roussillon</h1>
   <p class="lede">What we did, what we chose, and what comes next in the project, in simple words, with pictures made from our own data.</p>
+  <p class="note"><strong>Guide updated: 28 November 2026<!-- src: SESSION_HANDOFF.md -->.</strong> The earlier charts keep the v4<!-- src: SESSION_HANDOFF.md --> results. The new text explains the review, dataset v5<!-- src: SESSION_HANDOFF.md --> and the work still to do. No v5<!-- src: SESSION_HANDOFF.md --> model result exists yet.</p>
 
   <figure class="section-art">
     <svg viewBox="0 0 1200 500" role="img" aria-label="A slice of the ground from the hills to the sea: a thin river-gravel layer near the surface, thick deep layers of sand and clay below, limestone with holes under the hills, wells and pumps going down.">
@@ -305,24 +306,24 @@
 
   <ol class="clues">
     <li>
-      <h4>The water levels <span class="when">Step 4, 5 October</span></h4>
+      <h4>The water levels <span class="when">Step 4, 5 October 2026<!-- src: docs/notes/step04_piezometers.md --></span></h4>
       <p>From <button class="term" data-term="hubeau">Hub'Eau</button>, the French public water data service. The département has 101 measuring wells. We kept the 33 with long (at least 8 years), recent (still measured in 2024) and regular records inside the plain: 20 in the deep layers, 6 in the river gravel, 6 in the karst and 1 elsewhere. Those are the <button class="term" data-term="core">core wells</button>.</p>
     </li>
     <li>
-      <h4>The farm fields <span class="when">Step 5, 5 October</span></h4>
+      <h4>The farm fields <span class="when">Step 5, 5 October 2026<!-- src: docs/notes/step05_rpg.md --></span></h4>
       <p>From the <button class="term" data-term="rpg">RPG</button>, the fields farmers declare each year. Within 3 km of our wells in 2023: 10,222 fields covering 14,021 hectares. Vines take 32 % of the area, orchards 19 %, olives 2 %. Between 2016 and 2023 the vines stayed about the same size.</p>
     </li>
     <li>
-      <h4>Who pumps how much <span class="when">Step 6a, 5 October</span></h4>
+      <h4>Who pumps how much <span class="when">Step 6a, 5 October 2026<!-- src: docs/notes/step06a_bnpe.md --></span></h4>
       <p>From the <button class="term" data-term="bnpe">BNPE</button>, the register where every pumping point declares its yearly volume. Here came the first surprise: towns and farms do not drink from the same place.</p>
       <div class="drops-row" id="drops"></div>
     </li>
     <li>
-      <h4>The map of underground layers <span class="when">Step 6b, 13 October</span></h4>
+      <h4>The map of underground layers <span class="when">Step 6b, 13 October 2026<!-- src: docs/notes/step06b_bdlisa.md --></span></h4>
       <p>From <button class="term" data-term="bdlisa">BD LISA</button>, we read which layer lies under each well, top to bottom (its <button class="term" data-term="stack">layer stack</button>). We found the layer of 32 of the 33 core wells. Second surprise: in 17 pairs of nearby shallow and deep wells, the shallow water was higher than the deep water only half of the time (50.5 % of the weeks). So there is no simple rule like "the top layer is always fuller".</p>
     </li>
     <li>
-      <h4>The weather and the rivers <span class="when">Step 8, 13 October</span></h4>
+      <h4>The weather and the rivers <span class="when">Step 8, 13 October 2026<!-- src: docs/notes/step08_dataset.md --></span></h4>
       <p>From Météo-France's <button class="term" data-term="safran">SAFRAN</button>: rain, <button class="term" data-term="evaporation">evaporation</button> and soil wetness every day, on 8 km squares (141 squares cover the département). From Hub'Eau again: river flows at 45 stations. Third surprise: there is no usable measurement of the water in the irrigation canals, so we use the canals' declared yearly volumes instead.</p>
     </li>
   </ol>
@@ -359,7 +360,7 @@
   <p><strong>A guess we had to make.</strong> Pumping is only declared once a year. We spread each year's total over the weeks: farm pumping follows the summer dryness, town pumping is spread more evenly. This is a <button class="term" data-term="reconstructed">reconstruction</button>, an informed guess, not a measurement. We say so wherever it matters.</p>
 
   <h3>Study, practice, final exam</h3>
-  <p>A computer learns like a student. If it sees the exam answers while studying, its grade means nothing. So time is cut into parts that are never mixed:</p>
+  <p>A computer learns like a student. If it sees the exam answers while studying, its grade means nothing. The training uses the study years, and settings are chosen on the practice years. The final-exam period is scored separately:</p>
   <figure>
     <div class="panel">
       <svg viewBox="0 0 960 150" role="img" aria-label="Timeline: weather only 2000 to 2004; study years 2005 to 2019; practice exam 2020 to April 2022; final exam from May 2022, first the drought until November 2025, then the recovery.">
@@ -380,9 +381,10 @@
         </g>
       </svg>
     </div>
-    <figcaption><strong>Study years</strong> 2005–2019: the computer sees the answers and learns. <strong>Practice exam</strong> January 2020 to April 2022: we use it to choose settings. <strong>Final exam</strong> May 2022 to now: never looked at while building, scored in two parts, the drought (May 2022 – November 2025) and the recovery (December 2025 – now).</figcaption>
+    <figcaption><strong>The v4<!-- src: docs/analysis_plan_v3.md --> calendar.</strong> <strong>Study years</strong> 2005–2019: the computer sees the answers and learns. <strong>Practice exam</strong> January 2020 to April 2022: we use it to choose settings. <strong>Final exam</strong> May 2022 to now: kept out of fitting, scored in two parts, the drought (May 2022 – November 2025) and the recovery (December 2025 – now).</figcaption>
   </figure>
 
+  <p><strong>Update, 28 November 2026<!-- src: docs/v5_plan.md -->.</strong> This calendar shows the earlier data. In v5<!-- src: docs/v5_plan.md -->, weather starts in 1990<!-- src: docs/v5_plan.md --> to let the model warm up before the study years. The review used v4<!-- src: docs/v5_plan.md --> final-exam scores to design v5<!-- src: docs/v5_plan.md -->, so the same drought weeks can describe a change, but cannot independently confirm it. <a href="#reviews">The review chapter explains the new evidence rule.</a></p>
   <p><strong>How dry is dry?</strong> A level of 12 m means nothing on its own. So each level is also turned into a <button class="term" data-term="sgi">drought class</button>, "how unusual for this month at this well", from "very low" to "very high", like the official drought bulletins. In the final exam, about 45 % of the weeks were "very low".</p>
 
   <details class="deeper">
@@ -449,19 +451,30 @@
       <li>See <code>docs/results_hydro_v4.md</code> for drought classes and checks on each year's lowest level.</li>
     </ul>
   </details>
-  <p class="nextlink"><a href="#versions">Next: four versions of the data</a></p>
+  <p class="nextlink"><a href="#versions">Next: the data versions</a></p>
 </section>
 
 <!-- ============================================================ 6 -->
-<section id="versions" data-title="Four versions of the data" data-depth="50 m">
+<section id="versions" data-title="The data versions" data-depth="50 m">
   <p class="chapter-no">Chapter 6</p>
-  <h2>Four versions of the data</h2>
-  <p class="short">The big table was rebuilt four times. Each version fixes something the last one got wrong; none was thrown away, so every result can be traced.</p>
+  <h2>The data versions</h2>
+  <p class="short">Dataset v5<!-- src: docs/v5_plan.md --> adds older weather, refreshed water levels and local canal inputs. Earlier versions stay available, so every result can be traced.</p>
 
   <div class="tabs" id="version-tabs" role="tablist" aria-label="Data versions"></div>
   <div id="version-card" class="version-card" role="tabpanel" aria-live="polite"></div>
 
-  <h3>Side by side</h3>
+  <h3>Dataset v5<!-- src: docs/dataset_v5_audit.md -->: better clues, with their limits</h3>
+  <p>We want to change the clues without quietly changing which wells are judged. The audit confirms that the wells, the core group and the hidden-well groups stay the same as in v4<!-- src: docs/dataset_v5_audit.md -->.</p>
+  <ul>
+    <li><strong>A longer memory.</strong> Weather now starts in 1990<!-- src: docs/v5_plan.md -->. The model can warm up before the study period instead of starting with an empty memory.</li>
+    <li><strong>Refreshed heads.</strong> A head is the measured water level. The snapshot of 25 November 2026<!-- src: docs/v5_plan.md --> includes later checks by the data producers and revised historical values. These are data updates, not a model improvement.</li>
+    <li><strong>Keep what the evidence supports.</strong> Extra borehole records added nothing usable for assigning farm pumping to layers. That attribution stays as before.</li>
+  </ul>
+  <p><strong>Each valley gets its own canal input.</strong> Canal intakes are assigned by their names or their nearest coded river. A well linked to the Têt gets that basin's series rather than the whole plain's sum. Unknown intakes stay unknown. These are still annual totals spread over the weeks using dryness, not measured weekly canal flows. The split separates the valleys' changes between years; it does not remove the built-in seasonal link with weather.<!-- src: docs/canal_basins.md --></p>
+  <p><strong>A satellite clue, not parcel-level truth.</strong> The irrigation question, <code>CQ15<!-- src: docs/irrigation_s2.md --></code>, uses <code>Sentinel-2<!-- src: docs/irrigation_s2.md --></code> satellite images. Its <code>NDVI</code> greenness score must reach 0.4850<!-- src: docs/irrigation_s2.md --> while the weather cell's soil-wetness index is at most 0.5<!-- src: docs/irrigation_s2.md -->. The greenness cutoff was fixed from 2017<!-- src: docs/irrigation_s2.md -->–2019<!-- src: docs/irrigation_s2.md -->, before checking the census. Missing or poor images stay insufficient; wet conditions make the rule inapplicable. The census check puts orchards in range, vines too high and market gardening too low. Its verdict is therefore <strong>heuristic</strong>: a useful clue that can be wrong. A positive label says nothing about where the irrigation water came from; a negative label does not prove that a field was never watered.</p>
+  <p><strong>Gate R1<!-- src: docs/v5_plan.md --> passed on 26 November 2026<!-- src: docs/v5_plan.md -->.</strong> A gate is a checklist to pass before moving on. A fresh rebuild gave 15<!-- src: docs/v5_plan.md -->/15<!-- src: docs/v5_plan.md --> files with identical bytes, including the satellite summaries. The gate checked pumping-volume conservation, time-window boundaries, well groups, placeholder masks, canal allocation, the dataset audit and the irrigation rule. The canal-gauge search and the heuristic verdict were documented too.</p>
+  <p class="note">The rebuild audit compares a fresh process on the same day. It does not establish identical metadata bytes across different days. The full checks are in <code>docs/dataset_v5_audit.md</code><!-- src: docs/dataset_v5_audit.md -->.</p>
+  <h3>The earlier versions, side by side</h3>
   <div class="tablewrap" id="version-table"></div>
 
   <h3>The twin-well fix, on the map</h3>
@@ -498,7 +511,7 @@
       <li>The grouping of close wells follows Roberts et al. 2017 (doi:10.1111/ecog.02881): when data points depend on each other, test on blocks, not on random picks.</li>
     </ul>
   </details>
-  <p class="nextlink"><a href="#reviews">Next: three check-ups</a></p>
+  <p class="nextlink"><a href="#reviews">Next: the check-ups</a></p>
 </section>
 
 <!-- ============================================================ 7 -->
@@ -509,7 +522,7 @@
 
   <p>A <button class="term" data-term="review">review</button> is like a teacher checking your homework before the exam. It hurts a little, and it saves you later.</p>
 
-  <h3>First check-up (20 October)</h3>
+  <h3>First check-up (20 October 2026<!-- src: CLAUDE.md -->)</h3>
   <ul>
     <li>The final exam was split into the drought and the recovery, so a good recovery cannot hide a bad drought.</li>
     <li>A fairer score was added: skill against the normal-year guess.</li>
@@ -518,14 +531,14 @@
     <li>Every rival got the same tuning budget, and the plan of analysis was written down before new runs.</li>
   </ul>
 
-  <h3>The project review (23 October)</h3>
+  <h3>The project review (23 October 2026<!-- src: CLAUDE.md -->)</h3>
   <ul>
     <li>We checked the plan against the official subject, so that every objective is covered, some in a small, measured version.</li>
     <li>We checked each borrowed vocabulary of the knowledge map at its source.</li>
     <li>You took the main decisions (chapter 11): the hybrid model, "simulation" in the title, the Pliocene story.</li>
   </ul>
 
-  <h3>Second check-up (23 October, the "codex" review)</h3>
+  <h3>Second check-up (23 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>Every number it gave was checked in our data; all were right. It led to dataset v4 and to version 2 of the analysis plan:</p>
   <ul>
     <li>Measurements marked "incorrect" by their operators were removed (<button class="term" data-term="quality">quality labels</button>).</li>
@@ -538,7 +551,7 @@
     <li>The plan will be frozen before the next phase, so results cannot steer it.</li>
   </ul>
 
-  <h3>Third check-up (24 October, codex again)</h3>
+  <h3>Third check-up (24 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>Again, every number it gave was right. It caught three sentences of ours that were wrong, and one consequence we had missed:</p>
   <ul>
     <li><strong>Farm wells have no sure layer.</strong> Under our main rule for pump links, not one cubic metre of farm groundwater gets a layer we trust. So the main story now speaks about tap-water pumping on the deep layers; farm pumping is only tested on the side (chapter 8).</li>
@@ -548,7 +561,7 @@
   </ul>
   <p><strong>What we found ourselves while checking.</strong> Choosing example wells by a fixed rule showed a flat line at Corneilla: for 413 days the record gives a depth of exactly 0.00 m, labelled "Correcte" by its operator. Wells where water really flows out record a negative depth; this one never does. It is a <button class="term" data-term="placeholder">placeholder</button>, not a measurement. You decided to leave those weeks out of every score by a written rule, to show the scores both ways, and to ask the operator (the dashed piece in chapter 2).</p>
 
-  <h3>Fourth check-up (25 October, codex: back to the subject)</h3>
+  <h3>Fourth check-up (25 October 2026<!-- src: CLAUDE.md -->: back to the subject)</h3>
   <p>This one did not check numbers; it checked the project against the official subject. It found a real hole: the subject is about <strong>how land use and farming affect water</strong>, and no crop information was used anywhere yet, not in the data, not in the models, not in the knowledge map. You took three decisions the same day (chapter 11):</p>
   <ul>
     <li><strong>Crop maps for every year</strong> 2015–2025 (the <button class="term" data-term="rpg">RPG</button>), for the whole département, so every well's 3 km circle is covered.</li>
@@ -557,19 +570,19 @@
   </ul>
   <p>While building it we learned two things. First, many changes in the crop maps are paperwork, not fields: peaches got their own code, and much pasture was simply declared for the first time (<button class="term" data-term="registration">registration effect</button>). Second, the size is right: the crops that are almost always irrigated need about half of the water farmers declare, which fits, because declared water also covers losses. The 2020 farm census then showed that only about 1 vine in 20 is irrigated, so you decided that the crop thirst counts only the crops that are mostly watered (orchards, vegetables); the version with all vines stays as a side test.</p>
 
-  <h3>Fifth check-up (25 October afternoon, codex on the crop work)</h3>
-  <p>Codex looked at the crop work while it was half built, and said: finish it and lock it before running the test. Two of its warnings were real problems in the code:</p>
+  <h3>Fifth check-up (25 October 2026<!-- src: CLAUDE.md --> afternoon: the crop work)</h3>
+  <p>The helpers looked at the crop work while it was half built, and said: finish it and lock it before running the test. Two of their warnings were real problems in the code:</p>
   <ul>
     <li><strong>A run could mix old and new crop numbers.</strong> If the crop file changed while a model was half trained, the finished parts could have been kept with the old numbers. Now every crop table carries a fingerprint of its numbers, and a run that sees other numbers stops.</li>
     <li><strong>Moving a well would not have refreshed its crops.</strong> The saved crop areas now remember where each well is.</li>
   </ul>
   <p>It also said the fake-crops test cannot tell <em>where</em> the crops are from <em>how they change</em>. You added a fourth version: the 2019 crops kept frozen for every year. If the real, changing crops do no better than the frozen ones, the model is using crop geography, not change. While fixing this, we found and fixed a small mistake of ours that would have stopped some unfinished runs on Kaggle.</p>
 
-  <h3>The crop test said no (26 October)</h3>
+  <h3>The crop test said no (26 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>The test ran on Kaggle overnight. Before reading any result, you chose which comparison counts: the models with and without the <button class="term" data-term="thirst">crop thirst</button>, both trained in the same Kaggle job. The answer is <strong>no detectable help</strong>. On the drought, the score moves by +0.02 for LightGBM and +0.00 for the LSTM, well within what chance gives. The fake crops, the version with all the vines and the frozen 2019 crops change nothing either. So, for the wells we score, the crops add nothing that the weather and pumping numbers did not already carry. Most of these wells are deep, in layers that follow tap-water pumping, and most farm water in the plain comes from the canals. A clear "no" is a real result, and it goes into the paper as it is.</p>
   <p>One surprise made your choice the right one: the same LSTM trained on two kinds of computers (Colab's graphics card and Kaggle's processors) scored differently by about as much as the effect we were testing. Comparing against the Colab run would have shown a gain of +0.06 that came from the computer, not from the crops. LightGBM, trained twice on Kaggle, gave identical numbers.</p>
 
-  <h3>A review of the whole project (10 November)</h3>
+  <h3>A review of the whole project (10 November 2026<!-- src: CLAUDE.md -->)</h3>
   <p>This one looked at everything at once, using only the saved results, and changed nothing by itself. Four of its findings matter:</p>
   <ul>
     <li><strong>Training noise is bigger than the effects we tested.</strong> Train the same model twice with other random starts and its drought score moves by up to 0.12 in the middle well. The crop test's effects (+0.02 and +0.00) were far smaller, so the data could not have shown them either way.</li>
@@ -579,12 +592,33 @@
   </ul>
   <p>You approved five points the same day: the knowledge map is frozen at its current version (only fixes and what the model needs); the model is built as a <button class="term" data-term="ladder">ladder</button>; a comparison is decided by the <button class="term" data-term="logratio">error ratio</button>; the main versions get 10 repeats and a <button class="term" data-term="band">same-model band</button>; and the <button class="term" data-term="twin">practice world</button> also answers whether the map's links and rules help, not only whether the model cheats.</p>
 
+  <h3>The external review: why v5<!-- src: docs/v5_plan.md --> exists · 25 November 2026<!-- src: docs/v5_plan.md --></h3>
+  <p>The review proposed better data, a more reusable knowledge map and a new model. We adopted the work, then checked the claims that motivated it. A plausible criticism is a question to investigate, not a result to copy.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Claim checked</th><th scope="col">What the check found</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">C1<!-- src: docs/v5_plan.md --> · Unused daily canal flows</th><td>Wrong. Of 15<!-- src: docs/v5_plan.md --> canal stations, 14<!-- src: docs/v5_plan.md --> had no data. The remaining station had only 58<!-- src: docs/v5_plan.md --> days in early 2005<!-- src: docs/v5_plan.md -->. There is no usable canal-flow series. Split the annual intakes by basin instead.</td></tr>
+        <tr><th scope="row">C2<!-- src: docs/v5_plan.md --> · An offset at hidden wells</th><td>Real bug. Their untrained offset stayed at zero while the causes were not centred. Centring helps some errors, but explains only a small part of the transfer failure. It is not a promised cure.</td></tr>
+        <tr><th scope="row">C3<!-- src: docs/v5_plan.md --> · Shorter training proves invented pumping hurts</th><td>Weak evidence. Another short window, also after the invented years, does worse. The window changes many things. Keep the pumping fix on principle, and measure its effect separately.</td></tr>
+        <tr><th scope="row">C4<!-- src: docs/v5_plan.md --> · Wells with no rain-refill path</th><td>Correct: 6<!-- src: docs/v5_plan.md --> of 33<!-- src: docs/v5_plan.md --> core wells lacked a recharge edge. Add leakage from above and recharge from the layer's wider outcrop, with a named exception if the geology map is missing.</td></tr>
+        <tr><th scope="row">C5<!-- src: docs/v5_plan.md --> · French-specific terms</th><td>The count differs: 83<!-- src: docs/v5_plan.md --> of 413<!-- src: docs/v5_plan.md --> terms mention a French source, but only 16<!-- src: docs/v5_plan.md --> do so in their names; 67<!-- src: docs/v5_plan.md --> do so only in their definitions. Put national codes in a France profile, and keep general concepts general.</td></tr>
+        <tr><th scope="row">C6<!-- src: docs/v5_plan.md --> · Unused terms</th><td>The count of 23<!-- src: docs/v5_plan.md --> is correct. Removing them all would be wrong: some express missing answers or support planned work. Review each one and record why it stays, moves or goes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>The bug audit · 26 November 2026<!-- src: docs/v5_plan.md --></h3>
+  <p><strong>Invented pumping was still teaching the pumping response.</strong> Cutting learning only in the invented years missed two<!-- src: docs/v5_plan.md --> routes: the average used for centring, and the long memory carrying invented volumes into later weeks. The fix separates declared and filled-in pumping and freezes learning from the filled-in part everywhere. The input values still affect predictions; they cannot teach the pumping gain or timing.</p>
+  <p><strong>Unknown pumping had been treated as no pumping.</strong> Weather starts in 1990<!-- src: docs/v5_plan.md -->, but the pumping table starts in 2003<!-- src: docs/v5_plan.md -->. Filling the gap with zero created a false jump. Unknown weeks now use the well's training mean. Frozen v4<!-- src: docs/v5_plan.md --> keeps its related warm-up limitation, so its recorded result does not change.</p>
+  <p>The audit also found missing layer and basin-canal nodes in the model export, recharge links omitted from scrambled controls, and a second training stage that started from scratch. These were real gaps and were fixed. The second stage now refines the first one with small corrections for training wells; hidden wells keep the first stage's answer.</p>
+  <h3>What can confirm v5<!-- src: docs/v5_plan.md -->?</h3>
+  <p><strong>We designed v5<!-- src: docs/v5_plan.md --> after seeing v4<!-- src: docs/v5_plan.md -->'s test scores.</strong> The same drought weeks can show what changed, but cannot be a fresh confirmation. The frozen v4<!-- src: docs/v5_plan.md --> result stays the planned result. For v5<!-- src: docs/v5_plan.md -->, the independent checks are the practice world with known truth, <code>leave-wells-out</code> transfer (monitored wells withheld from fitting), settings chosen only on validation, and observations recorded after the data freeze. A better drought score alone would remain descriptive.</p>
   <details class="deeper">
     <summary>Go deeper</summary>
     <ul>
-      <li>Sixth review: <code>fable_review.md</code> (repository root); its decisions are item 18 of <code>docs/analysis_plan.md</code> §14.</li>
-      <li>Fourth review: <code>docs/review_codex_2026-10-25.md</code>, answered in <code>docs/review_codex_2026-10-25_response.md</code> (with the working road); the crop work: <code>docs/notes/step12d_land_use.md</code>.</li>
-      <li>First review: <code>docs/feedback.md</code>; project review: <code>docs/review_2026-10-23.md</code>; second review: <code>docs/review_codex_2026-10-23.md</code> with the point-by-point answer in <code>docs/review_codex_response.md</code>; third review: <code>docs/review_codex_2026-10-24.md</code>, answered in <code>docs/review_codex_2026-10-24_response.md</code>.</li>
+      <li>Sixth review: <a href="../../fable_review.md">the whole-project review</a> (repository root); its decisions are item 18 of <code>docs/analysis_plan.md</code> §14.</li>
+      <li>Fourth review: <a href="../review_codex_2026-10-25.md">the review</a>, answered in <a href="../review_codex_2026-10-25_response.md">its response</a> (with the working road); the crop work: <code>docs/notes/step12d_land_use.md</code>.</li>
+      <li>First review: <code>docs/feedback.md</code>; project review: <code>docs/review_2026-10-23.md</code>; second review: <a href="../review_codex_2026-10-23.md">the review</a> with the point-by-point answer in <a href="../review_codex_response.md">its response</a>; third review: <a href="../review_codex_2026-10-24.md">the review</a>, answered in <a href="../review_codex_2026-10-24_response.md">its response</a>.</li>
       <li>The analysis plan (version 2): <code>docs/analysis_plan.md</code>; its §13 lists the changes of version 2 and §14 the changes made after the third review, before the plan is frozen.</li>
       <li>The rule for placeholders: <code>src/dataset/placeholders.py</code>; the note to the operator: <code>docs/supervisor_questions.md</code> §6.</li>
     </ul>
@@ -596,7 +630,7 @@
 <section id="knowledge" data-title="The knowledge map (now)" data-depth="70 m">
   <p class="chapter-no">Chapter 8</p>
   <h2>The knowledge map</h2>
-  <p class="short">We are now writing what experts know about the underground as a map of facts a computer can read, check and query.</p>
+  <p class="short">The knowledge map holds facts, evidence and rules. The current work makes its vocabulary reusable and finishes its checks before the new model runs.</p>
 
   <p>A <button class="term" data-term="ontology">knowledge map</button> is a set of small sentences, each made of a thing, a link and another thing. The computer can follow the links like roads, and check that nothing contradicts anything else.</p>
   <figure>
@@ -636,12 +670,12 @@
 
   <ul>
     <li><strong>Borrowed words.</strong> We <button class="term" data-term="reuse">reuse</button> international vocabularies (for wells, observations, time, places), like using standard LEGO bricks so that other projects can connect. We only invent the pieces that are missing, in our own small module called <code>lulcw:</code>.</li>
-    <li><strong>A checklist of 16 questions.</strong> The map must answer questions like "which pumps may take water from the same layer as this well, how far away, and on what evidence?". These <button class="term" data-term="cq">competency questions</button> were strengthened on 24 October: each now defines the answer, its evidence, missing information and test cases. The six core questions are approved; the remaining scope is under review.</li>
+    <li><strong>A checklist of 16 questions.</strong> The map must answer questions like "which pumps may take water from the same layer as this well, how far away, and on what evidence?". These <button class="term" data-term="cq">competency questions</button> were strengthened on 24 October 2026<!-- src: CLAUDE.md -->: each now defines the answer, its evidence, missing information and test cases. All 16<!-- src: docs/v5_plan.md --> questions are now in the adopted v5<!-- src: docs/v5_plan.md --> plan; the current work finishes their checks.</li>
     <li><strong>Knowing what we do not know.</strong> A covered layer is not necessarily confined, a nearby river is not proof of recharge, and a green field is not proof of irrigation. The questions keep recorded facts, inferred possibilities and model results distinct, so the map can explain uncertainty instead of hiding it.</li>
-    <li><strong>An honest claim.</strong> The same facts written in plain tables would give the computer exactly the same links. So if the predictions improve, the credit goes to the knowledge. The map's own value is that the knowledge becomes explicit, checkable, traceable and reusable. A test will show the two give the same links.</li>
+    <li><strong>An honest claim.</strong> The same facts written in plain tables would give the computer exactly the same links. So if the predictions improve, the credit goes to the knowledge. The map's own value is that the knowledge becomes explicit, checkable, traceable and reusable. The export-equivalence test checks that they give the same links; it passed on the release of 27 November 2026<!-- src: docs/gate_r2_checklist.md -->.</li>
   </ul>
 
-  <h3>The pump detective (done on 23 October)</h3>
+  <h3>The pump detective (done on 23 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>To know which pumps can lower which wells, we must know which layer each pump drinks from. The register does not say. Of 2,137 underground pumping points, only a few have an official record. So we play detective with clues, from strongest to weakest:</p>
   <ol>
     <li><strong>The official record</strong> of the borehole, when it exists. We still check it against the depth: four "river gravel" boreholes were 96 to 130 m deep, far too deep for that layer, so we moved them to the deep layer.</li>
@@ -657,10 +691,10 @@
     </div>
     <figcaption>Underground water pumped in the plain, 2012–2024 (declared volumes, million m³), by use and by how sure we are of the layer. Almost all drinking water is confident or probable; farm water is possible at best.</figcaption>
   </figure>
-  <p><strong>What the links can say (decided on 24 October).</strong> The main runs use the confident and probable links. They cover 72 % of the plain's declared underground pumping if we only ask for the layer family, and 62 % if we ask for the exact layer. Farm wells get 0 %: all their links are possible or unknown. So the main results will speak about <strong>tap-water pumping</strong> on the deep layers, in a plain of farms; farm pumping is tested only on the side, with all links, and marked provisional. Pumping without a sure layer is never counted as zero: every model will get it as a separate input, "pumping of unknown layer".</p>
+  <p><strong>What the links can say (decided on 24 October 2026<!-- src: CLAUDE.md -->).</strong> The main runs use the confident and probable links. They cover 72 % of the plain's declared underground pumping if we only ask for the layer family, and 62 % if we ask for the exact layer. Farm wells get 0 %: all their links are possible or unknown. So the main results will speak about <strong>tap-water pumping</strong> on the deep layers, in a plain of farms; farm pumping is tested only on the side, with all links, and marked provisional. Pumping without a sure layer is never counted as zero: every model will get it as a separate input, "pumping of unknown layer".</p>
   <p><strong>A first answer.</strong> Around the Millas wells, 110 million m³ of drinking water were pumped within 5 km from 2012 to 2023. About 65 % came from the river gravel layers and about 35 % from the deep layers.</p>
 
-  <h3>The map is filled (done on 24 October)</h3>
+  <h3>The map is filled (done on 24 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>The empty map of words now holds our real facts: about 206,000 small sentences, written by a script from our tables and checked against them.</p>
   <ul>
     <li><strong>What is in it.</strong> The 65 measuring wells (each with its station, its series of weekly levels and the layers mapped under it), 47 underground layers, 201 map pieces with their stack of layers, all 2,187 underground pumps of the département, and 12,951 yearly volumes as the owners declared them.</li>
@@ -669,7 +703,7 @@
     <li><strong>Only facts, no shortcuts yet.</strong> The links the model will use (this layer lies on that one, these two wells share a layer, this pump may lower that well) are not written by the script. Rules inside the map will derive them next, and a separate table-based computation must find exactly the same links.</li>
   </ul>
 
-  <h3>The rules draw the links (done on 25 October)</h3>
+  <h3>The rules draw the links (done on 25 October 2026<!-- src: CLAUDE.md -->)</h3>
   <p>Written rules now run inside the map and draw the links from its facts. A second set of checks then inspects every fact and every link, the way a spell-checker reads a text.</p>
   <ul>
     <li><strong>Which layer lies on which.</strong> For each of the 201 map pieces, the rules read its pile of layers and write "A lies directly on B" (95 times) or "A lies above C, with B in between" (13 times). The rules never join two pieces: if A is on B in one place and B is on C in another, the map does not conclude that A is on C. In the plain, the result matches our earlier table of layer contacts exactly.</li>
@@ -679,6 +713,31 @@
     <li><strong>The checker works.</strong> On the real map: no error; the only notes are the wells whose depth is unknown. In a small test map, nine mistakes slipped in on purpose (for example a link resting on an unknown layer, or two pieces chained together) were all caught.</li>
   </ul>
 
+  <h3>A dictionary in modules, with country profiles</h3>
+  <p>An <code>ontology module</code> is a small part of the dictionary devoted to one topic. The seven<!-- src: docs/v5_plan.md --> shared modules cover basic things (<code>core</code>), water (<code>hydro</code>), land use (<code>lulc</code>), satellite observations (<code>eo</code>), Mediterranean cause-and-effect evidence (<code>med-causal</code>), model rules (<code>causal</code>) and explanations (<code>xai</code>). A <code>profile</code> adds terms for a particular setting: EU water-body codes, French registers, or Tunisia. A national code is no longer mistaken for a universal water concept.</p>
+  <p><strong>Alignment means connecting meanings.</strong> The dictionary connects to SAREF4<!-- src: docs/notes/step16_v5.md -->WATR (water infrastructure), SAREF4<!-- src: docs/notes/step16_v5.md -->AGRI (agriculture), ENVO (environments), GEMET (environmental terms), SWEET (science terms) and CORINE (land cover). Similar words do not always mean the same thing. A crop-register code is not a collection of living plants, so the proposed link to SAREF4<!-- src: docs/notes/step16_v5.md -->AGRI's crop class was rejected. A weaker “close match” can be more honest than saying every instance belongs to the other class.</p>
+  <p>At the checked release of 27 November 2026<!-- src: docs/gate_r2_checklist.md -->, the alignment ledger has 73<!-- src: docs/gate_r2_checklist.md --> asserted correspondences and 19<!-- src: docs/gate_r2_checklist.md --> rejected ones. The checks confirm the asserted links, keep rejected links out, and test the required and forbidden class conclusions. These are dictionary checks, not groundwater-model accuracy scores.</p>
+  <h3>Can a tool match crop names? The HCAT result</h3>
+  <p>For the subject's <code>SO1<!-- src: docs/alignment_hcat_v5.md --></code> alignment task, French crop-register codes are matched to the <code>HCAT3<!-- src: docs/alignment_hcat_v5.md --></code> crop hierarchy from EuroCrops. Its authors' mapping is our <code>gold set</code>: the reference answers. The evaluation scores 146<!-- src: docs/alignment_hcat_v5.md --> codes after exclusions. A strict match must choose the exact reference class.</p>
+  <p><code>Precision</code> asks how many proposed matches are right. <code>Recall</code> asks how many reference matches were found. <code>F1<!-- src: docs/alignment_hcat_v5.md --></code> balances both, so refusing difficult cases can improve precision while lowering recall.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Matcher</th><th scope="col">Strict precision</th><th scope="col">Strict recall</th><th scope="col">Strict F1<!-- src: docs/alignment_hcat_v5.md --></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fuzzy labels: compare the spelling</th><td>0.109589<!-- src: docs/alignment_hcat_v5.md --></td><td>0.109589<!-- src: docs/alignment_hcat_v5.md --></td><td>0.109589<!-- src: docs/alignment_hcat_v5.md --></td></tr>
+        <tr><th scope="row"><code>BGE-M3<!-- src: docs/alignment_hcat_v5.md --></code> retrieval: find similar meanings</th><td>0.150685<!-- src: docs/alignment_hcat_v5.md --></td><td>0.150685<!-- src: docs/alignment_hcat_v5.md --></td><td>0.150685<!-- src: docs/alignment_hcat_v5.md --></td></tr>
+        <tr><th scope="row"><code>Qwen3<!-- src: docs/alignment_hcat_v5.md -->-8<!-- src: docs/alignment_hcat_v5.md -->B</code>: choose from retrieved candidates</th><td>0.511111<!-- src: docs/alignment_hcat_v5.md --></td><td>0.315068<!-- src: docs/alignment_hcat_v5.md --></td><td>0.389831<!-- src: docs/alignment_hcat_v5.md --></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The language model does best here, but its F1<!-- src: docs/alignment_hcat_v5.md --> interval is [0.303797<!-- src: docs/alignment_hcat_v5.md -->, 0.474576<!-- src: docs/alignment_hcat_v5.md -->] and it abstains on 56<!-- src: docs/alignment_hcat_v5.md --> codes. It is useful help, not a replacement for checked labels. This HCAT experiment is complete. The separate AGROVOC crop-vocabulary scores still wait for Assil's labels.<!-- src: SESSION_HANDOFF.md --> The full table is <code>docs/alignment_hcat_v5.md</code><!-- src: docs/alignment_hcat_v5.md -->.</p>
+  <h3>Reading statements from papers: two<!-- src: docs/notes/step16_v5.md --> tracks</h3>
+  <p><strong>Track 2<!-- src: docs/notes/step16_v5.md --> checks extraction against existing evidence.</strong> Its model was chosen on development pages, then scored once on the held-out evaluation pages. Statement precision is 0.069<!-- src: docs/notes/step16_v5.md -->, recall 0.318<!-- src: docs/notes/step16_v5.md --> and F1<!-- src: docs/notes/step16_v5.md --> 0.113<!-- src: docs/notes/step16_v5.md -->. The gold set does not list every true statement on each page, so a missing match is not always an error.</p>
+  <p>A fixed sample of 19<!-- src: docs/notes/step16_v5.md --> unmatched predictions was checked against the pages by the helpers. It contained 3<!-- src: docs/notes/step16_v5.md --> supported predictions, including a duplicate, 6<!-- src: docs/notes/step16_v5.md --> partly supported and 10<!-- src: docs/notes/step16_v5.md --> unsupported. Allowing for the 2<!-- src: docs/notes/step16_v5.md --> distinct supported statements missing from the gold gives an implied precision of about 0.17<!-- src: docs/notes/step16_v5.md --> [0.10<!-- src: docs/notes/step16_v5.md -->, 0.36<!-- src: docs/notes/step16_v5.md -->]. This judgement aids interpretation; it does not replace the planned F1<!-- src: docs/notes/step16_v5.md -->. A main error was forcing leakage between aquifers into <code>RiverExchange</code>, the category for river–groundwater exchange.</p>
+  <p><strong>Track 1<!-- src: docs/notes/step16_v5.md --> asks for broader cause-and-effect statements.</strong> The pilot produced 88<!-- src: SESSION_HANDOFF.md --> statements from two<!-- src: SESSION_HANDOFF.md --> papers. Assil must accept or reject them before the prompt and answer format are settled for the main run. The review of the remaining 28<!-- src: docs/notes/step16_v5.md --> papers is still ahead. Accepted literature statements will be cited hypotheses, not automatic model constraints.</p>
+  <h3>France → Tunisia: what can actually be reused?</h3>
+  <p>At ontology version 0.12.0<!-- src: docs/ontology_reuse_tn.md -->, 535<!-- src: docs/ontology_reuse_tn.md --> of 551<!-- src: docs/ontology_reuse_tn.md --> terms (97.10 %<!-- src: docs/ontology_reuse_tn.md -->) are available unchanged in Tunisia. The shared checks are less portable: 66<!-- src: docs/ontology_reuse_tn.md -->/83<!-- src: docs/ontology_reuse_tn.md --> validation shapes (checklists for graph facts), 7<!-- src: docs/ontology_reuse_tn.md -->/17<!-- src: docs/ontology_reuse_tn.md --> rule shapes (instructions for deriving links) and 14<!-- src: docs/ontology_reuse_tn.md -->/40<!-- src: docs/ontology_reuse_tn.md --> query files work unchanged. French register codes remain inside many shared checks. This measures vocabulary availability, not whether the water assumptions transfer. The Manouba graph does not yet exist, so reuse in that actual graph has not been measured.</p>
+  <p><strong>Assil's decision, 28 November 2026<!-- src: docs/gate_r2_checklist.md -->:</strong> keep those French-code checks in the shared rules and queries. Report the reuse numbers as measured. The detailed counts are in <code>docs/ontology_reuse_tn.md</code>; the decision is in <code>docs/gate_r2_checklist.md</code><!-- src: docs/gate_r2_checklist.md -->.</p>
   <details class="deeper">
     <summary>Go deeper</summary>
     <ul>
@@ -687,7 +746,7 @@
       <li>The filled map: <code>src/kg/build_kg.py</code> writes <code>data/processed/kg/lulcw_kg_v4.ttl</code>; <code>tests/test_kg.py</code> checks it against the tables; explained in <code>docs/notes/step12_ontology.md</code> (12.5).</li>
       <li>The rules and checks: <code>ontology/rules/lulcw-rules.ttl</code> (SHACL-AF) and <code>ontology/shapes/lulcw-shapes.ttl</code> (SHACL), run by <code>src/kg/apply_rules.py</code>; <code>tests/test_kg_rules.py</code> checks them on test cases and against the tables; explained in <code>docs/notes/step12_ontology.md</code> (12.6).</li>
       <li>The crops inside the map: <code>src/kg/landuse.py</code> (crop codes, classes with their FAO-56 water needs, clipped areas per year, yearly demand estimates) and the crop rules in the same rule file.</li>
-      <li>Coming next in this phase: query tests including missing and conflicting evidence, export of the links for the model, the crop-name matching experiment (RPG to AGROVOC) and the dated satellite rule for probably irrigated fields.</li>
+      <li>Update, 28 November 2026<!-- src: SESSION_HANDOFF.md -->: exports, HCAT matching and the satellite rule exist. The next checks and the parallel AGROVOC, paper-extraction and Manouba work are listed in the next-steps chapter.</li>
     </ul>
   </details>
   <p class="nextlink"><a href="#model">Next: the smart model and its tests</a></p>
@@ -699,7 +758,7 @@
   <h2>The smart model and its tests</h2>
   <p class="short">A model shaped by the knowledge map, with rules about which way each cause can push and practice worlds that let us check its story.</p>
 
-  <p><strong>The <button class="term" data-term="hybrid">hybrid</button> model.</strong> It adds footprints like Pastas. The knowledge map tells it which pumps, rain cells, rivers and canals can affect each well. More pumping can only lower the model's level or leave it steady. More water soaking in can only raise it or leave it steady. We will also try a small extra push that follows the same pattern every year.</p>
+  <p><strong>The <button class="term" data-term="hybrid">hybrid</button> model.</strong> It adds footprints like Pastas. The knowledge map tells it which pumps, rain cells, rivers and canals can affect each well. More pumping can only lower the model's level or leave it steady. More water soaking in can only raise it or leave it steady. The earlier plan also tested a small extra push that follows the same pattern every year.</p>
   <figure>
     <div class="panel">
       <svg viewBox="0 0 760 240" role="img" aria-label="The level is the sum of pushes: rain and canal leaks push it up, pumping pulls it down, and a small free part adds a little.">
@@ -733,21 +792,32 @@
     <li><strong>E</strong>: D with its links scrambled.</li>
     <li><strong>F</strong>: random links, and everything linked to everything.</li>
   </ul>
-  <p>C to F use exactly the same model, inputs, budget and random starts: only the links change (decided on 24 October). Three extra checks are fixed in advance: the model with no links at all; the wells' fixed facts shuffled between wells, to see whether the model only uses them as name tags (Heudorfer et al. 2024); and links scrambled but kept at the same distances, so that a gain from the meaning of the links is not mistaken for a gain from closeness.</p>
+  <p>C to F use exactly the same model, inputs, budget and random starts: only the links change (decided on 24 October 2026<!-- src: CLAUDE.md -->). Three extra checks are fixed in advance: the model with no links at all; the wells' fixed facts shuffled between wells, to see whether the model only uses them as name tags (Heudorfer et al. 2024); and links scrambled but kept at the same distances, so that a gain from the meaning of the links is not mistaken for a gain from closeness.</p>
 
-  <h3>Built step by step (from 10 November)</h3>
+  <h3>Phase 4<!-- src: docs/notes/step14_phase4.md --> on v4<!-- src: docs/notes/step14_phase4.md -->: what came out · 25 November 2026<!-- src: docs/notes/step14_phase4.md --></h3>
+  <p>The completed arms ask two<!-- src: docs/notes/step14_phase4.md --> different questions: do extra facts help (B against A), and do meaningful links help more than distance links (D against C)? The direction-rule tests separately compare no rules, soft penalties and built-in signs. The headline is <strong>no detectable accuracy gain from the knowledge graph</strong>, with more plausible learned directions when signs are built in.</p>
+  <ul>
+    <li><strong>Facts act like name tags.</strong> B against A has no effect of interest in the main setting across the pumping reconstructions. Random well identifiers score much the same. This model can use facts to distinguish wells without using their physical meaning.</li>
+    <li><strong>Structure is undecided.</strong> The main D against C error-ratio result is +0.010<!-- src: docs/notes/step14_phase4.md -->, with interval [−0.127<!-- src: docs/notes/step14_phase4.md -->, +0.112<!-- src: docs/notes/step14_phase4.md -->], roughly ±0.12<!-- src: docs/notes/step14_phase4.md -->. Negative favours D. The uncertainty is too wide to declare the graphs equally good, or one reliably better.</li>
+    <li><strong>Hard signs cost no detectable accuracy.</strong> In the main comparison their interval is inside the planned no-effect-of-interest range. The unconstrained model often learns physically wrong directions. Signs built into the model remove those wrong directions.</li>
+    <li><strong>Meaningful links beat random links, but tie nearby rewires.</strong> D has lower error than the random graphs in the exploratory controls. Scrambling links while preserving their distances gives much the same accuracy. The benefit over random links therefore does not establish a benefit beyond proximity. On hidden wells the advantage over random links disappears.</li>
+    <li><strong>The B7<!-- src: docs/notes/step14_phase4.md --> recharge checks give no paired gain.</strong> Using the layer's wider outcrop helps a few wells that had no local weather path, but not the median change compared well by well. Soil drainage does not improve that paired score either.</li>
+  </ul>
+  <p><strong>“No detectable difference” is a result, not a failure.</strong> It limits what we can claim from these data and models. It is not proof of equivalence. The report distinguishes a narrow interval inside the chosen negligible range from an undecided comparison with a wide interval. The value of traceable facts and physically consistent directions remains worth measuring.</p>
+  <p>For example, the unconstrained main runs learn wrong attributed-pumping signs in 32.4 %<!-- src: docs/rq2_signs_v4.md -->, 42.1 %<!-- src: docs/rq2_signs_v4.md --> and 35.2 %<!-- src: docs/rq2_signs_v4.md --> of core-well × start cases across the pumping reconstructions. Hard signs give 0 %<!-- src: docs/rq2_signs_v4.md --> on constrained gains. These count parameter directions, including inputs with no active link; a wrong parameter on a zero input is not a wrong contribution. See <code>docs/rq2_signs_v4.md</code><!-- src: docs/rq2_signs_v4.md --> and <code>docs/results_arms_v4.md</code><!-- src: docs/rq2_signs_v4.md -->.</p>
+  <h3>The earlier model, built step by step (from 10 November 2026<!-- src: CLAUDE.md -->)</h3>
   <p>If the whole model were built in one piece and then beat the LSTM, or lost to it, nobody could say which ingredient did it. So it is built as a <button class="term" data-term="ladder">ladder</button>, one ingredient per step: (1) every well gets its own footprints, all wells fitted together; (2) wells of one layer are pulled towards a shared answer; (3) the footprints are predicted from the map's facts about each well; (4) the map decides which pumps, rain cells, rivers and canals reach each well (this is where C meets D); (5) wells pass messages to their neighbours.</p>
-  <p><strong>First results (10 November).</strong> Step 1 has about 14 % less error than Pastas in the drought, and about 10 % more than the LSTM. But its stories wobble: started from ten points, the share it gives to pumping in a well often changes a lot.</p>
-  <p><strong>The follow-up, and a correction (16 November).</strong> Most of the wobble came from <button class="term" data-term="earlystop">early stopping</button>: training stopped when the validation score stopped improving, while each start was still near where it began. Trained to the end, the starts agree on the predictions and on rain, but still not on pumping and canal water. And trained to the end, step 1 is no better than Pastas. So the 14 % gain came from stopping early, which keeps every well close to a common starting point (a pull towards an average model), not from fitting the wells together, as we first wrote. Pulling the wells of a layer together and training to the end makes every start tell exactly the same story, but its accuracy is only that of Pastas. <strong>Accuracy and steady stories pull in opposite directions.</strong> Which gives the <em>right</em> story? Real data cannot say, because nobody knows the true effect of pumping. The practice world can.</p>
+  <p><strong>First results (10 November 2026<!-- src: CLAUDE.md -->).</strong> Step 1 has about 14 % less error than Pastas in the drought, and about 10 % more than the LSTM. But its stories wobble: started from ten points, the share it gives to pumping in a well often changes a lot.</p>
+  <p><strong>The follow-up, and a correction (16 November 2026<!-- src: CLAUDE.md -->).</strong> Most of the wobble came from <button class="term" data-term="earlystop">early stopping</button>: training stopped when the validation score stopped improving, while each start was still near where it began. Trained to the end, the starts agree on the predictions and on rain, but still not on pumping and canal water. And trained to the end, step 1 is no better than Pastas. So the 14 % gain came from stopping early, which keeps every well close to a common starting point (a pull towards an average model), not from fitting the wells together, as we first wrote. Pulling the wells of a layer together and training to the end makes every start tell exactly the same story, but its accuracy is only that of Pastas. <strong>Accuracy and steady stories pull in opposite directions.</strong> Which gives the <em>right</em> story? Real data cannot say, because nobody knows the true effect of pumping. The practice world can.</p>
 
-  <h3>The practice world is built (16 November)</h3>
+  <h3>The earlier practice world is built (16 November 2026<!-- src: CLAUDE.md -->)</h3>
   <p>A <button class="term" data-term="twin">practice world</button> keeps everything real (the wells, the weeks, the rain, the pumps, the rivers, the canal, even the weeks when a well was not measured) and invents only the water levels, from footprints we choose. We also choose which pumps truly affect which well: the model never sees that. Then the same model is trained three times on the same world, and only the links change: by distance (<strong>C</strong>), by the knowledge map (<strong>D</strong>), and by the truth itself (<strong>T</strong>, the <button class="term" data-term="oracle">oracle</button>, which real data never have: it shows the most that links could give).</p>
   <p>Two dials say how wrong the map is: the share of its pump links that are false, and the share of the true pumping it misses. The real map sits at about 1 to 4 false links in 10 and misses up to two thirds of the nearby pumping. Because the truth is known, each version gets more than a score: is its pumping share right, is its timing right, does it predict correctly what happens if the true pumps are cut by 20 %?</p>
   <p>We keep the map fixed and change the invented truth to make the map more or less wrong. In some worlds, the map also gets rain, rivers and canals wrong.</p>
 
   <h3>What the fake worlds taught us</h3>
   <p>These results come from 560 practice worlds whose water levels we made up. The knowledge map and the distance rule guessed those levels about equally well. Even the model given the true links made only 2–9 % smaller mistakes.</p>
-  <p>With long training and wells of the same layer learning together, the map got the pumping share closer to the truth than the distance rule did in 82 % of worlds. With the rules on, no world met our test for being "right for the wrong reasons". Slice F will test whether we can catch a shortcut when distant pumps, hidden from the model, lower the water in step with local pumping.</p>
+  <p>With long training and wells of the same layer learning together, the map got the pumping share closer to the truth than the distance rule did in 82 % of worlds. With the rules on, no world met our test for being "right for the wrong reasons". Update, 28 November 2026<!-- src: SESSION_HANDOFF.md -->: slice F was run. It planted hidden distant pumping, but wrong-reason cases were rare and the repeat-agreement test missed D's cases. That check stays labelled uncalibrated.</p>
   <p>With the rules off, about one in five learned effects pointed the wrong way. When pumping was cut, the model usually got the rise or fall right, and the map's typical error on the size of the change was 60–75 %.</p>
 
   <h3>Catching a cheater</h3>
@@ -758,7 +828,22 @@
     <li><strong>Three ways of spreading pumping over the weeks</strong>: a conclusion must hold whichever guess we use.</li>
   </ul>
 
-  <h3>Explanations (February)</h3>
+  <h3>The v5<!-- src: docs/analysis_plan_v3.md --> model: a design, not an accuracy result</h3>
+  <p><strong>No v5<!-- src: docs/analysis_plan_v3.md --> model result exists yet.</strong> The new model, <code>Hybrid-GNN v2<!-- src: docs/analysis_plan_v3.md --></code>, has working pieces and smoke checks. Tuning, the practice-world test and scored real-data comparisons are still ahead. The analysis plan remains a draft until the <code>analysis-plan-v3<!-- src: docs/analysis_plan_v3.md --></code> tag.</p>
+  <ul>
+    <li><strong>Start from each well's normal level.</strong> Each driver's contribution is centred by subtracting its training-period average. Those averages use the observed weather and pumping and are then held fixed, including for what-if questions. There is no free offset left untrained at a hidden well.</li>
+    <li><strong>Let soil store water.</strong> A <code>soil bucket</code> keeps track of rain entering soil, water evaporating, drainage and overflow. Some water can bypass the store quickly, as in limestone channels. The calculation is built so that adding rain cannot reduce recharge.</li>
+    <li><strong>Allow fast and slow footprints.</strong> A <code>kernel</code> describes how a cause affects later weeks. Mixing a fast and a slow response lets a layer react quickly and also remember older water.</li>
+    <li><strong>Add two<!-- src: docs/analysis_plan_v3.md --> recharge routes to the local one.</strong> Rain can reach the well's layer through leakage from the layer directly above it, or through the layer's wider outcrop. Together with local recharge these form three<!-- src: docs/analysis_plan_v3.md --> channels. A missing geology entry remains an explicit exception.</li>
+    <li><strong>Use the basin's canals.</strong> Canal-linked wells receive their own valley's input. A measured or traced return to the well's own layer supports a non-negative canal effect; elsewhere the sign stays free.</li>
+    <li><strong>Use the graph to choose the footprints.</strong> The <code>parameter encoder</code> is a graph network reading fixed facts about wells, layers, pumps, weather cells, gauges and canals. It predicts the gains and timing parameters. It never sees the changing stresses, so it cannot bypass their sign rules. First it learns differences from facts and neighbours; then only small corrections for training wells are fitted. Hidden wells keep the first-stage parameters.</li>
+    <li><strong>Only declared pumping teaches a pumping response.</strong> The dataset marks filled-in volumes per facility and year. Their predictions remain in the sum, but learning from them is blocked through the response, its centre and its later memory. A plausible reconstruction is still not a declaration.</li>
+  </ul>
+  <p><strong>The same-map black box.</strong> <code>Hetero-STGNN</code>, a network that learns changing signals over different kinds of graph nodes, is the competitor. Its internal computation does not directly split a prediction into named water causes, hence “black box”. It uses the same exported graph and an equal tuning budget. Its code exists; its v5<!-- src: docs/analysis_plan_v3.md --> comparison has not been run.</p>
+  <h3>Twin v2<!-- src: docs/analysis_plan_v3.md -->: know the truth before judging the story</h3>
+  <p>The new practice world keeps the real inputs and missing-measurement weeks, but invents water levels with nonlinear soil recharge, leakage, basin canals and hidden variation in filled-in pumping. Compare C (distance), D (knowledge) and T (true links, the oracle). The success rule was fixed before any world was run.</p>
+  <p><strong>Pass rule:</strong> D must recover the true pumping contribution with less error than C in at least 20<!-- src: docs/analysis_plan_v3.md --> of 30<!-- src: docs/analysis_plan_v3.md --> base worlds, a one-sided sign test at 5 %<!-- src: docs/analysis_plan_v3.md -->. Each arm uses 3<!-- src: docs/analysis_plan_v3.md --> starts per world; their spread is reported too. The pumping error compares fitted and true contributions at core wells with true pumping, over drought weeks, scaled by the well's clean training-head variation, then takes the median across wells. A pilot before tuning cannot count towards this rule. This is a planned test, with no result yet.</p>
+  <h3>Explanations: the next model phase</h3>
   <p>The model's pushes become short sentences, for example: "this summer the level at well X fell mostly because of pumping from the same deep layer within 3 km". Each sentence is checked three ways: it describes what the model really computed (<button class="term" data-term="faithful">faithful</button>), every place it names exists in the map and is linked to the well, and the direction agrees with the rules. Real events serve as test cases: the rise of the deep layer in summer 2024 after pumping was reduced (BRGM bulletin), the 2023 drop, and a river-gravel well near a canal.</p>
 
   <details class="deeper">
@@ -776,48 +861,32 @@
 <section id="next" data-title="What comes next" data-depth="90 m">
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
-  <p class="short">With the Gate 3 choices made, we finish the map and check it before freezing the plan and running the model.</p>
-  <figure>
-    <div class="panel">
-      <svg viewBox="0 0 960 300" role="img" aria-label="Timeline from October 2026 to June 2027: knowledge map until 6 December, then the smart model until the end of January, explanations in February, the paper until 25 April, the thesis and defence until June.">
-        <g class="axis">
-          <line x1="40" y1="250" x2="940" y2="250"/>
-          <text x="40" y="270">Oct</text><text x="140" y="270">Nov</text><text x="240" y="270">Dec</text>
-          <text x="340" y="270">Jan 2027</text><text x="440" y="270">Feb</text><text x="540" y="270">Mar</text>
-          <text x="640" y="270">Apr</text><text x="740" y="270">May</text><text x="840" y="270">Jun</text>
-        </g>
-        <rect x="40" y="30" width="80" height="26" rx="5" fill="var(--c4)"/>
-        <text class="cat-label" x="126" y="48">done: data, dataset, rivals</text>
-        <rect x="121" y="68" width="135" height="26" rx="5" fill="var(--pliocene)"/>
-        <text class="cat-label" x="262" y="86">Phase 3: the knowledge map</text>
-        <rect x="259" y="106" width="181" height="26" rx="5" fill="var(--model)"/>
-        <text class="cat-label" x="446" y="124">Phase 4: the smart model and the tests</text>
-        <rect x="440" y="144" width="100" height="26" rx="5" fill="var(--alluvium)"/>
-        <text class="cat-label" x="546" y="162">Phase 5: explanations, small dashboard</text>
-        <rect x="540" y="182" width="180" height="26" rx="5" fill="var(--karst)"/>
-        <text class="cat-label" x="726" y="200">Phase 6: the paper</text>
-        <rect x="723" y="220" width="217" height="26" rx="5" fill="var(--other)"/>
-        <text class="cat-label" x="730" y="238" fill="var(--paper)">Phase 7: thesis, defence</text>
-        <line x1="190" y1="20" x2="190" y2="250" stroke="var(--critical)" stroke-width="2"/>
-        <text class="art-label" x="149" y="16">November update</text>
-        <polygon points="256,96 262,102 256,108 250,102" fill="var(--ink)"/>
-        <polygon points="440,134 446,140 440,146 434,140" fill="var(--ink)"/>
-        <text class="art-sub" x="180" y="148">Gate 3</text>
-        <text class="art-sub" x="410" y="184">Gate 4</text>
-      </svg>
-    </div>
-    <figcaption>The calendar is a rough guide. The Gate 3 choices are on the next page. We finish testing the map before freezing the plan, then freeze the results before writing them up.</figcaption>
-  </figure>
-
-  <h3>First the map, then the runs</h3>
+  <p class="short">The data gate has passed. Finish the Roussillon map checks, freeze the analysis plan, then tune and test the new model. The transfer and annotation work can proceed alongside it.</p>
+  <h3>Where we are · 28 November 2026<!-- src: docs/gate_r2_checklist.md --></h3>
+  <p><strong>Gate R2<!-- src: docs/gate_r2_checklist.md --> is split.</strong> Assil chose to let the Roussillon side proceed once its own criteria pass. That side covers ontology consistency, the pitfall scan, the alignment ledger, graph validation, the question tests, query speed, export equivalence, recharge coverage, the HCAT scores and Track 2<!-- src: docs/gate_r2_checklist.md --> extraction. Recharge coverage has a named exception: CARRIE lies outside the geology map.</p>
+  <p><strong>The parallel side</strong> is the Manouba graph, the AGROVOC scores and Track 1<!-- src: docs/gate_r2_checklist.md --> paper extraction. They do not change the graph or model used for Roussillon. Manouba must be ready before the dashboard that shows it; all three<!-- src: docs/gate_r2_checklist.md --> must finish before the final technical freeze.</p>
+  <h3>Next on the Roussillon side</h3>
   <ol>
-    <li><strong>Finish the knowledge map.</strong> Add CQ14, the question about what covers each well's layer, how sealed in it is and what pressure the water is under. Build the map and its link tables once more, then run the full set of tests.</li>
-    <li><strong>Freeze the plan.</strong> Mark the exact version in Git with a tag, so we can show which rules we chose before the new runs.</li>
-    <li><strong>Run Phase 4 on your Colab compute units.</strong> There are 378 planned model fits. The <button class="term" data-term="thirst">crop thirst</button> stays in a side test. We also try a different <button class="term" data-term="proxy">stand-in</button> for water soaking in and check what each step of the <button class="term" data-term="ladder">ladder</button> adds.</li>
-    <li><strong>Run the extra checks.</strong> Try slice F of the <button class="term" data-term="twin">practice world</button> to see if we can catch the hidden cause. Train the Taccari network as a black box on the same map links as our model. The <a href="#contest">Chronos-2 forecast comparison</a> for the paper is ready.</li>
-    <li><strong>Explain the answers in Phase 5.</strong> Turn the model's pushes into short sentences, and check each one against what the model did and what the map can back up.</li>
-    <li><strong>Write the paper.</strong> Show where the knowledge helped and how sure we can be.</li>
+    <li>Finish <code>CQ9<!-- src: docs/competency_questions.md --></code> (dated water restrictions) and <code>CQ13<!-- src: docs/competency_questions.md --></code> (pairs of wells used to compare observed heads across layers), then rebuild and check the graph release.</li>
+    <li>Finish the slow-query checks and the <code>OOPS!</code> ontology pitfall rescan. The external scanning service was unavailable at the last attempt; that is still pending.</li>
+    <li>Pass the Roussillon part of Gate R2<!-- src: docs/gate_r2_checklist.md -->, then tag <code>analysis-plan-v3<!-- src: docs/gate_r2_checklist.md --></code>. This records the exact plan before tuning.</li>
+    <li>Tune on Colab using validation only, then run the twin and remaining model checks. Score the real-data contrasts only after Gate R3<!-- src: docs/analysis_plan_v3.md -->.</li>
   </ol>
+  <h3>The remaining phases</h3>
+  <ol>
+    <li><strong>R2<!-- src: docs/v5_plan.md --> · Finish the knowledge layer.</strong> Complete the graph checks, vocabulary alignments and paper-extraction work, with the split above.</li>
+    <li><strong>R3<!-- src: docs/v5_plan.md --> · Check the model.</strong> Tag the plan, tune the hybrid and the same-graph black box, then pass signs, replay, centring and twin tests.</li>
+    <li><strong>R4<!-- src: docs/v5_plan.md --> · Compare on real data.</strong> Run baselines, add model ingredients one at a time, compare facts and graphs, and check signs, pumping reconstructions, hidden wells and less data. The drought comparison remains descriptive.</li>
+    <li><strong>R5<!-- src: docs/v5_plan.md --> · Check explanations.</strong> Put the actual predictions and contributions into the knowledge map, build the case studies and what-if statements, and test whether explanations follow the computation.</li>
+    <li><strong>R6<!-- src: docs/v5_plan.md --> · Build the dashboard.</strong> Show the sites, explore explanations, ask map questions and try scenarios, with an offline backup.</li>
+    <li><strong>R7<!-- src: docs/v5_plan.md --> · Lock the technical work.</strong> Score saved models on observations recorded after the freeze, run the complete checks from a cold start, and tag the final technical version.</li>
+  </ol>
+  <h3>What waits for Assil</h3>
+  <ul>
+    <li><strong>The Manouba papers.</strong> Download Ferchichi et al. 2017<!-- src: SESSION_HANDOFF.md --> for the aquifer's outline and Saidi et al. 2017<!-- src: SESSION_HANDOFF.md --> for its recharge areas. Without a supported outline, the transfer graph cannot be built.</li>
+    <li><strong>The Track 1<!-- src: SESSION_HANDOFF.md --> pilot review.</strong> Open <code>data/interim/track1_review_pilot.xlsx</code><!-- src: SESSION_HANDOFF.md -->, read the Guide sheet, and accept or reject each statement with a reason. Check exchanges between aquifers carefully; they confused the other extraction task.</li>
+    <li><strong>The AGROVOC gold labels.</strong> Fill <code>data/interim/agrovoc_gold_worksheet.xlsx</code>, development codes first. The matchers can run blind before the labels, but their evaluation must wait for checked answers.</li>
+  </ul>
   <p class="nextlink"><a href="#decisions">Next: the decisions board</a></p>
 </section>
 
@@ -826,32 +895,54 @@
   <p class="chapter-no">Chapter 11</p>
   <h2>The decisions board</h2>
   <p class="short">The latest choices that settle how we test the model, followed by the earlier decisions.</p>
+  <h3>v5<!-- src: docs/analysis_plan_v3.md --> decisions · 26 November 2026<!-- src: docs/analysis_plan_v3.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">Canal direction</div><div class="a">Require a non-negative response only where return into the well's own layer was measured or traced; leave other canal signs free.</div><p class="because">Why: local evidence supports that direction; a plain-wide diversion total does not prove it everywhere. Keep the earlier free-sign choice as a sensitivity check.</p></li>
+    <li><div class="q">Pumping reliability</div><div class="a">Train the pumping response only from declared facility-years, using the dataset's filled-in flag.</div><p class="because">Why: a year can contain both declared and invented records. A date cutoff alone would let reconstructed volumes teach a physical response.</p></li>
+    <li><div class="q">Twin success rule</div><div class="a">Require D to recover pumping better than C in a majority of worlds, by a sign test at 5 %<!-- src: docs/analysis_plan_v3.md -->.</div><p class="because">Why: known truth tests the explanation itself, with a rule set before the answers are seen.</p></li>
+    <li><div class="q">Satellite irrigation, CQ15<!-- src: docs/analysis_plan_v3.md --></div><div class="a">Build the rule and use its training-period share in one<!-- src: docs/analysis_plan_v3.md --> with/without comparison.</div><p class="because">Why: test whether the extra land-use clue adds information, while keeping its heuristic status visible.</p></li>
+    <li><div class="q">Tuning budget</div><div class="a">Give A, B, C and D their own 24<!-- src: docs/analysis_plan_v3.md --> trials and re-selection over 3<!-- src: docs/analysis_plan_v3.md --> starts; E and F reuse D's settings.</div><p class="because">Why: each main arm deserves a fair choice on validation. The scrambled controls test D's links under D's settings.</p></li>
+  </ul>
+  <ul class="decisions">
+    <li><div class="q">Manouba from free data</div><div class="a">Use satellite images, WorldCover land cover, ERA5<!-- src: SESSION_HANDOFF.md -->-Land weather and published aquifer maps; keep the transfer qualitative.</div><p class="because">Why: local monitoring and pumping data are unavailable. The demonstration must work with accessible evidence.</p></li>
+    <li><div class="q">Nitrate stays future work</div><div class="a">Skip the optional nitrate and neighbouring-département feasibility work; a dashboard layer may be added if time allows.</div><p class="because">Why: the thesis stays focused on water levels and drought.</p></li>
+    <li><div class="q">Gold-set annotation</div><div class="a">Use one<!-- src: SESSION_HANDOFF.md --> annotator for now.</div><p class="because">Why: make a checked reference set with the person available, and state that it has no independent second annotation.</p></li>
+    <li><div class="q">AGROVOC: name the plant</div><div class="a">Match the plant named by the crop code.</div><p class="because">Why: the target should express the crop's meaning.</p></li>
+    <li><div class="q">AGROVOC: mixtures</div><div class="a">Choose one<!-- src: SESSION_HANDOFF.md --> concept covering the mixture.</div><p class="because">Why: choosing just one ingredient would misdescribe the declared mixture.</p></li>
+    <li><div class="q">AGROVOC: “Autre”</div><div class="a">Use the crop group's broader concept, marked <code>broadMatch</code>.</div><p class="because">Why: “other” does not identify an exact species, but still identifies a group.</p></li>
+    <li><div class="q">AGROVOC: paperwork</div><div class="a">Ignore the administrative part; choose <code>none</code> only when the label says nothing about the land.</div><p class="because">Why: subsidy wording should not hide a usable land meaning or create a false one.</p></li>
+  </ul>
+  <h3>The gate and reuse decisions · 28 November 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">Gate R2<!-- src: SESSION_HANDOFF.md --> split</div><div class="a">Start R3<!-- src: SESSION_HANDOFF.md --> once Roussillon passes; finish Manouba, AGROVOC scoring and Track 1<!-- src: SESSION_HANDOFF.md --> in parallel.</div><p class="because">Why: those tasks do not change the Roussillon model. They must still finish before the technical freeze.</p></li>
+    <li><div class="q">Keep French-code checks</div><div class="a">Decline the proposed country-neutral rewrite of shared rules and queries.</div><p class="because">Why: Assil chose to keep the checks as they are. Report their measured reuse limits openly.</p></li>
+  </ul>
+  <p class="note">The dated choices below record the earlier v4<!-- src: SESSION_HANDOFF.md --> plan. Where the new board changes a choice, use the v5<!-- src: SESSION_HANDOFF.md --> decision for the new runs.</p>
   <h3>Gate 3 · November 2026</h3>
   <ul class="decisions">
-    <li><div class="q">1. When do we stop training? · 20 November</div><div class="a">Stop early for the accuracy comparisons. For explanations, let C and D train to the end with wells of the same layer learning together.</div></li>
-    <li><div class="q">2. Which steps of the ladder? · 20 November</div><div class="a">Test steps 3 to 5. The main comparison of C and D is at step 4, where the links decide what reaches each well.</div></li>
-    <li><div class="q">3. How much better is worth noticing? · 20 November</div><div class="a">Set the mark at 5 % less error and train from 10 random starts so we can see how much the scores wobble.</div></li>
-    <li><div class="q">4. How do we split pumping? · 20 November</div><div class="a">Try splitting pumping into a steady part and a seasonal part in a side test.</div></li>
-    <li><div class="q">5. How do we test for cheating? · 21 November</div><div class="a">Keep the practice worlds and the cutoff for the repeat-agreement test. Run slice F with hidden distant pumping after the tag.</div></li>
-    <li><div class="q">6. How strong should the soft rules be? · 21 November</div><div class="a">Try penalties of 1, 10 and 100. Choose the strongest whose practice score is within the best setting's usual variation across repeats, and show all the scores.</div></li>
-    <li><div class="q">7. How do we count water soaking in? · 20 November, clarified 21 November</div><div class="a">Use rain minus a share of the water that could evaporate. More of it can raise the level or leave it steady. Try effective rain as supplied in a side test.</div></li>
-    <li><div class="q">8. Where does the river rule apply? · 20 November</div><div class="a">A higher river can only raise the level or leave it steady at the 3 wells with evidence for their own layer. Reports about whole groups of layers do not qualify, and a disagreement elsewhere leaves local evidence valid.</div></li>
-    <li><div class="q">9. How do we treat canal leaks? · 20 November</div><div class="a">Use measurements or tracing to show that canal water enters the layer. Let the canal effect go either way in the main runs, and nudge it upwards in a side test.</div></li>
-    <li><div class="q">10. Which stand-ins can we trust? · 20 November</div><div class="a">River flow at a gauge can stand in for river height, with some uncertainty. The total water diverted into canals is a weak clue about how much seeps into one layer.</div></li>
-    <li><div class="q">11. Do crop water needs go in? · 20 November</div><div class="a">Keep crop water needs for the side test of model B.</div></li>
-    <li><div class="q">12. Which weather squares do we leave out? · 20 November</div><div class="a">Leave a square out of the model's rain links if it covers less than a thousandth of the area where the layer reaches the surface.</div></li>
-    <li><div class="q">13. What if there are several paths to a well? · 20 November</div><div class="a">Keep one link from each cause to each well and give it a rule about direction only when all its paths agree.</div></li>
-    <li><div class="q">14. Which comparisons get a formal test? · 20 November</div><div class="a">Group B against A and D against C together, and group soft rules against no rules and built-in rules against no rules together. Test the error ratio once per pair and adjust for testing more than one pair in each group.</div></li>
-    <li><div class="q">15. Which map questions do we finish? · 20 November</div><div class="a">Finish CQ14 on cover, how sealed in the layer is and pressure before the tag. Count CQ4–CQ6 as done. Keep CQ9, CQ13 and CQ16 small or for later.</div></li>
-    <li><div class="q">16. What goes in the paper? · 20 November</div><div class="a">Put Chronos-2 and the forecast comparison in the paper as well as the thesis. Keep the extra Pastas tests and the test with time reversed in the thesis, score text extraction on the 32 checked statements, and try EuroCrops if time allows.</div></li>
-    <li><div class="q">17. What can we publish from the project files? · 21 November <span class="badge wait">waiting for the supervisor</span></div><div class="a">Ask the supervisor and SAVE Water about releasing files before the paper is published.</div></li>
-    <li><div class="q">18. How do we scramble the links? · 20 November</div><div class="a">Keep each point's link count in one check and use roughly the same pumping distances in another. Also try the same number of links drawn at random, and link every pair.</div></li>
-    <li><div class="q">19. How do the well facts guide the model? · 20 November</div><div class="a">Use a weighted sum of the facts in sets A and B, with the same strength of pull as in shared training. Redraw name tags and shuffled facts at each start, and judge B against A mainly on wells left out.</div></li>
-    <li><div class="q">20. What can the small extra push learn? · 20 November</div><div class="a">Try runs with and without a small push based on the week of the year and the well's facts. It repeats each year and is a side test.</div></li>
-    <li><div class="q">21. Which black box do we compare with? · 20 November</div><div class="a">Run the Taccari network on D's links in the main setup, from 5 random starts in one Colab session with a graphics card.</div></li>
+    <li><div class="q">1. When do we stop training? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Stop early for the accuracy comparisons. For explanations, let C and D train to the end with wells of the same layer learning together.</div></li>
+    <li><div class="q">2. Which steps of the ladder? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Test steps 3 to 5. The main comparison of C and D is at step 4, where the links decide what reaches each well.</div></li>
+    <li><div class="q">3. How much better is worth noticing? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Set the mark at 5 % less error and train from 10 random starts so we can see how much the scores wobble.</div></li>
+    <li><div class="q">4. How do we split pumping? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Try splitting pumping into a steady part and a seasonal part in a side test.</div></li>
+    <li><div class="q">5. How do we test for cheating? · 21 November 2026<!-- src: CLAUDE.md --></div><div class="a">Keep the practice worlds and the cutoff for the repeat-agreement test. Run slice F with hidden distant pumping after the tag.</div></li>
+    <li><div class="q">6. How strong should the soft rules be? · 21 November 2026<!-- src: CLAUDE.md --></div><div class="a">Try penalties of 1, 10 and 100. Choose the strongest whose practice score is within the best setting's usual variation across repeats, and show all the scores.</div></li>
+    <li><div class="q">7. How do we count water soaking in? · 20 November 2026<!-- src: CLAUDE.md -->, clarified 21 November 2026<!-- src: CLAUDE.md --></div><div class="a">Use rain minus a share of the water that could evaporate. More of it can raise the level or leave it steady. Try effective rain as supplied in a side test.</div></li>
+    <li><div class="q">8. Where does the river rule apply? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">A higher river can only raise the level or leave it steady at the 3 wells with evidence for their own layer. Reports about whole groups of layers do not qualify, and a disagreement elsewhere leaves local evidence valid.</div></li>
+    <li><div class="q">9. How do we treat canal leaks? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Use measurements or tracing to show that canal water enters the layer. Let the canal effect go either way in the main runs, and nudge it upwards in a side test.</div></li>
+    <li><div class="q">10. Which stand-ins can we trust? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">River flow at a gauge can stand in for river height, with some uncertainty. The total water diverted into canals is a weak clue about how much seeps into one layer.</div></li>
+    <li><div class="q">11. Do crop water needs go in? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Keep crop water needs for the side test of model B.</div></li>
+    <li><div class="q">12. Which weather squares do we leave out? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Leave a square out of the model's rain links if it covers less than a thousandth of the area where the layer reaches the surface.</div></li>
+    <li><div class="q">13. What if there are several paths to a well? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Keep one link from each cause to each well and give it a rule about direction only when all its paths agree.</div></li>
+    <li><div class="q">14. Which comparisons get a formal test? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Group B against A and D against C together, and group soft rules against no rules and built-in rules against no rules together. Test the error ratio once per pair and adjust for testing more than one pair in each group.</div></li>
+    <li><div class="q">15. Which map questions do we finish? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Finish CQ14 on cover, how sealed in the layer is and pressure before the tag. Count CQ4–CQ6 as done. Keep CQ9, CQ13 and CQ16 small or for later.</div></li>
+    <li><div class="q">16. What goes in the paper? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Put Chronos-2 and the forecast comparison in the paper as well as the thesis. Keep the extra Pastas tests and the test with time reversed in the thesis, score text extraction on the 32 checked statements, and try EuroCrops if time allows.</div></li>
+    <li><div class="q">18. How do we scramble the links? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Keep each point's link count in one check and use roughly the same pumping distances in another. Also try the same number of links drawn at random, and link every pair.</div></li>
+    <li><div class="q">19. How do the well facts guide the model? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Use a weighted sum of the facts in sets A and B, with the same strength of pull as in shared training. Redraw name tags and shuffled facts at each start, and judge B against A mainly on wells left out.</div></li>
+    <li><div class="q">20. What can the small extra push learn? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Try runs with and without a small push based on the week of the year and the well's facts. It repeats each year and is a side test.</div></li>
+    <li><div class="q">21. Which black box do we compare with? · 20 November 2026<!-- src: CLAUDE.md --></div><div class="a">Run the Taccari network on D's links in the main setup, from 5 random starts in one Colab session with a graphics card.</div></li>
   </ul>
   <h3>Earlier decisions and notes</h3>
-  <p>These filters show the earlier records. The dated Gate 3 choices above settle several of their open questions.</p>
+  <p>These filters preserve the earlier records, including their old “waiting” labels. The newer boards above give the current choices; the next-steps chapter gives the current requests for Assil.</p>
   <div class="filters" id="decision-filters" role="group" aria-label="Which decisions to show">
     <button class="btn" type="button" data-f="all" aria-pressed="true">All</button>
     <button class="btn" type="button" data-f="made">Decided</button>
@@ -869,9 +960,22 @@
 <section id="words" data-title="Word list" data-depth="110 m">
   <p class="chapter-no">Chapter 12</p>
   <h2>Word list</h2>
-  <p class="short">Every hard word of the guide, in plain words. The dotted words in the chapters open the same explanations.</p>
+  <p class="short">Hard words in plain words. The dotted words open explanations too. “Practice world” already explains the twin; “Hidden-well test” explains leave-wells-out; “Gate” names a checkpoint. For the current data and evidence rules, use the dated updates in the chapters above.</p>
   <input class="search" id="word-search" type="search" placeholder="Search a word, for example aquifer" aria-label="Search the word list">
-  <dl class="words" id="word-list"></dl>
+  <dl class="words" id="word-list">
+    <div data-s="ontology module a part of an ontology devoted to one topic, such as water or land use. modules let projects reuse the pieces they need."><dt>Ontology module</dt><dd>A part of an ontology devoted to one topic, such as water or land use. Modules let projects reuse the pieces they need.</dd></div>
+    <div data-s="profile the extra vocabulary needed in a particular setting, such as national register codes. it keeps local conventions out of shared concepts."><dt>Profile</dt><dd>The extra vocabulary needed in a particular setting, such as national register codes. It keeps local conventions out of shared concepts.</dd></div>
+    <div data-s="alignment a stated connection between meanings in different vocabularies. an exact class relationship is stronger than a close or broader match."><dt>Alignment</dt><dd>A stated connection between meanings in different vocabularies. An exact class relationship is stronger than a close or broader match.</dd></div>
+    <div data-s="gold set reference answers used to score a tool. here they are checked crop matches or evidence statements, with their limits stated."><dt>Gold set</dt><dd>Reference answers used to score a tool. Here they are checked crop matches or evidence statements, with their limits stated.</dd></div>
+    <div data-s="precision the share of a tool’s proposed answers that match the reference. missing reference answers can make this score understate how many proposals are true."><dt>Precision</dt><dd>The share of a tool’s proposed answers that match the reference. Missing reference answers can make this score understate how many proposals are true.</dd></div>
+    <div data-s="recall the share of the reference answers the tool finds. refusing hard cases can lower recall even when the answers it does give are good."><dt>Recall</dt><dd>The share of the reference answers the tool finds. Refusing hard cases can lower recall even when the answers it does give are good.</dd></div>
+    <div data-s="f1 a score that balances precision and recall. both must be high for it to be high."><dt>F1<!-- src: docs/alignment_hcat_v5.md --></dt><dd>A score that balances precision and recall. Both must be high for it to be high.</dd></div>
+    <div data-s="black box a model whose internal calculation does not directly give a contribution for each named water cause. separate explanation methods must be checked against what it computed."><dt>Black box</dt><dd>A model whose internal calculation does not directly give a contribution for each named water cause. Separate explanation methods must be checked against what it computed.</dd></div>
+    <div data-s="soil bucket a simple store that tracks rain, evaporation, drainage and overflow. it turns weather into an estimate of water available to refill the aquifer."><dt>Soil bucket</dt><dd>A simple store that tracks rain, evaporation, drainage and overflow. It turns weather into an estimate of water available to refill the aquifer.</dd></div>
+    <div data-s="kernel a footprint over time: how much a cause at one week affects later weeks. a fast footprint and a slow one can represent different response speeds."><dt>Kernel</dt><dd>A footprint over time: how much a cause at one week affects later weeks. A fast footprint and a slow one can represent different response speeds.</dd></div>
+    <div data-s="parameter encoder a network that reads fixed facts and graph neighbours to choose response gains and timing. it describes how a well reacts, rather than directly guessing each week’s level."><dt>Parameter encoder</dt><dd>A network that reads fixed facts and graph neighbours to choose response gains and timing. It describes how a well reacts, rather than directly guessing each week’s level.</dd></div>
+    <div data-s="heuristic a rule that gives a useful clue without establishing the truth. the satellite vegetation rule cannot prove irrigation or its water source."><dt>Heuristic</dt><dd>A rule that gives a useful clue without establishing the truth. The satellite vegetation rule cannot prove irrigation or its water source.</dd></div>
+  </dl>
 </section>
   </main>
 </div>

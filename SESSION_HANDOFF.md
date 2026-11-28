@@ -33,7 +33,7 @@ date.
 
 ## ▶ START HERE (state at the end of the session of 2026-11-27, ≈ 17:30 local time)
 
-**Running or pending when this was written:** nothing on Colab (`hcat` pulled and stopped; balance 160.58 units).
+**Running or pending (2026-11-28 ≈ 13:47):** ⚠ **Colab `agv` RUNNING** (L4, 2.33 units/h, since 13:42 local): the AGROVOC matchers, blind (`align:fuzzy align:retrieval align:llm`, `ALIGN_TARGET=agrovoc`). If this session ends: `.venv/bin/python -m scripts.colab_cli pull agv`, then `stop agv`; never leave it billing. Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
 Workers `neon` and `sol` closed (their tasks reviewed and committed). Laptop: see "End-of-session checks" in the
 session log below for the last test results. Everything is committed and **pushed** (Assil: "commit and push").
 
@@ -83,8 +83,8 @@ session is not stored anywhere (`sudo -k` run at the end).
    data/interim/track1_review_pilot.csv` and the score). Worth checking first: statements about exchanges between two
    aquifers (Track 2's main confusion).
 2. The AGROVOC labels (`data/interim/agrovoc_gold_worksheet.xlsx`, dev codes first; `import` after each sitting).
-3. Papers: **Ferchichi et al. 2017** (Manouba aquifer, needed for R2.4's extent; doi:10.1007/s12517-017-3314-4, open
-   access but blocks scripts); also **Saidi et al. 2017**, *Environmental Earth Sciences*, recharge areas of the same
+3. Papers: **Ferchichi et al. 2017** (Manouba aquifer, needed for R2.4's extent; doi:10.1007/s12517-017-3314-4; not open
+   access (Crossref, 2026-11-28: only Springer's text-mining licence), so it needs the VPN); also **Saidi et al. 2017**, *Environmental Earth Sciences*, recharge areas of the same
    aquifer (HAL record hal-01591256; DOI given by a search as 10.1007/s12665-017-6840-1, unverified; HAL blocks
    scripts); Shapoori 2015 (VPN); `docs/papers_to_download.md`.
 4. Later: the alignment ledger review; the defence date when known.
@@ -99,6 +99,11 @@ session is not stored anywhere (`sudo -k` run at the end).
   review; the AGROVOC labels, dev first; optional VPN paper) and 3 later (ledger review, defence date, grant number).
   Checked first: Colab CLI, Earth Engine and Camber logins work; both worksheets still empty (0 of 88, 0 of 198).
 - Decided by Assil: Gate R2 split (recommended); country-neutral rules and queries declined.
+- VPN retried by Assil ≈ 13:32: timeout. OpenVPN log: UDP 1194 answered EHOSTUNREACH; `ping` gets "Destination Host
+  Unreachable" **from 196.203.126.129**, a router in the university/CCK address block, so the VPN server itself is
+  offline or cut off on the university side (also on 2026-11-26); another home network will not help. Ferchichi 2017 is
+  not open access (Crossref: Springer TDM licence only). Colab paused during the attempt (no session), then resumed.
+- Colab L4: "Service Unavailable" on assign (no L4 free) from ≈ 13:10; retry loop in the background.
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

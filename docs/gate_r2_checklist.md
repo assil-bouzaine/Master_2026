@@ -23,3 +23,17 @@ pyLODE documentation (`docs/ontology/`, regenerate after each ontology change).
 
 **Waiting for Assil:** items 5 (a paper to download), 10 (AGROVOC labels), 11 (Track 1 pilot review). None of them
 changes the Roussillon graph or model that R3 uses.
+
+## Decisions (Assil, 2026-11-28, AskUserQuestion)
+
+- **Gate R2 is split** (the recommended option). R3 (twin v2, tuning, black box) starts once the **Roussillon part**
+  passes: criteria 1, 2, 3, 4, 6 (CQ9 and CQ13 built and every CQ suite passing; the data parts of CQ10 and CQ16 come
+  with the model outputs in R5), 7, 8, 9, 10 (HCAT) and 11 (Track 2). The **parallel part** (criterion 5, the Manouba
+  graph; 10, the AGROVOC scores; 11, Track 1) finishes alongside R3–R4: the Manouba graph before the dashboard (R6.1)
+  that shows it, all three before R7's technical freeze. None of the three changes the Roussillon graph, export or
+  model. Order kept so that no model is tuned on a graph that then changes: T91 (CQ9, CQ13) and its release rebuild,
+  the two slow queries, the OOPS! rescan, then the `analysis-plan-v3` tag, then the tuning.
+- **Country-neutral rules and queries: not done** (Assil chose to keep them as they are; the recommendation was to
+  make them neutral). The France → Tunisia reuse numbers are reported as measured (`docs/ontology_reuse_tn.md`: 7/17
+  rule shapes and 14/40 CQ queries reusable unchanged at 0.12.0), with the reason (French register codes checked in
+  the shared files).

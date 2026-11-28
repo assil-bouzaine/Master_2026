@@ -38,16 +38,12 @@ Workers `neon` and `sol` closed (their tasks reviewed and committed). Laptop: se
 session log below for the last test results. Everything is committed and **pushed** (Assil: "commit and push").
 
 **Do first, in this order:**
-1. **Assil's two decisions** (asked at the end of the session, not yet answered; ask with AskUserQuestion,
-   recommendation first):
-   - **A. Split Gate R2** (recommended): R3 (tuning, twin v2, black box) starts once the Roussillon items pass; the
-     Manouba graph and Track 1 finish in parallel (neither changes the Roussillon model). Checklist:
-     `docs/gate_r2_checklist.md`.
-   - **B. Country-neutral rules and queries** (recommended): one generic identifier per entity (same values as the
-     French codes, so no derived IRI or answer changes), the French-code checks moved into an FR-profile shapes file;
-     reuse of rule shapes and CQ queries would go from 7/17 and 14/40 towards all; ≈ half a day of worker time + one
-     rebuild. Note: `lulcw:registerCode` alone is not enough (an entity can carry several register codes): a single,
-     functional identifier is needed.
+1. ✅ **Assil's two decisions, taken 2026-11-28 ≈ 13:00** (`docs/gate_r2_checklist.md`, "Decisions"):
+   - **A. Gate R2 split** (the recommended option): R3 (tuning, twin v2, black box) starts once the Roussillon criteria
+     pass; the Manouba graph, the AGROVOC scores and Track 1 finish in parallel. Order: T91 + rebuild, the two slow
+     queries, OOPS!, then the `analysis-plan-v3` tag, then the tuning.
+   - **B. Country-neutral rules and queries: declined** (keep them as they are): the reuse numbers (7/17 rule shapes,
+     14/40 CQ queries) are reported as measured. Do not ask again.
 2. **neon → T91** (CQ9 + CQ13; brief `.agents/briefs/T91_cq09_cq13.md`, still valid at ontology 0.12.0), then
    rebuild (`bash scripts/rebuild_release.sh v5 results/logs/rebuild_<date>`, ≈ 35 min; **keep a copy of the export
    folders before**, to compare contents, not only bytes) and the graph suites.
@@ -96,6 +92,13 @@ session is not stored anywhere (`sudo -k` run at the end).
 ---
 
 ## Session log
+
+### 2026-11-28 (Claude Opus 5.5, from ≈ 12:50 local time)
+- Assil: "before we continue tell me what do u need from me in easy words and give me instructions one by one and in
+  each thing u need tell me why". Claude listed 5 items now (two decisions; the 2 Manouba papers; the Track 1 pilot
+  review; the AGROVOC labels, dev first; optional VPN paper) and 3 later (ledger review, defence date, grant number).
+  Checked first: Colab CLI, Earth Engine and Camber logins work; both worksheets still empty (0 of 88, 0 of 198).
+- Decided by Assil: Gate R2 split (recommended); country-neutral rules and queries declined.
 
 ### 2026-11-27 (Claude Opus 5.5, from ≈ 15:10 local time)
 - CQ15 validation fix applied and checked end to end (pySHACL with the real shapes file: the 3 planted gaps found at

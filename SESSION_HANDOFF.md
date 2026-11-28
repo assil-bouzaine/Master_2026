@@ -33,7 +33,7 @@ date.
 
 ## ▶ START HERE (state at the end of the session of 2026-11-27, ≈ 17:30 local time)
 
-**Running or pending (2026-11-28 ≈ 14:10):** nothing on Colab (`agv`: the AGROVOC matchers ran blind, pulled and stopped at 14:05 local; balance 159.86 units; record `docs/alignment_agrovoc_blind_v5.md`). Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
+**Running or pending (2026-11-28 ≈ 15:55):** ⚠ **Colab `hgt` RUNNING** (TPU v5e1, 24 vCPU AMD EPYC 7B13, 3.26 units/h, from 15:50 local, budget 3 h): `hgnn_tune` (Hybrid-GNN v2 arms A–D, 24 trials + 3-seed re-selection each; outputs `results/v5/hgnn_<arm>_tuning/best.json`). If this session ends: `.venv/bin/python -m scripts.colab_cli pull hgt`, then `stop hgt`. A background loop is trying to start `hst` (L4: "Service Unavailable") for `hstgnn_tune:C hstgnn_tune:D` (rebuild `gpu_bundle.zip` first). (Earlier: `agv` pulled and stopped 14:05.) Workers `neon` (T91) and `sol` (T99) open. (End of 2026-11-27: nothing on Colab, balance 160.58 units.)
 Workers `neon` and `sol` closed (their tasks reviewed and committed). Laptop: see "End-of-session checks" in the
 session log below for the last test results. Everything is committed and **pushed** (Assil: "commit and push").
 

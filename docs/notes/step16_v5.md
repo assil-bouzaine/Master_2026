@@ -593,3 +593,14 @@ On validation, facts help (B − A ≈ +0.04) and the graph arms are a little ab
 the twin and the R4 contrasts will measure properly. These are validation scores of the selection, not results: the
 pre-specified contrasts (plan v3 §5) are on the test period with 10 seeds and the cluster test. One re-checked
 candidate was unstable on one seed (D, trial 9: 0.635, 0.023, 0.576), a reminder of why selection uses 3 seeds.
+
+### The black box re-timed (2026-12-03, Colab L4, 13:03–13:16 UTC; `results/v5/_diag/hstgnn_profile/NVIDIA_L4.json`)
+Seconds per optimiser step, arm C, heaviest setting (hidden 64, receptive field 156) / typical (32, 104): as before 4.58
+/ 2.04; **weeks cropped 3.11 / 1.33** (−32 to −35 %, exact on every needed week); **+ bf16 2.43 / 1.03** (a further −21 %,
+losses after 11 steps within 0.003 of float32); without gradient checkpointing the heaviest setting runs out of the L4's
+22 GB (typical: 0.84 s with bf16, peak 10.5 GB). Arm D costs about 10 % more than C. Over the tuner's 3 × 3 grid of
+(hidden, receptive field), cropped float32 costs 0.60–3.09 s per step, roughly proportional to the width. **Cost
+model** (mean 450 epochs per trial, uniform over the grid, bf16 with checkpointing, 1 min of preparation per fit, L4 at
+2.73 units/h): a trial ≈ 10–11 min (was 22–50); the full plan (24 trials per arm, 3-seed re-selection, R1 with 5 seeds
+for C and D) ≈ **12.5 L4-hours ≈ 34 units**; without width 64 ≈ 8.6 h ≈ 23 units. The run settings and the scope go to
+Assil (plan v3 §9 item 2).

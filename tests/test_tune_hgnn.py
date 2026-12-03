@@ -160,7 +160,8 @@ def test_budget(workers, arm):
         assert sum(c["seed"] == 0 for c in calls) == 24
         assert sum(c["seed"] == 1 for c in calls) == sum(c["seed"] == 2 for c in calls) == 3
         prepared = list(Path(directory).glob("prepare_*.txt"))
-        assert len(prepared) == (1 if workers == 1 else workers + 1)
+        # With workers, the launcher never fits: the re-selection runs on the workers too.
+        assert len(prepared) == (1 if workers == 1 else workers)
         assert all(p.read_text() == "prepare\n" for p in prepared)
         before = {p.name: p.read_bytes() for p in Path(directory).glob("*.jsonl")}
         resumed = T.run(args, context=mp.get_context("fork"))
@@ -212,6 +213,34 @@ def test_reselect_hand_computation():
         T.write_json(out / "reselect.json", cache)
         T.reselect(study, evaluate, out)
         assert score[6:] == [(1200, 2)]
+        # The parallel path: fits may end in any order; the cache and the choice are the same.
+        parallel = out / "parallel"
+        parallel.mkdir()
+        calls = []
+
+        def run_fits(jobs, record):
+            for index in reversed(range(len(jobs))):
+                params, seed = jobs[index]
+                calls.append((params["epochs"], seed))
+                record(index, hand_score(params, seed))
+
+        trial_p, entry_p = T.reselect(study, None, parallel, run_fits=run_fits)
+        assert trial_p.number == trial.number and entry_p["mean"] == entry["mean"]
+        assert sorted(calls) == sorted(score[:6])
+        assert (json.loads((parallel / "reselect.json").read_text())
+                == json.loads((out / "reselect.json").read_text()))
+        cache = json.loads((parallel / "reselect.json").read_text())
+        del cache["0"]["1"]
+        T.write_json(parallel / "reselect.json", cache)
+        calls.clear()
+        T.reselect(study, None, parallel, run_fits=run_fits)
+        assert calls == [(1500, 1)]
+        try:
+            T.reselect(study, None, out / "missing")
+        except (RuntimeError, FileNotFoundError) as exc:
+            assert "missing" in str(exc) or isinstance(exc, FileNotFoundError)
+        else:
+            raise AssertionError("A re-selection without a way to fit was accepted")
 
 
 def test_interrupted_trial():
@@ -233,6 +262,55 @@ def test_interrupted_trial():
         assert all(t.state == TrialState.COMPLETE for t in resumed.trials)
         assert resumed.trials[0].params["epochs"] == epochs
         assert len(records(Path(directory))) == 9
+
+
+def test_parallel_resume():
+    """A stopped run resumes on the workers: its RUNNING trials, then the re-selection fits."""
+    with (TemporaryDirectory() as directory,
+          patch.dict(os.environ, {H.ALLOW_TRAIN_ENV: "1"}),
+          patch.object(T, "RESULTS_DIR", Path(directory)),
+          patch.object(H, "prepare", side_effect=partial(fake_prepare, event_dir=Path(directory))),
+          patch.object(H, "train_seed", side_effect=fake_train),
+          redirect_stdout(io.StringIO())):
+        folder = Path(directory)
+        out = folder / "hgnn_B_tuning"
+        out.mkdir()
+        args = T.build_parser().parse_args(["--arm", "B", "--trials", "6", "--workers", "3"])
+        # The stopped first run, made here in this process: 4 fitted trials, one reserved
+        # with its full point and one stopped while its point was being sampled.
+        study = T.open_study(out, "B")
+        score = T.score_factory(args)
+        for _ in range(4):
+            T.finish_trial(study, T.reserve(study, 6), score)
+        full = T.reserve(study, 6)
+        partial_trial = study.ask()
+        epochs = partial_trial.suggest_int("epochs", 300, 1500, log=True)
+        launcher = folder / f"prepare_{os.getpid()}.txt"
+        assert launcher.read_text() == "prepare\n"
+        before = len(records(folder))
+        assert before == 4
+        best = T.run(args, context=mp.get_context("fork"))
+        resumed = T.open_study(out, "B")
+        assert len(resumed.trials) == 6
+        assert all(t.state == TrialState.COMPLETE for t in resumed.trials)
+        assert resumed.trials[full.number].params == full.params
+        assert resumed.trials[partial_trial.number].params["epochs"] == epochs
+        check_space(resumed)
+        # The launcher prepared only for the stopped run: every resumed fit ran on a worker.
+        assert launcher.read_text() == "prepare\n"
+        mine = folder / f"fit_{os.getpid()}.jsonl"
+        assert len(mine.read_text().splitlines()) == 4
+        calls = records(folder)
+        assert len(calls) == 4 + 2 + 6
+        assert sum(c["seed"] == 0 for c in calls) == 6
+        assert sum(c["seed"] == 1 for c in calls) == sum(c["seed"] == 2 for c in calls) == 3
+        top = sorted(resumed.trials, key=lambda t: (-t.value, t.number))[:3]
+        expected = min(top, key=lambda t: (hand_score(t.params, 0), t.number))
+        assert best["trial"] == expected.number and best["n_trials"] == 6
+        assert best["scores"] == {str(s): hand_score(expected.params, s) for s in (0, 1, 2)}
+        cache = json.loads((out / "reselect.json").read_text())
+        assert set(cache) == {str(t.number) for t in top}
+        assert all(set(entry) >= {"0", "1", "2", "mean"} for entry in cache.values())
 
 
 def failed_fit(*args, **kwargs):
@@ -346,7 +424,8 @@ if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.ERROR)
     tests = [test_guards, partial(test_budget, 1, "A"), partial(test_budget, 3, "B"),
              partial(test_budget, 1, "C"), partial(test_budget, 3, "D"),
-             test_reselect_hand_computation, test_interrupted_trial, test_worker_failure,
+             test_reselect_hand_computation, test_interrupted_trial, test_parallel_resume,
+             test_worker_failure,
              test_spawn_workers, test_runner]
     for test in tests:
         started = time.perf_counter()

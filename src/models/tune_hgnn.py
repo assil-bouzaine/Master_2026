@@ -4,17 +4,20 @@
 
 The journal is shared by CPU worker processes. The launcher reserves trials so the last
 workers cannot exceed the budget. The top three seed-0 trials are checked with seeds
-1 and 2 before choosing a winner. No predictions or test-period scores are produced.
+1 and 2 before choosing a winner. With more than one worker, trials interrupted by a
+stopped run and the six re-selection fits run in parallel on the same workers (each
+prepares its data once). No predictions or test-period scores are produced.
 """
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import fcntl
 import json
 import math
 import multiprocessing as mp
 from multiprocessing.connection import wait
+import sys
 
 import optuna
 from optuna.storages.journal import JournalFileBackend
@@ -135,74 +138,153 @@ def search(study, score, trials):
 
 
 def worker(args, out, connection):
+    """Fit the jobs the launcher sends, one at a time, until it sends None.
+
+    A job is either a trial number (its seed-0 fit, recorded in the shared journal; the
+    number is sent back) or ``(key, params, seed)``, a re-selection fit whose validation
+    score is sent back as ``(key, value)`` for the launcher to cache.
+    """
     H._require_train_guard()
     study = open_study(out, args.arm)
     score = score_factory(args)
     try:
         while True:
-            number = connection.recv()
-            if number is None:
+            job = connection.recv()
+            if job is None:
                 return
-            trial = study.get_trials(deepcopy=False)[number]
-            finish_trial(study, trial, score)
-            connection.send(number)
+            if isinstance(job, int):
+                trial = study.get_trials(deepcopy=False)[job]
+                finish_trial(study, trial, score)
+                connection.send(job)
+            else:
+                key, params, seed = job
+                connection.send((key, score(params, seed)))
     finally:
         connection.close()
 
 
-def run_workers(args, out, study, context):
-    """Feed one trial at a time to each worker, stopping exactly at the shared budget.
+class Workers:
+    """Spawned fit processes fed one job at a time; they live until the launcher is done.
 
-    Sampling in the launcher avoids cloned seed-2026 samplers suggesting duplicate
-    startup points. Workers each open the journal and record their own finished trials.
+    Each worker prepares its data once, on its first fit, and keeps it for later jobs, so
+    the trials and the re-selection fits share one preparation per process.
     """
-    pipes = [context.Pipe() for _ in range(args.workers)]
-    processes = [context.Process(target=worker, args=(args, out, child)) for _, child in pipes]
-    pending = {}
 
-    def dispatch(connection, process):
-        trial = reserve(study, args.trials)
-        connection.send(None if trial is None else trial.number)
-        if trial is not None:
-            pending[connection] = (process, trial.number)
+    def __init__(self, args, out, context):
+        self.pipes = [context.Pipe() for _ in range(args.workers)]
+        self.processes = [context.Process(target=worker, args=(args, out, child))
+                          for _, child in self.pipes]
 
-    try:
-        for process in processes:
-            process.start()
-        for (connection, child), process in zip(pipes, processes):
+    def __enter__(self):
+        try:
+            for process in self.processes:
+                process.start()
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+        for _, child in self.pipes:
             child.close()
+        return self
+
+    def run(self, next_job, done):
+        """Send ``next_job()`` to each free worker until it returns None; ``done(job, answer)``."""
+        pending = {}
+
+        def dispatch(connection, process):
+            job = next_job()
+            if job is not None:
+                connection.send(job)
+                pending[connection] = (process, job)
+
+        for (connection, _), process in zip(self.pipes, self.processes):
             dispatch(connection, process)
         while pending:
             ready = wait([*pending, *(p.sentinel for p, _ in pending.values())])
             for connection in list(pending):
-                process, number = pending[connection]
+                process, job = pending[connection]
                 if connection in ready:
                     try:
-                        completed = connection.recv()
+                        answer = connection.recv()
                     except EOFError as exc:
                         raise RuntimeError("Hybrid-GNN tuning workers failed: connection closed") from exc
-                    if completed != number:
-                        raise RuntimeError(f"Worker returned trial {completed}, expected {number}")
                     del pending[connection]
+                    done(job, answer)
                     dispatch(connection, process)
                 elif process.sentinel in ready:
-                    raise RuntimeError(f"Hybrid-GNN tuning workers failed during trial {number}")
-        for process in processes:
-            process.join()
-        failures = [process.exitcode for process in processes if process.exitcode != 0]
-        if failures:
-            raise RuntimeError(f"Hybrid-GNN tuning workers failed: exit codes {failures}")
-    finally:
+                    raise RuntimeError(f"Hybrid-GNN tuning workers failed during job {job!r}")
+
+    def __exit__(self, exc_type, exc, traceback):
         # Keep the launcher lock until every child has stopped, also after Ctrl-C.
-        for process in processes:
-            if process.is_alive():
-                process.terminate()
-        for process in processes:
-            if process.pid is not None:
-                process.join()
-        for connection, child in pipes:
-            connection.close()
-            child.close()
+        try:
+            if exc_type is None:
+                for connection, _ in self.pipes:
+                    connection.send(None)
+                for process in self.processes:
+                    process.join()
+                failures = [process.exitcode for process in self.processes
+                            if process.exitcode != 0]
+                if failures:
+                    raise RuntimeError(f"Hybrid-GNN tuning workers failed: exit codes {failures}")
+        finally:
+            for process in self.processes:
+                if process.is_alive():
+                    process.terminate()
+            for process in self.processes:
+                if process.pid is not None:
+                    process.join()
+            for connection, child in self.pipes:
+                connection.close()
+                child.close()
+        return False
+
+
+def run_parallel(args, out, study, context, recovered):
+    """Fit recovered and remaining trials, then the re-selection seeds, on one worker pool.
+
+    Recovered trials (RUNNING in the journal after a stopped run, their points already
+    sampled) go first, then new trials reserved one at a time, so TPE sees every finished
+    trial. The pool starts only if some fit is missing.
+    """
+    queue = list(recovered)
+
+    def next_trial():
+        if queue:
+            return queue.pop(0)
+        trial = reserve(study, args.trials)
+        return None if trial is None else trial.number
+
+    def trial_done(number, answer):
+        if answer != number:
+            raise RuntimeError(f"Worker returned trial {answer}, expected {number}")
+
+    with ExitStack() as stack:
+        pool = []
+
+        def workers():
+            if not pool:
+                pool.append(stack.enter_context(Workers(args, out, context)))
+            return pool[0]
+
+        used = sum(t.state.is_finished() or t.state == TrialState.RUNNING
+                   for t in study.get_trials(deepcopy=False))
+        if queue or used < args.trials:
+            workers().run(next_trial, trial_done)
+
+        def run_fits(jobs, record):
+            items = [(key, params, seed) for key, (params, seed) in enumerate(jobs)]
+
+            def next_fit():
+                return items.pop(0) if items else None
+
+            def fit_done(job, answer):
+                key, value = answer
+                if key != job[0]:
+                    raise RuntimeError(f"Worker returned fit {key}, expected {job[0]}")
+                record(key, value)
+
+            workers().run(next_fit, fit_done)
+
+        return reselect(study, None, out, run_fits=run_fits)
 
 
 def write_json(path, value):
@@ -212,22 +294,43 @@ def write_json(path, value):
     temporary.replace(path)
 
 
-def reselect(study, score, out):
-    """Cache seeds 1 and 2 of the top three trials; choose the highest three-seed mean."""
+def reselect(study, score, out, run_fits=None):
+    """Cache seeds 1 and 2 of the top three trials; choose the highest three-seed mean.
+
+    ``score(params, seed)`` fits one at a time. ``run_fits(jobs, record)``, if given, fits
+    every missing ``(params, seed)`` job (in parallel) and calls ``record(index, value)`` as
+    each ends, so an interrupted re-selection keeps the fits already made.
+    """
     path = out / "reselect.json"
     cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     done = [t for t in study.trials if t.state == TrialState.COMPLETE]
     if not done:
         raise RuntimeError("No completed Hybrid-GNN tuning trials to reselect")
     candidates = sorted(done, key=lambda t: (-t.value, t.number))[:3]
-    best = None
+    entries = []
     for trial in candidates:
         params = with_gain(trial.params)
         entry = cache.setdefault(str(trial.number), {"params": params, "0": trial.value})
         if entry["params"] != params or entry["0"] != trial.value:
             raise ValueError(f"Re-selection cache disagrees with trial {trial.number}")
+        entries.append((trial, entry))
+    missing = [(trial, entry, seed) for trial, entry in entries for seed in (1, 2)
+               if str(seed) not in entry]
+    if run_fits is not None and missing:
+        def record(index, value):
+            if not math.isfinite(value):
+                raise ValueError(f"Non-finite validation median NSE: {value}")
+            _, entry, seed = missing[index]
+            entry[str(seed)] = value
+            write_json(path, cache)
+
+        run_fits([(trial.params, seed) for trial, _, seed in missing], record)
+    best = None
+    for trial, entry in entries:
         for seed in (1, 2):
             if str(seed) not in entry:
+                if score is None:
+                    raise RuntimeError(f"Re-selection fit of trial {trial.number}, seed {seed} missing")
                 entry[str(seed)] = score(trial.params, seed)
                 write_json(path, cache)
         entry["mean"] = sum(entry[str(seed)] for seed in (0, 1, 2)) / 3
@@ -255,21 +358,23 @@ def run(args, *, context=None):
         if previous is not None and previous != identity:
             raise ValueError(f"Study in {out} belongs to a different arm, policy, dataset or defaults")
         study.set_user_attr("identity", identity)
-        score = score_factory(args)
         # The exclusive launcher lock proves these RUNNING trials have no live owner.
         # Reuse their numbers and sampled points rather than spending extra trials.
+        recovered = []
         for trial in study.trials:
             if trial.state == TrialState.RUNNING:
                 trial = optuna.Trial(study, trial._trial_id)
                 sample(trial)  # also completes suggestions if interrupted during reservation
+                recovered.append(trial)
+        if args.workers == 1:
+            score = score_factory(args)
+            for trial in recovered:
                 finish_trial(study, trial, score)
-        finished = sum(t.state.is_finished() for t in study.trials)
-        if finished < args.trials:
-            if args.workers == 1:
-                search(study, score, args.trials)
-            else:
-                run_workers(args, out, study, context)
-        trial, entry = reselect(study, score, out)
+            search(study, score, args.trials)
+            trial, entry = reselect(study, score, out)
+        else:
+            trial, entry = run_parallel(args, out, study, context,
+                                        [trial.number for trial in recovered])
         config = vars(model_args(args)) | {k: v for k, v in entry["params"].items() if k != "r"}
         config["seeds"] = [0, 1, 2]
         best = {

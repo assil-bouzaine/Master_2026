@@ -885,6 +885,63 @@ def test_real_v5_export_if_ready():
           f"max zero-train centre err {max_centre_err:.2e}, realised={w['realised']})")
 
 
+def test_slice_cli_and_runner_pool():
+    """--slice picks one slice's cell; the v5 runner gives each (cell, world) its own process, at most
+    TWIN_V2_PARALLEL at once, the base cell's worlds first (no fitting: a fake interpreter records argv)."""
+    import subprocess
+    import sys
+
+    parser = TV2.build_parser()
+    args = parser.parse_args(["--run", "x", "--slice", "independent"])
+    assert TV2.cells(args) == [dict(TV2.BASE, timing="independent")]
+    for name, dials in zip(TV2.SLICE_NAMES, TV2.SLICES):
+        assert TV2.cells(parser.parse_args(["--run", "x", "--slice", name])) == [dict(TV2.BASE, **dials)]
+    assert len(TV2.cells(parser.parse_args(["--run", "x", "--slices"]))) == len(TV2.SLICES)
+    try:
+        TV2.main(["--run", "x", "--slice", "G", "--slices"])
+    except SystemExit as exc:
+        assert exc.code == 2
+    else:
+        raise AssertionError("--slice with --slices accepted")
+
+    root = Path(__file__).resolve().parents[1]
+    with TemporaryDirectory() as directory:
+        folder = Path(directory)
+        fake = folder / "fake_python"
+        fake.write_text(f"#!{sys.executable}\n" + '''import json, os, sys, time
+from pathlib import Path
+folder = Path(os.environ["FAKE_EVENTS"])
+lock = folder / "running"
+lock.mkdir(exist_ok=True)
+me = lock / str(os.getpid())
+me.touch()
+peak = len(list(lock.iterdir()))
+time.sleep(0.2)
+me.unlink()
+with (folder / "calls.jsonl").open("a") as handle:
+    handle.write(json.dumps({"argv": sys.argv[1:], "peak": peak, "threads": os.environ.get("PFE_THREADS"),
+                             "allow": os.environ.get("PFE_ALLOW_TRAIN")}) + "\\n")
+''')
+        fake.chmod(0o755)
+        env = os.environ | {"PY": str(fake), "STEPS": "twin_v2_all", "FAKE_EVENTS": directory,
+                            "TWIN_V2_END": "1", "TWIN_V2_SLICES_END": "0", "TWIN_V2_PARALLEL": "2",
+                            "TWIN_V2_SETTINGS": "results/v5"}
+        result = subprocess.run(["bash", "scripts/run_v5_cpu.sh"], cwd=root, env=env,
+                                capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0, result.stdout + result.stderr
+        calls = [json.loads(line) for line in (folder / "calls.jsonl").read_text().splitlines()]
+        jobs = sorted(tuple(c["argv"]) for c in calls)
+        common = ("--settings", "results/v5")
+        want = sorted([("-m", "src.models.twin_v2", "--run", "twin_v2", "--worlds", str(w)) + common
+                       for w in (0, 1)]
+                      + [("-m", "src.models.twin_v2", "--run", "twin_v2_slices", "--worlds", "0",
+                          "--slice", name) + common for name in TV2.SLICE_NAMES])
+        assert jobs == want, jobs
+        assert max(c["peak"] for c in calls) <= 2
+        assert all(c["threads"] == "1" and c["allow"] == "1" for c in calls)
+    print("  slice CLI and runner pool: passed")
+
+
 if __name__ == "__main__":
     started = time.perf_counter()
     test_determinism()
@@ -895,5 +952,6 @@ if __name__ == "__main__":
     test_no_real_head_leakage()
     test_toy_fit_and_run_cell()
     test_sign_test_and_report()
+    test_slice_cli_and_runner_pool()
     test_real_v5_export_if_ready()
     print(f"test_twin_v2: all checks passed ({time.perf_counter() - started:.2f}s)")

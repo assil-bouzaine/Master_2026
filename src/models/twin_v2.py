@@ -93,6 +93,7 @@ SLICES = (
     {"timing": "independent"},
     {"variant": "G"},
 )
+SLICE_NAMES = ("pi0.1", "pi0.5", "independent", "G")   # CLI names of SLICES, in the same order
 BASE_WORLDS = 30
 SLICE_WORLDS = 10
 
@@ -1279,7 +1280,13 @@ def run_cell(
 
 
 def cells(args):
-    """Return the list of dial dicts requested by the CLI arguments."""
+    """Return the list of dial dicts requested by the CLI arguments.
+
+    ``--slice NAME`` runs one descriptive slice, so a runner can give each (slice, world) its own process
+    instead of fitting a world's four slices one after the other.
+    """
+    if getattr(args, "slice", None) is not None:
+        return [dict(BASE, **SLICES[SLICE_NAMES.index(args.slice)])]
     if args.slices:
         return [dict(BASE, **s) for s in SLICES]
     return [{
@@ -1298,6 +1305,8 @@ def build_parser():
     ap.add_argument("--worlds", nargs="+", default=["0"], help="world seeds or ranges (e.g. 0-29)")
     ap.add_argument("--slices", action="store_true",
                     help="run the four descriptive slices (pi 0.1, pi 0.5, independent, G)")
+    ap.add_argument("--slice", choices=SLICE_NAMES, default=None,
+                    help="run one descriptive slice only (same cells and folders as --slices)")
     ap.add_argument("--eps", type=float, default=BASE["eps"])
     ap.add_argument("--u", type=float, default=BASE["u"])
     ap.add_argument("--pi", type=float, default=BASE["pi"])
@@ -1316,6 +1325,8 @@ def build_parser():
 def main(argv=None):
     ap = build_parser()
     args = ap.parse_args(argv)
+    if args.slice is not None and args.slices:
+        ap.error("--slice and --slices exclude each other")
     H._require_train_guard()
     torch.set_num_threads(int(os.environ.get("PFE_THREADS", 4)))
     arm_settings, pilot = load_settings(args.settings)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare v5 inputs, tune or time Hybrid-GNN v2, run the twin v2 on Colab (analysis plan v3, sections 3 and 7.1).
-# The default only builds inputs. Run hgnn_smoke, hgnn_tune, hgnn_diag, twin_v2 and twin_v2_slices on remote compute,
+# The default only builds inputs. Run hgnn_smoke, hgnn_tune, hgnn_diag and twin_v2[_slices|_all] on remote compute,
 # never the laptop.
 set -u
 cd "$(dirname "$0")/.."
@@ -55,25 +55,25 @@ hgnn_tune() {
   return "$rc"
 }
 
-twin_v2_cells() {
-  # Twin v2 (analysis plan v3 §7.1), remote only: one process per world, one thread each, at most
-  # TWIN_V2_PARALLEL at once (default: every CPU); resumable (finished worlds are skipped).
-  # Arguments: run name, first world, last world, then extra arguments (--slices). TWIN_V2_SETTINGS=<path>
-  # (results/v5: the hgnn_<arm>_tuning/best.json of the tuning) is required for a real run; without
-  # it every output is marked as a pilot (code defaults).
-  local run=$1 first=$2 last=$3 w n=0 rc=0
-  shift 3
-  local -a extra=("$@")
-  if [[ -n ${TWIN_V2_SETTINGS:-} ]]; then
-    extra+=(--settings "$TWIN_V2_SETTINGS")
-  fi
+twin_v2_pool() {
+  # Twin v2 (analysis plan v3 §7.1), remote only: one process per world of one cell, one thread each, at most
+  # TWIN_V2_PARALLEL at once (default: every CPU); resumable (finished worlds are skipped). Each argument is one
+  # job, "<run> <world> [extra arguments]". TWIN_V2_SETTINGS=<path> (results/v5: the hgnn_<arm>_tuning/best.json
+  # of the tuning) is required for a real run; without it every output is marked as a pilot (code defaults).
+  local job n=0 rc=0
   local jobs=${TWIN_V2_PARALLEL:-$(nproc)}
-  for w in $(seq "$first" "$last"); do
+  local -a settings=() a
+  if [[ -n ${TWIN_V2_SETTINGS:-} ]]; then
+    settings=(--settings "$TWIN_V2_SETTINGS")
+  fi
+  for job in "$@"; do
+    read -r -a a <<< "$job"
     if (( n >= jobs )); then
       wait -n || rc=1
       n=$((n - 1))
     fi
-    PFE_ALLOW_TRAIN=1 PFE_THREADS=1 "$PY" -m src.models.twin_v2 --run "$run" --worlds "$w" "${extra[@]}" &
+    PFE_ALLOW_TRAIN=1 PFE_THREADS=1 "$PY" -m src.models.twin_v2 --run "${a[0]}" --worlds "${a[1]}" \
+      "${a[@]:2}" "${settings[@]}" &
     n=$((n + 1))
   done
   while (( n > 0 )); do
@@ -81,6 +81,23 @@ twin_v2_cells() {
     n=$((n - 1))
   done
   return "$rc"
+}
+
+twin_v2_base_jobs() {
+  local w
+  for w in $(seq "${TWIN_V2_START:-0}" "${TWIN_V2_END:-29}"); do
+    echo "${TWIN_V2_RUN:-twin_v2} $w"
+  done
+}
+
+twin_v2_slice_jobs() {
+  # Worlds outside, slices inside: an interrupted session leaves every slice with matching worlds.
+  local w s
+  for w in $(seq "${TWIN_V2_SLICES_START:-0}" "${TWIN_V2_SLICES_END:-9}"); do
+    for s in pi0.1 pi0.5 independent G; do
+      echo "${TWIN_V2_SLICES_RUN:-twin_v2_slices} $w --slice $s"
+    done
+  done
 }
 
 failed=()
@@ -103,9 +120,10 @@ PY
     hgnn_smoke) hgnn_smoke ;;
     hgnn_tune) hgnn_tune ;;
     hgnn_diag) PFE_ALLOW_TRAIN=1 PFE_THREADS=1 "$PY" -m src.models.hgnn_diag --workers "${HGNN_DIAG_WORKERS:-$(nproc)}" ;;
-    twin_v2) twin_v2_cells "${TWIN_V2_RUN:-twin_v2}" "${TWIN_V2_START:-0}" "${TWIN_V2_END:-29}" ;;
-    twin_v2_slices) twin_v2_cells "${TWIN_V2_RUN:-twin_v2_slices}" "${TWIN_V2_SLICES_START:-0}" \
-                      "${TWIN_V2_SLICES_END:-9}" --slices ;;
+    twin_v2) mapfile -t twin_jobs < <(twin_v2_base_jobs); twin_v2_pool "${twin_jobs[@]}" ;;
+    twin_v2_slices) mapfile -t twin_jobs < <(twin_v2_slice_jobs); twin_v2_pool "${twin_jobs[@]}" ;;
+    # The base cell first (Gate R3), then the slices, in one pool: no CPU idles between the two.
+    twin_v2_all) mapfile -t twin_jobs < <(twin_v2_base_jobs; twin_v2_slice_jobs); twin_v2_pool "${twin_jobs[@]}" ;;
     *) echo "unknown step $step"; false ;;
   esac || {
     echo "!! step $step failed, continuing"

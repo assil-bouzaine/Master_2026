@@ -56,6 +56,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import multiprocessing as mp
 import os
 from pathlib import Path
 import time
@@ -1319,7 +1320,71 @@ def build_parser():
     ap.add_argument("--settings", default=None,
                     help="path to tuned arm settings JSON or tuning directory (omit for pilot defaults)")
     ap.add_argument("--no-save-nets", action="store_true", help="skip writing world_<k>_nets.pt")
+    ap.add_argument("--pool", type=int, default=1,
+                    help="run the (cell, world) jobs in this many forked processes that share the loaded inputs "
+                         "(one world per process, then a fresh fork); 1 = one after the other in this process")
+    ap.add_argument("--add-slices", metavar="RUN", default=None,
+                    help="after the requested cell's worlds, also run the four slices' --slice-worlds under RUN "
+                         "(one pool: the base cell's worlds first)")
+    ap.add_argument("--slice-worlds", nargs="+", default=[f"0-{SLICE_WORLDS - 1}"],
+                    help="world seeds or ranges of --add-slices (default 0-9)")
     return ap
+
+
+# The forked pool's state: set in the parent before the forks, inherited (copy-on-write) by every child.
+_POOL = {}
+
+
+def _pool_child(job):
+    """One (run, cell, world) in a forked child that shares the parent's loaded inputs."""
+    run, dials, w = job
+    p = _POOL
+    run_cell(p["base"], dials, [w], run, arm_settings=p["arm_settings"], pilot=p["pilot"], seeds=p["seeds"],
+             arms=p["arms"], save_nets=p["save_nets"])
+
+
+def job_list(args):
+    """Every (run, cell dials, world) the CLI asks for: the requested cells' worlds (worlds outside, cells inside),
+    then, with --add-slices, the four slices' worlds under that run (worlds outside, slices inside)."""
+    jobs = [(args.run, d, w) for w in TWIN.parse_worlds(args.worlds) for d in cells(args)]
+    if args.add_slices is not None:
+        jobs += [(args.add_slices, dict(BASE, **sl), w)
+                 for w in TWIN.parse_worlds(args.slice_worlds) for sl in SLICES]
+    return jobs
+
+
+def run_pool(jobs, base, arm_settings, pilot, *, seeds, arms, save_nets, processes, target=None):
+    """Run ``jobs`` as forked children, at most ``processes`` at once, one job per child, in order.
+
+    The children share the parent's loaded inputs (copy-on-write): 24 separate processes that each loaded them
+    needed ~2 GB apiece before any fit and ran a 47 GB runtime out of memory (2026-12-03). One fork per job returns
+    each world's memory to the system when it ends. A child that fails (an exception, or killed by the system) is
+    reported by its exit code and the others go on; returns the failed jobs. ``target`` replaces the job function
+    (tests only).
+    """
+    from multiprocessing.connection import wait
+
+    _POOL.update(base=base, arm_settings=arm_settings, pilot=pilot, seeds=tuple(seeds), arms=tuple(arms),
+                 save_nets=save_nets)
+    ctx = mp.get_context("fork")
+    queue, running, failed, finished = list(jobs), {}, [], 0
+    while queue or running:
+        while queue and len(running) < processes:
+            job = queue.pop(0)
+            proc = ctx.Process(target=target or _pool_child, args=(job,))
+            proc.start()
+            running[proc.sentinel] = (proc, job)
+        for sentinel in wait(list(running)):
+            proc, job = running.pop(sentinel)
+            proc.join()
+            finished += 1
+            run, dials, w = job
+            status = "done" if proc.exitcode == 0 else f"FAILED (exit code {proc.exitcode})"
+            if proc.exitcode != 0:
+                failed.append(job)
+            print(f"  pool: {run}/{TWIN.cell_tag(dials)} world {w} {status} ({finished} of {len(jobs)})",
+                  flush=True)
+    return failed
 
 
 def main(argv=None):
@@ -1327,27 +1392,34 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.slice is not None and args.slices:
         ap.error("--slice and --slices exclude each other")
+    if args.pool < 1:
+        ap.error("--pool must be >= 1")
     H._require_train_guard()
     torch.set_num_threads(int(os.environ.get("PFE_THREADS", 4)))
     arm_settings, pilot = load_settings(args.settings)
     kernel_weeks = int(arm_settings[args.arms[0]]["kernel_weeks"])
     base = load_base(policy=args.policy, kernel_weeks=kernel_weeks)
-    world_ids = TWIN.parse_worlds(args.worlds)
-    cell_list = cells(args)
+    jobs = job_list(args)
+    if args.pool > 1:
+        failed = run_pool(jobs, base, arm_settings, pilot, seeds=args.seeds, arms=args.arms,
+                          save_nets=not args.no_save_nets, processes=args.pool)
+        if failed:
+            raise SystemExit(f"{len(failed)} of {len(jobs)} twin jobs failed: "
+                             + ", ".join(f"{r}/{TWIN.cell_tag(d)} world {w}" for r, d, w in failed))
+        return
     # Worlds outside, cells inside: an interrupted session leaves every slice with matching seeds.
-    for w in world_ids:
-        for d in cell_list:
-            run_cell(
-                base,
-                d,
-                [w],
-                args.run,
-                arm_settings=arm_settings,
-                pilot=pilot,
-                seeds=tuple(args.seeds),
-                arms=tuple(args.arms),
-                save_nets=not args.no_save_nets,
-            )
+    for run, d, w in jobs:
+        run_cell(
+            base,
+            d,
+            [w],
+            run,
+            arm_settings=arm_settings,
+            pilot=pilot,
+            seeds=tuple(args.seeds),
+            arms=tuple(args.arms),
+            save_nets=not args.no_save_nets,
+        )
 
 
 if __name__ == "__main__":

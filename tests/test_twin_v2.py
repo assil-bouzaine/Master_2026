@@ -30,6 +30,8 @@ Checks:
 """
 from __future__ import annotations
 
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -885,9 +887,30 @@ def test_real_v5_export_if_ready():
           f"max zero-train centre err {max_centre_err:.2e}, realised={w['realised']})")
 
 
+def _fake_pool_job(job):
+    """A pool child for the test: records itself, sees the parent's inputs, fails on purpose for one world."""
+    import json as _json
+
+    run, dials, w = job
+    folder = Path(TV2._POOL["base"]["folder"])
+    lock = folder / "running"
+    lock.mkdir(exist_ok=True)
+    me = lock / str(os.getpid())
+    me.touch()
+    peak = len(list(lock.iterdir()))
+    time.sleep(0.3)
+    me.unlink()
+    with (folder / "jobs.jsonl").open("a") as handle:
+        handle.write(_json.dumps({"run": run, "tag": TWIN.cell_tag(dials), "world": w, "peak": peak,
+                                  "parent_marker": TV2._POOL["base"]["marker"]}) + "\n")
+    if w == 1 and run == "base_run":
+        raise RuntimeError("planted failure")
+
+
 def test_slice_cli_and_runner_pool():
-    """--slice picks one slice's cell; the v5 runner gives each (cell, world) its own process, at most
-    TWIN_V2_PARALLEL at once, the base cell's worlds first (no fitting: a fake interpreter records argv)."""
+    """--slice picks one slice's cell; the job list puts the base cell's worlds first; the forked pool runs at most
+    --pool jobs at once, children see the parent's loaded inputs, and a failed job is reported while the others run;
+    the v5 runner calls one twin process per step with one thread per child (no fitting anywhere)."""
     import subprocess
     import sys
 
@@ -897,49 +920,61 @@ def test_slice_cli_and_runner_pool():
     for name, dials in zip(TV2.SLICE_NAMES, TV2.SLICES):
         assert TV2.cells(parser.parse_args(["--run", "x", "--slice", name])) == [dict(TV2.BASE, **dials)]
     assert len(TV2.cells(parser.parse_args(["--run", "x", "--slices"]))) == len(TV2.SLICES)
-    try:
-        TV2.main(["--run", "x", "--slice", "G", "--slices"])
-    except SystemExit as exc:
-        assert exc.code == 2
-    else:
-        raise AssertionError("--slice with --slices accepted")
+    for bad in (["--slice", "G", "--slices"], ["--pool", "0"]):
+        try:
+            TV2.main(["--run", "x", *bad])
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"{bad} accepted")
+    jobs = TV2.job_list(parser.parse_args(["--run", "base_run", "--worlds", "0-1", "--add-slices", "sl",
+                                            "--slice-worlds", "0"]))
+    want = [("base_run", TWIN.cell_tag(TV2.BASE), w) for w in (0, 1)] + \
+        [("sl", TWIN.cell_tag(dict(TV2.BASE, **d)), 0) for d in TV2.SLICES]
+    assert [(r, TWIN.cell_tag(d), w) for r, d, w in jobs] == want, jobs
+
+    with TemporaryDirectory() as directory:
+        folder = Path(directory)
+        base = {"folder": str(folder), "marker": "loaded once in the parent"}
+        with redirect_stdout(io.StringIO()) as out:
+            failed = TV2.run_pool(jobs, base, {}, True, seeds=(0,), arms=("C",), save_nets=False, processes=2,
+                                  target=_fake_pool_job)
+        records = [json.loads(line) for line in (folder / "jobs.jsonl").read_text().splitlines()]
+        assert sorted((r["run"], r["world"]) for r in records) == sorted((r, w) for r, _, w in want)
+        assert max(r["peak"] for r in records) <= 2
+        assert all(r["parent_marker"] == "loaded once in the parent" for r in records)
+        assert [(r, w) for r, _, w in failed] == [("base_run", 1)]
+        assert "FAILED (exit code 1)" in out.getvalue() and "(6 of 6)" in out.getvalue()
 
     root = Path(__file__).resolve().parents[1]
     with TemporaryDirectory() as directory:
         folder = Path(directory)
         fake = folder / "fake_python"
-        fake.write_text(f"#!{sys.executable}\n" + '''import json, os, sys, time
+        fake.write_text(f"#!{sys.executable}\n" + '''import json, os, sys
 from pathlib import Path
 folder = Path(os.environ["FAKE_EVENTS"])
-lock = folder / "running"
-lock.mkdir(exist_ok=True)
-me = lock / str(os.getpid())
-me.touch()
-peak = len(list(lock.iterdir()))
-time.sleep(0.2)
-me.unlink()
 with (folder / "calls.jsonl").open("a") as handle:
-    handle.write(json.dumps({"argv": sys.argv[1:], "peak": peak, "threads": os.environ.get("PFE_THREADS"),
-                             "allow": os.environ.get("PFE_ALLOW_TRAIN")}) + "\\n")
+    handle.write(json.dumps({"argv": sys.argv[1:], **{k: os.environ.get(k) for k in (
+        "PFE_THREADS", "PFE_ALLOW_TRAIN", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}}) + "\\n")
 ''')
         fake.chmod(0o755)
-        env = os.environ | {"PY": str(fake), "STEPS": "twin_v2_all", "FAKE_EVENTS": directory,
+        env = os.environ | {"PY": str(fake), "STEPS": "twin_v2_all twin_v2 twin_v2_slices", "FAKE_EVENTS": directory,
                             "TWIN_V2_END": "1", "TWIN_V2_SLICES_END": "0", "TWIN_V2_PARALLEL": "2",
                             "TWIN_V2_SETTINGS": "results/v5"}
         result = subprocess.run(["bash", "scripts/run_v5_cpu.sh"], cwd=root, env=env,
                                 capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
         calls = [json.loads(line) for line in (folder / "calls.jsonl").read_text().splitlines()]
-        jobs = sorted(tuple(c["argv"]) for c in calls)
-        common = ("--settings", "results/v5")
-        want = sorted([("-m", "src.models.twin_v2", "--run", "twin_v2", "--worlds", str(w)) + common
-                       for w in (0, 1)]
-                      + [("-m", "src.models.twin_v2", "--run", "twin_v2_slices", "--worlds", "0",
-                          "--slice", name) + common for name in TV2.SLICE_NAMES])
-        assert jobs == want, jobs
-        assert max(c["peak"] for c in calls) <= 2
-        assert all(c["threads"] == "1" and c["allow"] == "1" for c in calls)
-    print("  slice CLI and runner pool: passed")
+        tail = ["--pool", "2", "--settings", "results/v5"]
+        assert [c["argv"] for c in calls] == [
+            ["-m", "src.models.twin_v2", "--run", "twin_v2", "--worlds", "0-1", "--add-slices", "twin_v2_slices",
+             "--slice-worlds", "0-0", *tail],
+            ["-m", "src.models.twin_v2", "--run", "twin_v2", "--worlds", "0-1", *tail],
+            ["-m", "src.models.twin_v2", "--run", "twin_v2_slices", "--slices", "--worlds", "0-0", *tail],
+        ], calls
+        assert all(c["PFE_THREADS"] == c["OMP_NUM_THREADS"] == c["OPENBLAS_NUM_THREADS"] == c["MKL_NUM_THREADS"]
+                   == "1" and c["PFE_ALLOW_TRAIN"] == "1" for c in calls)
+    print("  slice CLI, job order, forked pool and runner: passed")
 
 
 if __name__ == "__main__":

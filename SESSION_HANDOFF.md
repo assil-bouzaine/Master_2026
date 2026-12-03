@@ -31,7 +31,7 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 13:50 local)
+## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 14:15 local)
 
 **Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; up since 11:22 UTC): **twin v2** (`twin_v2_all`: the 30 base
 worlds, then the 40 slice worlds, one forked child per world, 24 at a time) since **12:13 UTC**, from commit `98b67c5`
@@ -39,6 +39,7 @@ worlds, then the 40 slice worlds, one forked child per world, 24 at a time) sinc
 ≈ 18 units. **If this session ends:** `.venv/bin/python -m scripts.colab_cli pull dg` (resumable: finished worlds are
 kept; a re-push of `twin_v2_all` to `dg` skips them), then `stop dg`. Then `PFE_DATASET=v5 .venv/bin/python -m
 src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4 in `docs/gate_r3_checklist.md`.
+**Since 13:50 local:** T109 (baselines' panel and Taccari inputs: pumping before 2003 = training mean on v5; v5 panel caches rebuilt) and T107 (settings copier, CPU baseline steps, Pastas reference-only, v5 GPU list) committed; plan v3 §9 item 5; neon → T110 (R5.1), sol → T108 (Kaggle v5). **Black-box profile running on Colab `prof` (L4) since 13:03 UTC** (bundle with the committed code: `results/_colab_cli/prof/gpu_bundle_profile_2026-12-03.zip`); a background watcher pulls and stops it when the runner ends; **if this session ends first: `pull prof`, `stop prof`.**
 **Since 13:20 local:** T103 (ladder options, CQ15 row, free canal sign; defaults bit-identical) and T106 (`arms_report`
 for `p5_` runs, `configs/phase5_contrasts.json`, `rq2_soft_select`) reviewed and committed; neon now on T109, sol on T107.
 Black-box re-timing: Colab had no L4 ("Service Unavailable"); a background loop retries every 5 min (session name `prof`,

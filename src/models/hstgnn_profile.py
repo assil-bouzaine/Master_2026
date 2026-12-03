@@ -119,7 +119,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--warmup", type=int, default=3)
     ap.add_argument("--steps", type=int, default=8)
+    ap.add_argument("--grid", nargs="*", default=None, metavar="VARIANT",
+                    help="after the settings, time every (hidden, receptive field) pair of the tuner's search space "
+                         "(HIDDEN_CHOICES x RECEPTIVE_FIELD_CHOICES) with these variants (default when given empty: crop), "
+                         "for the first of --arms: the cost model of a whole tuning budget")
     return ap
+
+
+def time_grid(arm, variants, dev, warmup, steps, record, path):
+    """Seconds per step over the tuner's whole (hidden, receptive field) grid, for a cost estimate."""
+    for hidden in S.HIDDEN_CHOICES:
+        for rf in S.RECEPTIVE_FIELD_CHOICES:
+            setting = {"hidden": int(hidden), "receptive_field": int(rf)}
+            prep = S.prepare(S.build_parser().parse_args(
+                ["--arm", arm, "--hidden", str(hidden), "--receptive-field", str(rf)]), verbose=False)
+            for vname in variants:
+                entry = {"arm": arm, "setting": f"grid_h{hidden}_rf{rf}", **setting, "variant": vname,
+                         **VARIANTS[vname], "grid": True}
+                try:
+                    entry |= time_variant(prep, setting, VARIANTS[vname], dev, warmup, steps)
+                except torch.cuda.OutOfMemoryError as exc:
+                    entry["oom"] = True
+                    entry["error"] = f"{type(exc).__name__}: {exc}"
+                except RuntimeError as exc:
+                    entry["error"] = f"{type(exc).__name__}: {exc}"
+                torch.cuda.empty_cache()
+                record["runs"].append(entry)
+                msg = (f"error ({entry['error']})" if "error" in entry else
+                       f"{entry['s_per_step']:.3f} s/step, {entry['weeks']} weeks, peak {entry['peak_gb']} GB")
+                print(f"grid arm {arm} hidden {hidden} rf {rf} {vname}: {msg}", flush=True)
+                path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
 
 
 def main(argv=None):
@@ -171,6 +200,12 @@ def main(argv=None):
                     )
                 print(f"arm {arm} {sname} {vname}: {msg}", flush=True)
                 path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    if args.grid is not None:
+        variants = args.grid or ["crop"]
+        unknown = sorted(set(variants) - set(VARIANTS))
+        if unknown:
+            raise SystemExit(f"--grid: unknown variants {unknown}; choose from {sorted(VARIANTS)}")
+        time_grid(args.arms[0], variants, dev, args.warmup, args.steps, record, path)
 
 
 if __name__ == "__main__":

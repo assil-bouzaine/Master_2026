@@ -1098,6 +1098,36 @@ def test_config_legacy_and_profile():
           "new config records & locks keys; profile records RuntimeError and continues")
 
 
+def test_profile_grid_loop():
+    """hstgnn_profile --grid times every (hidden, receptive field) pair of the tuner's space for the chosen variants
+    (stubbed timing and preparation: no fit, no GPU) and refuses unknown variants."""
+    import json as _json
+    from tempfile import TemporaryDirectory as _TD
+    from unittest.mock import patch as _patch
+
+    from src.models import hstgnn_profile as HP
+
+    assert HP.build_parser().parse_args(["--grid"]).grid == []
+    assert HP.build_parser().parse_args(["--grid", "crop", "crop_bf16"]).grid == ["crop", "crop_bf16"]
+    calls = []
+
+    def fake_time(prep, setting, variant, dev, warmup, steps):
+        calls.append((setting["hidden"], setting["receptive_field"], variant["amp"]))
+        return {"s_per_step": 0.01 * setting["hidden"], "weeks": 1200, "peak_gb": 1.0}
+
+    with _TD() as directory, _patch.object(HP.S, "prepare", return_value={}), \
+            _patch.object(HP, "time_variant", side_effect=fake_time):
+        record = {"runs": []}
+        path = Path(directory) / "grid.json"
+        HP.time_grid("C", ["crop", "crop_bf16"], "cpu", 1, 2, record, path)
+        saved = _json.loads(path.read_text())
+    pairs = {(h, rf) for h, rf, _ in calls}
+    assert pairs == {(h, rf) for h in S.HIDDEN_CHOICES for rf in S.RECEPTIVE_FIELD_CHOICES}
+    assert len(calls) == 2 * len(pairs) and len(saved["runs"]) == len(calls)
+    assert all(r["grid"] and r["arm"] == "C" for r in saved["runs"])
+    print("  profile --grid: every (hidden, receptive field) pair timed per variant")
+
+
 if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.ERROR)
     t0 = time.perf_counter()
@@ -1114,6 +1144,7 @@ if __name__ == "__main__":
         test_bf16_cpu,
         test_tcn_chunk_zero_equivalence,
         test_config_legacy_and_profile,
+        test_profile_grid_loop,
     ):
         fn()
     print(f"test_hetero_stgnn: all checks passed ({time.perf_counter() - t0:.2f}s)")

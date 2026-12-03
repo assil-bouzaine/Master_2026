@@ -79,7 +79,29 @@ PyTorch module, keeping the exact additive decomposition and sign guarantees of
 8. **Optional bounded residual (§3.8):** ``residual="bounded"`` adds
    ``rho_i(t) = 0.2 * sd_i * tanh(MLP(day-of-year features, static facts))``, never seeing a
    stress; off by default.
-9. **Training guard:** the CLI refuses to train unless ``PFE_ALLOW_TRAIN=1`` is set, so
+9. **R4 ablation-ladder and sensitivity options (plan v3 §4–5):** all off / main-model by
+   default, leaving parameters, losses, predictions, saved outputs and run fingerprints
+   bit-for-bit identical when untouched:
+   - ``--encoder {gnn,none}`` (default ``gnn``): ``none`` drops ``HeteroEncoder`` and trains
+     ``theta_i = theta_group(i) + delta_i`` with ``delta`` from epoch 0 for ``epochs + epochs_b``
+     epochs (v4's pooled idea; held-out wells keep ``delta = 0``).
+   - ``--recharge-channels {three,local}`` (default ``three``): ``local`` masks off regional
+     and leakage channels for every well (zero stress, zero contribution, no parameters trained).
+   - ``--canal-series {basin,plain}`` (default ``basin``): ``plain`` feeds every canal edge the
+     plain-wide summed canal series (``CANAL_PLAIN``).
+   - ``--recharge-model {bucket,linear}`` (default ``bucket``): ``linear`` replaces the soil
+     bucket with ``rain - f * ETP`` (``f = F_MAX * sigmoid(raw)``, one ``f`` per well and
+     recharge channel, scaled by ``1 / RECHARGE_SCALE`` like ``response.py``).
+   - ``--kernels {mixture,single}`` (default ``mixture``): ``single`` uses one Gamma kernel per
+     channel with ``response.py``'s bounds (``a in (0.5, 52)`` log-sigmoid, ``n in (0.5, 3)``),
+     over ``kernel_weeks`` via causal FFT convolution.
+   - ``--imputed-pumping {flat,hidden,asis}`` (default ``flat``): ``asis`` trains imputed
+     facility-years with their dataset values and ordinary gradients (no reliability rule).
+   - ``--irrigated-share`` (default off): appends the CQ15 training-window irrigated share
+     (``irrigation_s2_wells.parquet``) to set B well facts (never arm A).
+   - ``--canal-sign {export,free}`` (default ``export``): ``free`` places every canal edge in
+     the unconstrained ``canal`` slot (Gate 3's rule).
+10. **Training guard:** the CLI refuses to train unless ``PFE_ALLOW_TRAIN=1`` is set, so
    training runs only on Colab and never accidentally on the laptop. ``PFE_NO_SCORE=1`` stops it
    after the seeds are saved, before any score (smoke and timing runs: nothing of v5 is scored
    before the ``analysis-plan-v3`` tag).
@@ -115,13 +137,15 @@ from src.models.lstm import (
     cached_seed,
     median_nse,
     regime_masks,
-    run_fingerprint,
+    run_fingerprint as _lstm_run_fingerprint,
     save_seed,
     save_seed_model,
     seed_mean_predictions,
-    write_config,
+    write_config as _lstm_write_config,
 )
 from src.models.manifest import load_checkpoint, write_manifest, write_schema
+
+_plain_canal_series = canal_series
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -172,9 +196,27 @@ N_SLOW_MIN, N_SLOW_MAX = KN.N_SLOW_MIN, KN.N_MAX
 
 RELIABLE_PUMPING_FROM = "2012-01-01"
 # How imputed facility-years enter training (plan v3 §3.6, amended 2026-11-28 by Assil): "flat" (each imputed
-# facility-year flat over its weeks, ordinary gradients; flat_imputed_pumping) or "hidden" (values unchanged,
-# the imputed part detached: the design of 2026-11-26, kept to reproduce the tuning of 2026-11-28 and tests).
-IMPUTED_PUMPING_MODES = ("flat", "hidden")
+# facility-year flat over its weeks, ordinary gradients; flat_imputed_pumping), "hidden" (values unchanged,
+# the imputed part detached: the design of 2026-11-26, kept to reproduce the tuning of 2026-11-28 and tests),
+# or "asis" (values unchanged, ordinary gradients: no reliability rule, for ablation ladder rungs 2-4).
+IMPUTED_PUMPING_MODES = ("flat", "hidden", "asis")
+ENCODER_MODES = ("gnn", "none")
+RECHARGE_CHANNEL_MODES = ("three", "local")
+CANAL_SERIES_MODES = ("basin", "plain")
+RECHARGE_MODEL_MODES = ("bucket", "linear")
+KERNEL_MODES = ("mixture", "single")
+CANAL_SIGN_MODES = ("export", "free")
+# R4 options omitted from config.json and run_fingerprint whenever they sit at their main-model default,
+# so existing main-model fingerprints stay unchanged (the way lstm.run_fingerprint omits an unset land_use).
+R4_OPTION_DEFAULTS = {
+    "encoder": "gnn",
+    "recharge_channels": "three",
+    "canal_series": "basin",
+    "recharge_model": "bucket",
+    "kernels": "mixture",
+    "irrigated_share": False,
+    "canal_sign": "export",
+}
 SD_FLOOR = R.SD_FLOOR
 RESIDUAL_BOUND_SD = 0.20             # Plan v3 §3.8: |rho_i(t)| <= 0.20 * sd_i
 RESIDUAL_HARMONICS = 2
@@ -215,17 +257,28 @@ ALLOW_TRAIN_ENV = "PFE_ALLOW_TRAIN"
 # An environment variable, not an option, so it never enters a run's configuration or fingerprint.
 NO_SCORE_ENV = "PFE_NO_SCORE"
 
-# Raw parameter layout per well:
+# Raw parameter layout per well (default mixture + bucket):
 #   [0 : R]                 -> gain raw (R)
 #   [R : R + 5*R]           -> kernel raw (R, 5): (mean_fast, n_fast, mean_slow, n_slow, w_slow)
-#   [6*R : 6*R + 3*C]       -> bucket raw (C, 3): (s_max, kappa, beta)
+#                              or (R, 2): (a, n) under kernels="single"
+#   [R + k*R : ...]         -> recharge raw (C, 3): (s_max, kappa, beta) under recharge_model="bucket"
+#                              or (C, 1): (f,) under recharge_model="linear"
 N_KERNEL_PARAMS = 5
+N_SINGLE_KERNEL_PARAMS = 2
 N_BUCKET_PARAMS = 3
+N_LINEAR_RECHARGE_PARAMS = 1
 N_RAW_PARAMS = N_CHANNELS + N_CHANNELS * N_KERNEL_PARAMS + N_RECHARGE * N_BUCKET_PARAMS
 
 
+def _raw_layout(kernels="mixture", recharge_model="bucket"):
+    """Return ``(n_kernel_params, n_recharge_params, n_raw_params)`` for the chosen modes."""
+    n_k = N_KERNEL_PARAMS if kernels == "mixture" else N_SINGLE_KERNEL_PARAMS
+    n_r = N_BUCKET_PARAMS if recharge_model == "bucket" else N_LINEAR_RECHARGE_PARAMS
+    return n_k, n_r, N_CHANNELS + N_CHANNELS * n_k + N_RECHARGE * n_r
+
+
 class PhysicalParams(NamedTuple):
-    """Decoded physical parameters of ``HybridGNN``."""
+    """Decoded physical parameters of ``HybridGNN`` (default: mixture kernels + soil bucket)."""
 
     gain: torch.Tensor        # (N, R) signed metres per unit scaled stress
     mean_fast: torch.Tensor   # (N, R) weeks
@@ -238,6 +291,38 @@ class PhysicalParams(NamedTuple):
     beta: torch.Tensor        # (N, C) in (BETA_MIN, BETA_MAX)
 
 
+class MixtureLinearParams(NamedTuple):
+    """Decoded physical parameters for ``kernels='mixture'`` + ``recharge_model='linear'``."""
+
+    gain: torch.Tensor        # (N, R) signed metres per unit scaled stress
+    mean_fast: torch.Tensor   # (N, R) weeks
+    n_fast: torch.Tensor      # (N, R) in (N_FAST_MIN, N_FAST_MAX)
+    mean_slow: torch.Tensor   # (N, R) weeks
+    n_slow: torch.Tensor      # (N, R) in (N_SLOW_MIN, N_SLOW_MAX), n_slow >= 1
+    w_slow: torch.Tensor      # (N, R) in (0, 1)
+    f: torch.Tensor           # (N, C) linear evaporation factor in (0, F_MAX)
+
+
+class SingleBucketParams(NamedTuple):
+    """Decoded physical parameters for ``kernels='single'`` + ``recharge_model='bucket'``."""
+
+    gain: torch.Tensor        # (N, R) signed metres per unit scaled stress
+    a: torch.Tensor           # (N, R) Gamma scale in (A_MIN, A_MAX) weeks
+    n: torch.Tensor           # (N, R) Gamma shape in (N_MIN, N_MAX)
+    s_max: torch.Tensor       # (N, C) mm
+    kappa: torch.Tensor       # (N, C) in (KAPPA_MIN, KAPPA_MAX)
+    beta: torch.Tensor        # (N, C) in (BETA_MIN, BETA_MAX)
+
+
+class SingleLinearParams(NamedTuple):
+    """Decoded physical parameters for ``kernels='single'`` + ``recharge_model='linear'``."""
+
+    gain: torch.Tensor        # (N, R) signed metres per unit scaled stress
+    a: torch.Tensor           # (N, R) Gamma scale in (A_MIN, A_MAX) weeks
+    n: torch.Tensor           # (N, R) Gamma shape in (N_MIN, N_MAX)
+    f: torch.Tensor           # (N, C) linear evaporation factor in (0, F_MAX)
+
+
 def _logit(p):
     return math.log(p / (1.0 - p))
 
@@ -246,24 +331,65 @@ def _inv_softplus(y):
     return math.log(math.expm1(y))
 
 
-def _initial_raw_base(signs):
-    """Default initial group-mean raw vector of length ``N_RAW_PARAMS``."""
-    sign_map = SIGN_SETS[signs]
+def _sign_map_for(signs, canal_sign="export"):
+    """Channel sign map for ``signs`` with optional ``canal_sign='free'`` override (Gate 3 rule)."""
+    sign_map = dict(SIGN_SETS[signs])
+    if canal_sign == "free":
+        sign_map["canal_c"] = 0.0
+        sign_map["canal"] = 0.0
+    return sign_map
+
+
+def _initial_raw_base(signs, *, kernels="mixture", recharge_model="bucket", canal_sign="export"):
+    """Default initial group-mean raw vector matching ``_raw_layout(kernels, recharge_model)``."""
+    sign_map = _sign_map_for(signs, canal_sign=canal_sign)
     g0 = torch.tensor(
         [_inv_softplus(INIT_GAIN) if sign_map[ch] != 0.0 else 0.0 for ch in CHANNELS],
         dtype=torch.float32,
     )
-    # 0.0 maps kernel means to geometric midpoints, shapes to linear midpoints, w_slow to 0.5.
-    k0 = torch.zeros(N_CHANNELS * N_KERNEL_PARAMS, dtype=torch.float32)
+    if kernels == "mixture":
+        # 0.0 maps kernel means to geometric midpoints, shapes to linear midpoints, w_slow to 0.5.
+        k0 = torch.zeros(N_CHANNELS * N_KERNEL_PARAMS, dtype=torch.float32)
+    else:
+        log_span = math.log(R.A_MAX) - math.log(R.A_MIN)
+        n_raw0 = _logit((R.INIT["n"] - R.N_MIN) / (R.N_MAX - R.N_MIN))
+        k_vals = []
+        for ch in CHANNELS:
+            a_init = R.INIT["a"]["recharge"] if ch in RECHARGE_CHANNELS else R.INIT["a_other"]
+            a_raw0 = _logit((math.log(a_init) - math.log(R.A_MIN)) / log_span)
+            k_vals.extend((a_raw0, n_raw0))
+        k0 = torch.tensor(k_vals, dtype=torch.float32)
 
-    s_p = (math.log(INIT_S_MAX) - math.log(BK.S_MAX_MIN)) / (
-        math.log(BK.S_MAX_MAX) - math.log(BK.S_MAX_MIN)
-    )
-    k_p = (INIT_KAPPA - BK.KAPPA_MIN) / (BK.KAPPA_MAX - BK.KAPPA_MIN)
-    b_p = (INIT_BETA - BK.BETA_MIN) / (BK.BETA_MAX - BK.BETA_MIN)
-    one_bucket = torch.tensor([_logit(s_p), _logit(k_p), _logit(b_p)], dtype=torch.float32)
-    b0 = one_bucket.repeat(N_RECHARGE)
-    return torch.cat([g0, k0, b0])
+    if recharge_model == "bucket":
+        s_p = (math.log(INIT_S_MAX) - math.log(BK.S_MAX_MIN)) / (
+            math.log(BK.S_MAX_MAX) - math.log(BK.S_MAX_MIN)
+        )
+        k_p = (INIT_KAPPA - BK.KAPPA_MIN) / (BK.KAPPA_MAX - BK.KAPPA_MIN)
+        b_p = (INIT_BETA - BK.BETA_MIN) / (BK.BETA_MAX - BK.BETA_MIN)
+        one_bucket = torch.tensor([_logit(s_p), _logit(k_p), _logit(b_p)], dtype=torch.float32)
+        r0 = one_bucket.repeat(N_RECHARGE)
+    else:
+        f_raw0 = _logit(R.INIT["f"] / R.F_MAX)
+        r0 = torch.full((N_RECHARGE,), f_raw0, dtype=torch.float32)
+    return torch.cat([g0, k0, r0])
+
+
+def _config_namespace(args):
+    """Drop R4 options sitting at their default so config.json and run_fingerprint stay unchanged."""
+    return argparse.Namespace(**{
+        k: v for k, v in vars(args).items()
+        if not (k in R4_OPTION_DEFAULTS and v == R4_OPTION_DEFAULTS[k])
+    })
+
+
+def run_fingerprint(args, inputs, extra=None):
+    """Hash of the settings that change a seed's result, omitting default R4 options."""
+    return _lstm_run_fingerprint(_config_namespace(args), inputs, extra)
+
+
+def write_config(out, args, inputs, extra=None):
+    """Write ``config.json`` and return its fingerprint, omitting default R4 options."""
+    return _lstm_write_config(out, _config_namespace(args), inputs, extra)
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +428,11 @@ class HybridGNN(nn.Module):
         train_well_mask=None,
         init_sd=0.0,
         generator=None,
+        encoder="gnn",
+        recharge_channels="three",
+        recharge_model="bucket",
+        kernels="mixture",
+        canal_sign="export",
     ):
         super().__init__()
         if stage not in ("A", "B"):
@@ -312,6 +443,20 @@ class HybridGNN(nn.Module):
             raise ValueError(f"sign_ref must be one of {list(SIGN_SETS)}, got {sign_ref!r}")
         if residual not in ("none", "bounded"):
             raise ValueError(f"residual must be 'none' or 'bounded', got {residual!r}")
+        if encoder not in ENCODER_MODES:
+            raise ValueError(f"encoder must be one of {ENCODER_MODES}, got {encoder!r}")
+        if recharge_channels not in RECHARGE_CHANNEL_MODES:
+            raise ValueError(
+                f"recharge_channels must be one of {RECHARGE_CHANNEL_MODES}, got {recharge_channels!r}"
+            )
+        if recharge_model not in RECHARGE_MODEL_MODES:
+            raise ValueError(
+                f"recharge_model must be one of {RECHARGE_MODEL_MODES}, got {recharge_model!r}"
+            )
+        if kernels not in KERNEL_MODES:
+            raise ValueError(f"kernels must be one of {KERNEL_MODES}, got {kernels!r}")
+        if canal_sign not in CANAL_SIGN_MODES:
+            raise ValueError(f"canal_sign must be one of {CANAL_SIGN_MODES}, got {canal_sign!r}")
 
         group_t = torch.as_tensor(group_of, dtype=torch.long)
         if group_t.ndim != 1:
@@ -320,19 +465,29 @@ class HybridGNN(nn.Module):
         R = N_CHANNELS
         C = N_RECHARGE
 
-        n_graph_wells = int(graph_data["well"].x.shape[0])
-        if well_graph_idx is None:
-            if N != n_graph_wells:
-                raise ValueError(
-                    f"well_graph_idx required when model has {N} wells and graph has {n_graph_wells}"
-                )
-            w_idx = torch.arange(N, dtype=torch.long)
+        if graph_data is None:
+            if encoder != "none" or residual != "none":
+                raise ValueError("graph_data is required when encoder='gnn' or residual='bounded'")
+            if well_graph_idx is None:
+                w_idx = torch.arange(N, dtype=torch.long)
+            else:
+                w_idx = torch.as_tensor(well_graph_idx, dtype=torch.long)
+                if w_idx.shape != (N,):
+                    raise ValueError(f"well_graph_idx must have shape ({N},), got {tuple(w_idx.shape)}")
         else:
-            w_idx = torch.as_tensor(well_graph_idx, dtype=torch.long)
-            if w_idx.shape != (N,):
-                raise ValueError(f"well_graph_idx must have shape ({N},), got {tuple(w_idx.shape)}")
-            if int(w_idx.min()) < 0 or int(w_idx.max()) >= n_graph_wells:
-                raise ValueError("well_graph_idx out of bounds for graph_data['well'].x")
+            n_graph_wells = int(graph_data["well"].x.shape[0])
+            if well_graph_idx is None:
+                if N != n_graph_wells:
+                    raise ValueError(
+                        f"well_graph_idx required when model has {N} wells and graph has {n_graph_wells}"
+                    )
+                w_idx = torch.arange(N, dtype=torch.long)
+            else:
+                w_idx = torch.as_tensor(well_graph_idx, dtype=torch.long)
+                if w_idx.shape != (N,):
+                    raise ValueError(f"well_graph_idx must have shape ({N},), got {tuple(w_idx.shape)}")
+                if int(w_idx.min()) < 0 or int(w_idx.max()) >= n_graph_wells:
+                    raise ValueError("well_graph_idx out of bounds for graph_data['well'].x")
 
         self.graph_data = graph_data
         self.stage = stage
@@ -341,16 +496,25 @@ class HybridGNN(nn.Module):
         self.K = int(kernel_weeks)
         self.bucket_smooth = float(bucket_smooth)
         self.residual_kind = residual
+        self.encoder_kind = encoder
+        self.recharge_channels = recharge_channels
+        self.recharge_model = recharge_model
+        self.kernels_kind = kernels
+        self.canal_sign = canal_sign
+        self.n_kernel_params, self.n_recharge_params, self.n_raw_params = _raw_layout(
+            kernels, recharge_model
+        )
         self.names = CHANNELS
         self.recharge_names = RECHARGE_CHANNELS
         self.pumping_indices = PUMPING_INDICES
 
         self.register_buffer("group_of", group_t)
         self.register_buffer("well_graph_idx", w_idx)
+        sign_map = _sign_map_for(signs, canal_sign=canal_sign)
         self.register_buffer(
-            "sign", torch.tensor([SIGN_SETS[signs][ch] for ch in CHANNELS], dtype=torch.float32)
+            "sign", torch.tensor([sign_map[ch] for ch in CHANNELS], dtype=torch.float32)
         )
-        ref = SIGN_SETS[sign_ref]
+        ref = _sign_map_for(sign_ref, canal_sign=canal_sign) if sign_ref == "gate3" else SIGN_SETS[sign_ref]
         expected = [
             (SIGN_STRUCTURAL[ch] if ch in soft_stresses else 0.0) if soft_stresses is not None else ref[ch]
             for ch in CHANNELS
@@ -369,10 +533,25 @@ class HybridGNN(nn.Module):
         if channel_mask is None:
             ch_mask = torch.ones((N, R), dtype=torch.float32)
         else:
-            ch_mask = torch.as_tensor(np.asarray(channel_mask), dtype=torch.float32)
+            ch_mask = torch.as_tensor(np.asarray(channel_mask), dtype=torch.float32).clone()
             if ch_mask.shape != (N, R):
                 raise ValueError(f"channel_mask must have shape ({N}, {R}), got {tuple(ch_mask.shape)}")
+        if recharge_channels == "local":
+            ch_mask[:, CHANNELS.index("recharge_regional")] = 0.0
+            ch_mask[:, CHANNELS.index("recharge_leakage")] = 0.0
         self.register_buffer("channel_mask", ch_mask)
+
+        # Non-persistent active-parameter mask for recharge_channels="local": keeps masked-off
+        # regional and leakage parameters out of regularisation penalties (zero grad, no dilution).
+        inactive_rch = {1, 2} if recharge_channels == "local" else set()
+        active_gain = [ch not in inactive_rch for ch in range(R)]
+        active_kern = [ch not in inactive_rch for ch in range(R) for _ in range(self.n_kernel_params)]
+        active_rch = [c not in inactive_rch for c in range(C) for _ in range(self.n_recharge_params)]
+        self.register_buffer(
+            "active_param_mask",
+            torch.tensor(active_gain + active_kern + active_rch, dtype=torch.bool),
+            persistent=False,
+        )
 
         if train_well_mask is None:
             tw_mask = torch.ones(N, dtype=torch.bool)
@@ -386,26 +565,33 @@ class HybridGNN(nn.Module):
         # each well's observed training weeks. Saved in state_dict for exact replay.
         self.register_buffer("centres", torch.zeros((N, R), dtype=torch.float32))
 
-        base = _initial_raw_base(signs)
+        base = _initial_raw_base(
+            signs, kernels=kernels, recharge_model=recharge_model, canal_sign=canal_sign
+        )
         if init_sd > 0.0:
-            noise = init_sd * torch.randn((int(n_groups), N_RAW_PARAMS), generator=generator)
+            noise = init_sd * torch.randn((int(n_groups), self.n_raw_params), generator=generator)
         else:
-            noise = torch.zeros((int(n_groups), N_RAW_PARAMS), dtype=torch.float32)
+            noise = torch.zeros((int(n_groups), self.n_raw_params), dtype=torch.float32)
         self.theta_group = nn.Parameter(base.unsqueeze(0).repeat(int(n_groups), 1) + noise)
 
-        # Static-only heterogeneous graph encoder (head initialised to exact zero).
-        self.encoder = HeteroEncoder.from_heterodata(
-            graph_data,
-            n_out=N_RAW_PARAMS,
-            hidden=hidden,
-            heads=heads,
-            dropout=dropout,
-            n_layers=n_layers,
-        )
+        # Static-only heterogeneous graph encoder (head initialised to exact zero), or absent when
+        # encoder="none" (rungs 2-5: pooled per-well deviations delta only).
+        if encoder == "gnn":
+            self.encoder = HeteroEncoder.from_heterodata(
+                graph_data,
+                n_out=self.n_raw_params,
+                hidden=hidden,
+                heads=heads,
+                dropout=dropout,
+                n_layers=n_layers,
+            )
+        else:
+            self.encoder = None
 
-        # Stage A has no delta parameter at all; Stage B adds per-well delta (always 0 for LWO wells).
-        if stage == "B":
-            self.delta = nn.Parameter(torch.zeros((N, N_RAW_PARAMS), dtype=torch.float32))
+        # Stage A has no delta parameter at all; Stage B (and encoder="none") adds per-well delta
+        # (always 0 for held-out LWO wells).
+        if stage == "B" or encoder == "none":
+            self.delta = nn.Parameter(torch.zeros((N, self.n_raw_params), dtype=torch.float32))
         else:
             self.delta = None
 
@@ -451,7 +637,12 @@ class HybridGNN(nn.Module):
         return gd
 
     def encode(self, graph_data=None):
-        """Run the static-only ``HeteroEncoder`` and select model wells in model order."""
+        """Run the static-only ``HeteroEncoder`` and select model wells in model order.
+
+        Returns exact zeros of shape ``(N, n_raw_params)`` when ``encoder="none"``.
+        """
+        if self.encoder is None:
+            return self.theta_group.new_zeros((int(self.group_of.shape[0]), self.n_raw_params))
         gd = self._resolve_graph(graph_data)
         return self.encoder(gd)[self.well_graph_idx]
 
@@ -463,56 +654,85 @@ class HybridGNN(nn.Module):
 
     def raw_components(self, graph_data=None):
         """Return ``(theta, dev, eff_delta)`` where ``theta = theta_group[group_of] + dev``."""
-        enc = self.encode(graph_data)
         eff_delta = self.effective_delta()
-        dev = enc if eff_delta is None else enc + eff_delta
+        if self.encoder is None:
+            dev = eff_delta
+        else:
+            enc = self.encode(graph_data)
+            dev = enc if eff_delta is None else enc + eff_delta
         theta = self.theta_group[self.group_of] + dev
         return theta, dev, eff_delta
 
     def raw(self, graph_data=None):
-        """Per-well raw parameters ``theta`` of shape ``(N, N_RAW_PARAMS)``."""
+        """Per-well raw parameters ``theta`` of shape ``(N, n_raw_params)``."""
         return self.raw_components(graph_data)[0]
 
     def parameters_physical(self, graph_data=None, *, theta=None):
-        """Decode raw parameters to ``PhysicalParams`` (gains, two-component kernels, buckets)."""
+        """Decode raw parameters to physical gains, kernels, and recharge parameters."""
         p = self.raw(graph_data) if theta is None else theta
         N = p.shape[0]
-        R = N_CHANNELS
+        R_ch = N_CHANNELS
         C = N_RECHARGE
 
-        g_raw = p[:, :R]
-        k_raw = p[:, R:R + R * N_KERNEL_PARAMS].reshape(N, R, N_KERNEL_PARAMS)
-        b_raw = p[:, R + R * N_KERNEL_PARAMS:].reshape(N, C, N_BUCKET_PARAMS)
+        g_raw = p[:, :R_ch]
+        k_end = R_ch + R_ch * self.n_kernel_params
+        k_raw = p[:, R_ch:k_end].reshape(N, R_ch, self.n_kernel_params)
+        r_raw = p[:, k_end:].reshape(N, C, self.n_recharge_params)
 
         sign = self.sign.to(dtype=p.dtype, device=p.device)
         g_scale = self.gain_scale.to(dtype=p.dtype, device=p.device)
         gain = torch.where(sign != 0.0, sign * F.softplus(g_raw), g_raw) * g_scale[:, None]
-        mean_fast, n_fast, mean_slow, n_slow, w_slow = KN.raw_to_kernel_params(k_raw)
-        s_max, kappa, beta = BK.raw_to_params(b_raw)
-        return PhysicalParams(gain, mean_fast, n_fast, mean_slow, n_slow, w_slow, s_max, kappa, beta)
+
+        if self.kernels_kind == "mixture":
+            mean_fast, n_fast, mean_slow, n_slow, w_slow = KN.raw_to_kernel_params(k_raw)
+        else:
+            a_raw, n_raw = k_raw.unbind(-1)
+            a = torch.exp(
+                math.log(R.A_MIN) + torch.sigmoid(a_raw) * (math.log(R.A_MAX) - math.log(R.A_MIN))
+            )
+            n = R.N_MIN + torch.sigmoid(n_raw) * (R.N_MAX - R.N_MIN)
+
+        if self.recharge_model == "bucket":
+            s_max, kappa, beta = BK.raw_to_params(r_raw)
+            if self.kernels_kind == "mixture":
+                return PhysicalParams(gain, mean_fast, n_fast, mean_slow, n_slow, w_slow, s_max, kappa, beta)
+            return SingleBucketParams(gain, a, n, s_max, kappa, beta)
+
+        f = R.F_MAX * torch.sigmoid(r_raw.squeeze(-1))
+        if self.kernels_kind == "mixture":
+            return MixtureLinearParams(gain, mean_fast, n_fast, mean_slow, n_slow, w_slow, f)
+        return SingleLinearParams(gain, a, n, f)
 
     def kernels(self, params):
-        """Two-component Gamma mixture weights ``(N, R, K)`` summing to 1 along ``K``."""
-        return KN.mixture_weights(
-            params.mean_fast,
-            params.n_fast,
-            params.mean_slow,
-            params.n_slow,
-            params.w_slow,
-            K=self.K,
-        )
+        """Kernel weights ``(N, R, K)`` summing to 1 along ``K`` (mixture or single Gamma)."""
+        if self.kernels_kind == "mixture":
+            return KN.mixture_weights(
+                params.mean_fast,
+                params.n_fast,
+                params.mean_slow,
+                params.n_slow,
+                params.w_slow,
+                K=self.K,
+            )
+        lag = torch.arange(self.K, dtype=params.a.dtype, device=params.a.device) + 0.5
+        logk = (params.n[..., None] - 1.0) * torch.log(lag) - lag / params.a[..., None]
+        return torch.softmax(logk, dim=-1)
 
     def stresses(self, X, params):
         """Compute per-(well, channel) weekly stresses ``(N, R, T + K - 1)``.
 
-        Recharge channels pass ``(rain, ETP)`` (mm/week) through ``bucket.bucket``, scale the
-        resulting recharge by ``1 / RECHARGE_SCALE``, and mask inactive channels to zero so
-        initial bucket storage never leaks into wells without that recharge edge.
+        Under ``recharge_model="bucket"``, recharge channels pass ``(rain, ETP)`` (mm/week) through
+        ``bucket.bucket``; under ``recharge_model="linear"``, they compute ``rain - f * ETP``.
+        Both are divided by ``RECHARGE_SCALE`` (10 mm -> cm/week, matching ``response.py``) and
+        inactive channels are masked to zero so initial bucket storage never leaks.
         """
         mask = self.channel_mask.to(dtype=params.gain.dtype, device=params.gain.device)
         P = torch.stack([X[f"rain_{ch}"] for ch in RECHARGE_CHANNELS], dim=1)
         ETP = torch.stack([X[f"ETP_{ch}"] for ch in RECHARGE_CHANNELS], dim=1)
-        R_mm, _ = BK.bucket(P, ETP, params.s_max, params.kappa, params.beta, smooth=self.bucket_smooth)
+        if self.recharge_model == "bucket":
+            R_mm, _ = BK.bucket(P, ETP, params.s_max, params.kappa, params.beta, smooth=self.bucket_smooth)
+        else:
+            R_mm = P - params.f[..., None] * ETP
         R_scaled = (R_mm / RECHARGE_SCALE) * mask[:, :N_RECHARGE, None]
         other = torch.stack([X[NON_RECHARGE_INPUT[ch]] for ch in NON_RECHARGE_CHANNELS], dim=1)
         S = torch.cat([R_scaled, other], dim=1)
@@ -696,22 +916,28 @@ class HybridGNN(nn.Module):
         return pred, c, dev, eff_delta
 
     def shape_penalty(self, graph_data=None, *, dev=None):
-        """Mean squared spread of kernel and bucket raw parameters around the group mean."""
+        """Mean squared spread of kernel and recharge raw parameters around the group mean."""
         d = self.raw_components(graph_data)[1] if dev is None else dev
+        if self.recharge_channels == "local":
+            return (d[:, N_CHANNELS:][:, self.active_param_mask[N_CHANNELS:]] ** 2).mean()
         return (d[:, N_CHANNELS:] ** 2).mean()
 
     def gain_penalty(self, graph_data=None, *, dev=None):
         """Mean squared spread of gain raw parameters around the group mean."""
         d = self.raw_components(graph_data)[1] if dev is None else dev
+        if self.recharge_channels == "local":
+            return (d[:, :N_CHANNELS][:, self.active_param_mask[:N_CHANNELS]] ** 2).mean()
         return (d[:, :N_CHANNELS] ** 2).mean()
 
     def delta_penalty(self, *, eff_delta=None):
-        """Ridge penalty on stage-B ``delta`` over trained wells (0 in stage A)."""
+        """Ridge penalty on ``delta`` over trained wells (0 in stage A)."""
         ed = self.effective_delta() if eff_delta is None else eff_delta
         if ed is None:
             return self.centres.new_zeros(())
         if not bool(self.train_well_mask.any()):
             return ed.new_zeros(())
+        if self.recharge_channels == "local":
+            return (ed[self.train_well_mask][:, self.active_param_mask] ** 2).mean()
         return (ed[self.train_well_mask] ** 2).mean()
 
     def residual_penalty(self):
@@ -791,6 +1017,7 @@ def routed_v5_inputs(
     canal_basins_weekly=None,
     canal_intakes_basin=None,
     reaches=None,
+    canal_series="basin",
 ):
     """Route v5 stresses per well from an export's edges (plan v3 §2 and §3).
 
@@ -799,11 +1026,15 @@ def routed_v5_inputs(
     - ``pump_gw``, ``pump_un``, ``has_pumping``, ``has_pumping_unattributed``, and their declared parts
       ``pump_gw_decl``, ``pump_un_decl`` (facility-years not flagged ``imputed``; plan v3 §3.6);
     - ``river``, ``has_river``;
-    - ``canal``, ``has_canal``: the series of the basins a well's canal edges name (``canal:<basin>``,
-      the weighted mean when a control links several), or the plain-wide ``canal_series`` for an edge
-      from the plain node (the baseline edges of arms A and B); ``canal_mode`` says which.
+    - ``canal``, ``has_canal``: under ``canal_series="basin"`` (default), the series of the basins a
+      well's canal edges name (``canal:<basin>``, the weighted mean when a control links several), or
+      the plain-wide ``canal_series`` for an edge from the plain node (arms A and B); under
+      ``canal_series="plain"``, every canal edge receives the plain's summed series (``CANAL_PLAIN``,
+      for ablation ladder rung 2); ``canal_mode`` says which.
     ``reaches`` is unused since the exports name the basins (kept for callers' signatures).
     """
+    if canal_series not in CANAL_SERIES_MODES:
+        raise ValueError(f"canal_series must be one of {CANAL_SERIES_MODES}, got {canal_series!r}")
     splits = json.loads((DATASET_DIR / "splits.json").read_text())
     wells = pd.read_parquet(DATASET_DIR / "wells.parquet")
     forcing = pd.read_parquet(DATASET_DIR / "forcing_weekly.parquet")
@@ -913,11 +1144,15 @@ def routed_v5_inputs(
     out["has_canal"] = has_canal
     canal_arr = np.zeros((N, T), dtype=float)
     well_basins = {}
-    plain_src = canal_edges["src"].astype(str) == CANAL_PLAIN
-    plain_wells = set(canal_edges.loc[plain_src, "dst"])
-    basin_edges = canal_edges[~plain_src]
-    if plain_wells & set(basin_edges["dst"]):
-        raise ValueError("a well has both plain-wide and basin canal edges")
+    if canal_series == "plain":
+        plain_wells = set(canal_edges["dst"].unique())
+        basin_edges = canal_edges.iloc[0:0]
+    else:
+        plain_src = canal_edges["src"].astype(str) == CANAL_PLAIN
+        plain_wells = set(canal_edges.loc[plain_src, "dst"])
+        basin_edges = canal_edges[~plain_src]
+        if plain_wells & set(basin_edges["dst"]):
+            raise ValueError("a well has both plain-wide and basin canal edges")
 
     modes = []
     if len(basin_edges) and has_canal.any():
@@ -953,7 +1188,7 @@ def routed_v5_inputs(
             canal_arr[i] = np.sum(parts, axis=0)
     if plain_wells:
         modes.append("plain")
-        plain_series = canal_series(pw, pts)
+        plain_series = _plain_canal_series(pw, pts)
         plain = (plain_series / 1e6).reindex(weeks).to_numpy(dtype=float)
         in_record = weeks >= pd.Timestamp(plain_series.index.min())
         plain = np.where(in_record & ~np.isfinite(plain), 0.0, plain)
@@ -975,8 +1210,13 @@ def hybrid_arrays(
     kernel_weeks=KERNEL_WEEKS,
     river_c_wells=(),
     canal_c_wells=(),
+    recharge_channels="three",
 ):
     """Build padded ``HybridGNN`` input tensors, targets, splits, and ``channel_mask``."""
+    if recharge_channels not in RECHARGE_CHANNEL_MODES:
+        raise ValueError(
+            f"recharge_channels must be one of {RECHARGE_CHANNEL_MODES}, got {recharge_channels!r}"
+        )
     P = P.sort_values(["code_bss", "week"])
     codes = list(dict.fromkeys(P["code_bss"]))
     weeks = np.sort(P["week"].unique())
@@ -998,6 +1238,9 @@ def hybrid_arrays(
     has = {}
     for ch in RECHARGE_CHANNELS:
         has[ch] = np.asarray(routed[f"has_{ch}"], dtype=bool)[idx]
+    if recharge_channels == "local":
+        has["recharge_regional"] = np.zeros(N, dtype=bool)
+        has["recharge_leakage"] = np.zeros(N, dtype=bool)
     has["pumping"] = np.asarray(routed["has_pumping"], dtype=bool)[idx]
     has["pumping_unattributed"] = np.asarray(routed["has_pumping_unattributed"], dtype=bool)[idx]
     has_river = np.asarray(routed["has_river"], dtype=bool)[idx]
@@ -1180,6 +1423,11 @@ def train_seed(
     keep_wells=None,
     reliable_from=RELIABLE_PUMPING_FROM,
     imputed_pumping="flat",
+    encoder="gnn",
+    recharge_channels="three",
+    recharge_model="bucket",
+    kernels="mixture",
+    canal_sign="export",
     device=None,
     state_out=None,
     verbose=True,
@@ -1189,11 +1437,13 @@ def train_seed(
 
     ``imputed_pumping`` (plan v3 §3.6, amended 2026-11-28): "flat" trains on ``flat_imputed_pumping``'s
     inputs with ordinary gradients; "hidden" keeps the values and detaches their imputed part (the
-    design of 2026-11-26). Either way, the centres refreshed after training, the validation score and
-    every saved output use the dataset's inputs (``data["X"]``) unchanged. ``monitor`` (diagnostics
-    only, ``src.models.hgnn_diag``) is called after every optimiser step as
+    design of 2026-11-26); "asis" keeps the dataset's values with ordinary gradients (no reliability
+    rule, for ablation ladder rungs 2-4). Either way, the centres refreshed after training, the
+    validation score and every saved output use the dataset's inputs (``data["X"]``) unchanged.
+    ``monitor`` (diagnostics only, ``src.models.hgnn_diag``) is called after every optimiser step as
     ``monitor(phase, step, loss, net)``; it must not change the network or draw random numbers.
 
+    With ``encoder="gnn"`` (default):
     Stage A: ``epochs`` epochs of every parameter except the per-well ``delta`` (absent), so the
     differences between wells must come from the static facts and the graph (plan v3 §3.5).
     Stage B is a refinement of stage A, as the review designed it (fixed 2026-11-26,
@@ -1204,6 +1454,10 @@ def train_seed(
     trains (group means, encoder and residual frozen, dropout off), with its ridge penalty. A
     held-out well's ``delta`` stays 0, so its parameters, contributions and predictions are
     exactly stage A's.
+
+    With ``encoder="none"`` (ablation ladder rungs 2-5, plan v3 §4 and §9 item 3): no ``HeteroEncoder``;
+    ``theta_i = theta_group(i) + delta_i`` trains jointly from epoch 0 for ``epochs + epochs_b``
+    epochs with ridge ``lam_delta`` on ``delta`` (held-out wells keep ``delta = 0``).
 
     Returns ``(net, val_median_nse, epochs, loss_history)`` with ``net`` in ``eval()`` mode
     and ``net.centres`` refreshed on CPU from the observed forcing over every well's observed
@@ -1268,6 +1522,11 @@ def train_seed(
         train_well_mask=keep_wells,
         init_sd=init_sd,
         generator=gen,
+        encoder=encoder,
+        recharge_channels=recharge_channels,
+        recharge_model=recharge_model,
+        kernels=kernels,
+        canal_sign=canal_sign,
     ).to(dev)
 
     if imputed_pumping not in IMPUTED_PUMPING_MODES:
@@ -1276,6 +1535,8 @@ def train_seed(
     if imputed_pumping == "flat":
         X_fit = {k: torch.from_numpy(np.asarray(v, dtype=np.float32)).to(dev)
                  for k, v in flat_imputed_pumping(data["X"], data["weeks"], reliable_from).items()}
+    elif imputed_pumping == "asis":
+        X_fit = {k: v for k, v in X_t.items() if k not in DECLARED_INPUT.values()}
     else:
         X_fit = X_t
     y_t = torch.from_numpy(y_np).to(dev)
@@ -1300,7 +1561,7 @@ def train_seed(
             loss = loss + float(lam_shape) * net.shape_penalty(dev=dev_raw)
         if lam_gain > 0:
             loss = loss + float(lam_gain) * net.gain_penalty(dev=dev_raw)
-        if stage == "B" and lam_delta > 0:
+        if net.delta is not None and lam_delta > 0:
             loss = loss + float(lam_delta) * net.delta_penalty(eff_delta=eff_delta)
         if soft:
             theta_cur = net.theta_group[net.group_of] + dev_raw
@@ -1329,15 +1590,23 @@ def train_seed(
 
     loss_history = []
     t0 = time.time()
-    # Stage A (alone, or as the first phase of stage B): delta, if present, stays exactly 0.
-    net.train()
-    run_phase(epochs, lambda name: name != "delta", "A")
-    n_epochs = int(epochs)
-    if stage == "B":
-        # Stage B refinement: only delta trains; eval mode so the frozen encoder has no dropout noise.
-        net.eval()
-        run_phase(epochs_b, lambda name: name == "delta", "B")
-        n_epochs += int(epochs_b)
+    if encoder == "none":
+        # No graph encoder: train group means and per-well delta jointly from epoch 0 for the full
+        # budget (epochs + epochs_b), so every rung costs the same epochs as the main model.
+        total_epochs = int(epochs) + int(epochs_b)
+        net.train()
+        run_phase(total_epochs, lambda name: True, "B")
+        n_epochs = total_epochs
+    else:
+        # Stage A (alone, or as the first phase of stage B): delta, if present, stays exactly 0.
+        net.train()
+        run_phase(epochs, lambda name: name != "delta", "A")
+        n_epochs = int(epochs)
+        if stage == "B":
+            # Stage B refinement: only delta trains; eval mode so the frozen encoder has no dropout noise.
+            net.eval()
+            run_phase(epochs_b, lambda name: name == "delta", "B")
+            n_epochs += int(epochs_b)
     for param in net.parameters():
         param.requires_grad_(True)
 
@@ -1365,23 +1634,34 @@ def train_seed(
     return net, val_score, n_epochs, loss_history
 
 
-def _merge_constrained_slot(c_df, p_df, constrained_name, free_name, mask, flag_col):
+def _merge_constrained_slot(c_df, p_df, constrained_name, free_name, mask, flag_col, *, kernels="mixture"):
     """Merge a ``<name>_c`` / ``<name>`` slot pair into one logical column in saved outputs."""
     mask = np.asarray(mask, dtype=bool)
     c_df = c_df.assign(**{free_name: c_df[free_name] + c_df[constrained_name]}).drop(
         columns=constrained_name
     )
-    templates = (
-        "gain_{}",
-        "mean_fast_{}_wk",
-        "n_fast_{}",
-        "mean_slow_{}_wk",
-        "n_slow_{}",
-        "w_slow_{}",
-        "impl_mean_lag_{}_wk",
-        "impl_peak_lag_{}_wk",
-        "centre_{}_m",
-    )
+    if kernels == "mixture":
+        templates = (
+            "gain_{}",
+            "mean_fast_{}_wk",
+            "n_fast_{}",
+            "mean_slow_{}_wk",
+            "n_slow_{}",
+            "w_slow_{}",
+            "impl_mean_lag_{}_wk",
+            "impl_peak_lag_{}_wk",
+            "centre_{}_m",
+        )
+    else:
+        templates = (
+            "gain_{}",
+            "a_{}_wk",
+            "n_{}",
+            "mean_lag_{}_wk",
+            "impl_mean_lag_{}_wk",
+            "impl_peak_lag_{}_wk",
+            "centre_{}_m",
+        )
     for tmpl in templates:
         p_df[tmpl.format(free_name)] = np.where(
             mask, p_df[tmpl.format(constrained_name)], p_df[tmpl.format(free_name)]
@@ -1431,30 +1711,46 @@ def seed_outputs(net, data, graph_data=None):
         "group": [data["groups"][g] for g in data["group_of"]],
     })
     gain = params.gain.cpu().numpy()
-    mean_fast = params.mean_fast.cpu().numpy()
-    n_fast = params.n_fast.cpu().numpy()
-    mean_slow = params.mean_slow.cpu().numpy()
-    n_slow = params.n_slow.cpu().numpy()
-    w_slow = params.w_slow.cpu().numpy()
-    s_max = params.s_max.cpu().numpy()
-    kappa = params.kappa.cpu().numpy()
-    beta = params.beta.cpu().numpy()
+    if net.kernels_kind == "mixture":
+        mean_fast = params.mean_fast.cpu().numpy()
+        n_fast = params.n_fast.cpu().numpy()
+        mean_slow = params.mean_slow.cpu().numpy()
+        n_slow = params.n_slow.cpu().numpy()
+        w_slow = params.w_slow.cpu().numpy()
+        for r, ch in enumerate(net.names):
+            p_df[f"gain_{ch}"] = gain[:, r]
+            p_df[f"mean_fast_{ch}_wk"] = mean_fast[:, r]
+            p_df[f"n_fast_{ch}"] = n_fast[:, r]
+            p_df[f"mean_slow_{ch}_wk"] = mean_slow[:, r]
+            p_df[f"n_slow_{ch}"] = n_slow[:, r]
+            p_df[f"w_slow_{ch}"] = w_slow[:, r]
+            p_df[f"impl_mean_lag_{ch}_wk"] = impl_mean[:, r]
+            p_df[f"impl_peak_lag_{ch}_wk"] = impl_peak[:, r]
+            p_df[f"centre_{ch}_m"] = centres[:, r]
+    else:
+        a_val = params.a.cpu().numpy()
+        n_val = params.n.cpu().numpy()
+        for r, ch in enumerate(net.names):
+            p_df[f"gain_{ch}"] = gain[:, r]
+            p_df[f"a_{ch}_wk"] = a_val[:, r]
+            p_df[f"n_{ch}"] = n_val[:, r]
+            p_df[f"mean_lag_{ch}_wk"] = a_val[:, r] * n_val[:, r]
+            p_df[f"impl_mean_lag_{ch}_wk"] = impl_mean[:, r]
+            p_df[f"impl_peak_lag_{ch}_wk"] = impl_peak[:, r]
+            p_df[f"centre_{ch}_m"] = centres[:, r]
 
-    for r, ch in enumerate(net.names):
-        p_df[f"gain_{ch}"] = gain[:, r]
-        p_df[f"mean_fast_{ch}_wk"] = mean_fast[:, r]
-        p_df[f"n_fast_{ch}"] = n_fast[:, r]
-        p_df[f"mean_slow_{ch}_wk"] = mean_slow[:, r]
-        p_df[f"n_slow_{ch}"] = n_slow[:, r]
-        p_df[f"w_slow_{ch}"] = w_slow[:, r]
-        p_df[f"impl_mean_lag_{ch}_wk"] = impl_mean[:, r]
-        p_df[f"impl_peak_lag_{ch}_wk"] = impl_peak[:, r]
-        p_df[f"centre_{ch}_m"] = centres[:, r]
-
-    for c_idx, rch in enumerate(RECHARGE_CHANNELS):
-        p_df[f"s_max_{rch}_mm"] = s_max[:, c_idx]
-        p_df[f"kappa_{rch}"] = kappa[:, c_idx]
-        p_df[f"beta_{rch}"] = beta[:, c_idx]
+    if net.recharge_model == "bucket":
+        s_max = params.s_max.cpu().numpy()
+        kappa = params.kappa.cpu().numpy()
+        beta = params.beta.cpu().numpy()
+        for c_idx, rch in enumerate(RECHARGE_CHANNELS):
+            p_df[f"s_max_{rch}_mm"] = s_max[:, c_idx]
+            p_df[f"kappa_{rch}"] = kappa[:, c_idx]
+            p_df[f"beta_{rch}"] = beta[:, c_idx]
+    else:
+        f_val = params.f.cpu().numpy()
+        for c_idx, rch in enumerate(RECHARGE_CHANNELS):
+            p_df[f"f_{rch}"] = f_val[:, c_idx]
 
     if res is not None:
         p_df["residual_bound_m"] = net.res_bound.cpu().numpy()
@@ -1462,12 +1758,16 @@ def seed_outputs(net, data, graph_data=None):
     river_mask = data.get("river_c_mask")
     if river_mask is None:
         river_mask = np.abs(np.asarray(data["X"]["river_c"])).sum(axis=1) > 0
-    c_df, p_df = _merge_constrained_slot(c_df, p_df, "river_c", "river", river_mask, "river_constrained")
+    c_df, p_df = _merge_constrained_slot(
+        c_df, p_df, "river_c", "river", river_mask, "river_constrained", kernels=net.kernels_kind
+    )
 
     canal_mask = data.get("canal_c_mask")
     if canal_mask is None:
         canal_mask = np.abs(np.asarray(data["X"]["canal_c"])).sum(axis=1) > 0
-    c_df, p_df = _merge_constrained_slot(c_df, p_df, "canal_c", "canal", canal_mask, "canal_constrained")
+    c_df, p_df = _merge_constrained_slot(
+        c_df, p_df, "canal_c", "canal", canal_mask, "canal_constrained", kernels=net.kernels_kind
+    )
 
     return pz, c_df, p_df
 
@@ -1522,7 +1822,29 @@ def build_parser():
     ap.add_argument("--wells", nargs="*", default=None, help="subset of wells (code_bss)")
     ap.add_argument("--imputed-pumping", choices=list(IMPUTED_PUMPING_MODES), default="flat",
                     help="how imputed facility-years train (plan v3 §3.6, amended 2026-11-28): flat over each "
-                         "year with ordinary gradients, or hidden (values kept, gradients detached; pre-amendment)")
+                         "year with ordinary gradients, hidden (values kept, gradients detached; pre-amendment), "
+                         "or asis (dataset values with ordinary gradients, no reliability rule; rungs 2-4)")
+    ap.add_argument("--encoder", choices=list(ENCODER_MODES), default="gnn",
+                    help="parameter encoder (plan v3 §4): gnn (HeteroEncoder, default) or none (pooled delta "
+                         "trained from epoch 0 for epochs + epochs_b, rungs 2-5)")
+    ap.add_argument("--recharge-channels", choices=list(RECHARGE_CHANNEL_MODES), default="three",
+                    help="active recharge channels (plan v3 §4): three (local/regional/leakage, default) or "
+                         "local (regional and leakage masked off, rung 2)")
+    ap.add_argument("--canal-series", choices=list(CANAL_SERIES_MODES), default="basin",
+                    help="canal stress series (plan v3 §4): basin (per river basin, default) or plain (summed "
+                         "plain-wide series for every canal edge, rung 2)")
+    ap.add_argument("--recharge-model", choices=list(RECHARGE_MODEL_MODES), default="bucket",
+                    help="recharge stress model (plan v3 §4): bucket (monotone soil bucket, default) or linear "
+                         "(rain - f * ETP like response.py, rungs 2-3)")
+    ap.add_argument("--kernels", choices=list(KERNEL_MODES), default="mixture",
+                    help="response kernel family (plan v3 §4): mixture (fast + slow Gamma, default) or single "
+                         "(one Gamma kernel with response.py bounds, rungs 2-3)")
+    ap.add_argument("--irrigated-share", action="store_true", default=False,
+                    help="append the CQ15 training-window per-well irrigated share to set B well facts "
+                         "(plan v3 §1 & §5; off by default, never added to arm A)")
+    ap.add_argument("--canal-sign", choices=list(CANAL_SIGN_MODES), default="export",
+                    help="canal sign policy (plan v3 §2 & §5): export (constrain eligible canal edges >= 0, "
+                         "default) or free (Gate 3 rule: every canal edge in the free slot)")
     return ap
 
 
@@ -1578,15 +1900,31 @@ def _canonicalize_args(args, error=None):
         train_start = train_start or R3_STARTS["f50"]
     refit = regime == "refit"
 
+    if args.encoder not in ENCODER_MODES:
+        fail(f"--encoder must be one of {ENCODER_MODES}, got {args.encoder!r}")
+    if args.encoder == "none" and args.stage == "A":
+        fail("--encoder none has no stage A (use default --stage B)")
+    if args.recharge_channels not in RECHARGE_CHANNEL_MODES:
+        fail(f"--recharge-channels must be one of {RECHARGE_CHANNEL_MODES}, got {args.recharge_channels!r}")
+    if args.canal_series not in CANAL_SERIES_MODES:
+        fail(f"--canal-series must be one of {CANAL_SERIES_MODES}, got {args.canal_series!r}")
+    if args.recharge_model not in RECHARGE_MODEL_MODES:
+        fail(f"--recharge-model must be one of {RECHARGE_MODEL_MODES}, got {args.recharge_model!r}")
+    if args.kernels not in KERNEL_MODES:
+        fail(f"--kernels must be one of {KERNEL_MODES}, got {args.kernels!r}")
+    if args.canal_sign not in CANAL_SIGN_MODES:
+        fail(f"--canal-sign must be one of {CANAL_SIGN_MODES}, got {args.canal_sign!r}")
+
     sign_ref = args.sign_ref or ("structure" if args.signs == "structure" else "gate3")
     soft_stresses = args.soft_stresses
+    sign_map = _sign_map_for(args.signs, canal_sign=args.canal_sign)
     if soft_stresses is not None:
         if args.soft is None:
             fail("--soft-stresses needs --soft")
         unknown = sorted(set(soft_stresses) - set(CHANNELS))
         if unknown:
             fail(f"--soft-stresses: unknown channels {unknown}")
-        built_in = [s for s in soft_stresses if SIGN_SETS[args.signs][s] != 0.0]
+        built_in = [s for s in soft_stresses if sign_map[s] != 0.0]
         if built_in:
             fail(f"--soft-stresses {built_in} already have a built-in sign under --signs {args.signs}")
     elif args.soft is not None and args.signs != "none":
@@ -1609,6 +1947,13 @@ def _canonicalize_args(args, error=None):
         "residual": args.residual,
         "reconstruction": args.pumping_reconstruction,
         "only": args.wells,
+        "encoder": args.encoder,
+        "recharge_channels": args.recharge_channels,
+        "canal_series": args.canal_series,
+        "recharge_model": args.recharge_model,
+        "kernels": args.kernels,
+        "irrigated_share": bool(args.irrigated_share),
+        "canal_sign": args.canal_sign,
     }
 
 
@@ -1616,16 +1961,31 @@ def _export_dir(policy="main", dataset=DATASET):
     return PROCESSED / "kg" / f"export_{dataset}_{policy}"
 
 
-def _build_graph_for_arm(arm, policy="main", train_start=None, dataset=DATASET):
+def _build_graph_for_arm(arm, policy="main", train_start=None, dataset=DATASET, irrigated_share=False):
     """Build the static ``HeteroData`` for ``arm`` (including control arms from ``load_arm``)."""
     exp_dir = _export_dir(policy, dataset)
     if arm in FACT_ARMS:
-        return build_well_graph(exp_dir, features=arm, train_start=train_start, policy=policy)
+        return build_well_graph(
+            exp_dir,
+            features=arm,
+            train_start=train_start,
+            policy=policy,
+            irrigated_share=bool(irrigated_share and arm == "B"),
+        )
     kind, draw = RT.parse_arm(arm)
     if draw is None and kind in ("C", "D"):
-        return build_heterodata(exp_dir, arm, train_start=train_start, policy=policy)
+        return build_heterodata(
+            exp_dir, arm, train_start=train_start, policy=policy, irrigated_share=irrigated_share
+        )
     edges, _ = RT.load_arm(arm, policy, dataset)
-    return build_heterodata(exp_dir, arm, tables={"edges": edges}, train_start=train_start, policy=policy)
+    return build_heterodata(
+        exp_dir,
+        arm,
+        tables={"edges": edges},
+        train_start=train_start,
+        policy=policy,
+        irrigated_share=irrigated_share,
+    )
 
 
 def prepare(args, *, error=None, verbose=True):
@@ -1635,10 +1995,11 @@ def prepare(args, *, error=None, verbose=True):
             error(msg)
         raise ValueError(msg)
 
-    config_args = args_from_config(vars(args))
-    opt = _canonicalize_args(config_args, error=error)
+    full_args = args_from_config(vars(args))
+    opt = _canonicalize_args(full_args, error=error)
     if opt["stage"] == "A":
-        config_args.epochs_b = 0      # no refinement phase: keep stage-A configs independent of it
+        full_args.epochs_b = 0      # no refinement phase: keep stage-A configs independent of it
+    config_args = _config_namespace(full_args)
     arm, policy = opt["arm"], opt["policy"]
     train_start = opt["train_start"]
 
@@ -1650,18 +2011,26 @@ def prepare(args, *, error=None, verbose=True):
             fail(f"unknown wells: {missing}")
         P = P[P["code_bss"].isin(opt["only"])]
 
-    routed = routed_v5_inputs("baseline" if arm in FACT_ARMS else arm, policy, reconstruction=opt["reconstruction"])
+    routed = routed_v5_inputs(
+        "baseline" if arm in FACT_ARMS else arm,
+        policy,
+        reconstruction=opt["reconstruction"],
+        canal_series=opt["canal_series"],
+    )
     river_c = constrained_wells("river", policy=policy)
-    canal_c = constrained_wells("canal", policy=policy)
+    canal_c = set() if opt["canal_sign"] == "free" else constrained_wells("canal", policy=policy)
     data = hybrid_arrays(
         P,
         routed,
-        kernel_weeks=config_args.kernel_weeks,
+        kernel_weeks=full_args.kernel_weeks,
         river_c_wells=river_c,
         canal_c_wells=canal_c,
+        recharge_channels=opt["recharge_channels"],
     )
 
-    graph_data, graph_index = _build_graph_for_arm(arm, policy=policy, train_start=train_start)
+    graph_data, graph_index = _build_graph_for_arm(
+        arm, policy=policy, train_start=train_start, irrigated_share=opt["irrigated_share"]
+    )
     well_map = graph_index["well"]
     missing_graph = [c for c in data["codes"] if c not in well_map]
     if missing_graph:
@@ -1706,30 +2075,39 @@ def prepare(args, *, error=None, verbose=True):
     fp_extra["graph_well_x_sha256_16"] = graph_hash
 
     fingerprint = run_fingerprint(config_args, inputs, fp_extra)
+    eff_signs = _sign_map_for(opt["signs"], canal_sign=opt["canal_sign"])
+    eff_sign_ref = (
+        _sign_map_for(opt["sign_ref"], canal_sign=opt["canal_sign"])
+        if opt["sign_ref"] == "gate3"
+        else SIGN_SETS[opt["sign_ref"]]
+    )
     schema = {
         "model": "hybrid_gnn_v2",
         "nodes": data["codes"],
         "weeks": [str(data["weeks"][0])[:10], str(data["weeks"][-1])[:10]],
         "inputs": inputs,
         "channels": list(CHANNELS),
-        "signs": {ch: SIGN_SETS[opt["signs"]][ch] for ch in CHANNELS},
-        "sign_ref": {ch: SIGN_SETS[opt["sign_ref"]][ch] for ch in CHANNELS},
+        "signs": {ch: eff_signs[ch] for ch in CHANNELS},
+        "sign_ref": {ch: eff_sign_ref[ch] for ch in CHANNELS},
         "arm": arm,
         "policy": policy,
         "stage": opt["stage"],
         "regime": opt["regime"],
         "reliable_pumping_from": RELIABLE_PUMPING_FROM,
         "pumping_record_start": routed["pumping_record_start"],
-        "epochs_b": config_args.epochs_b,
+        "epochs_b": full_args.epochs_b,
         "canal_mode": routed["canal_mode"],
         "well_canal_basin": routed["well_canal_basin"],
         "groups": data["groups"],
         "group_of": data["group_of"].tolist(),
-        "kernel_weeks": config_args.kernel_weeks,
+        "kernel_weeks": full_args.kernel_weeks,
         "n_slow_min": N_SLOW_MIN,
         "residual": opt["residual"],
         "export": routed.get("export"),
     }
+    for key, default in R4_OPTION_DEFAULTS.items():
+        if opt[key] != default:
+            schema[key] = opt[key]
 
     model_kwargs = {
         "group_of": data["group_of"],
@@ -1741,16 +2119,21 @@ def prepare(args, *, error=None, verbose=True):
         "signs": opt["signs"],
         "sign_ref": opt["sign_ref"],
         "soft_stresses": opt["soft_stresses"],
-        "kernel_weeks": config_args.kernel_weeks,
-        "hidden": config_args.hidden,
-        "heads": config_args.heads,
-        "dropout": config_args.dropout,
-        "n_layers": config_args.n_layers,
-        "bucket_smooth": config_args.bucket_smooth,
+        "kernel_weeks": full_args.kernel_weeks,
+        "hidden": full_args.hidden,
+        "heads": full_args.heads,
+        "dropout": full_args.dropout,
+        "n_layers": full_args.n_layers,
+        "bucket_smooth": full_args.bucket_smooth,
         "residual": opt["residual"],
         "residual_basis": res_basis,
         "residual_bound": res_bound,
         "train_well_mask": keep_wells,
+        "encoder": opt["encoder"],
+        "recharge_channels": opt["recharge_channels"],
+        "recharge_model": opt["recharge_model"],
+        "kernels": opt["kernels"],
+        "canal_sign": opt["canal_sign"],
     }
 
     if verbose:
@@ -1871,6 +2254,11 @@ def main():
             train_mask=prep["train_mask"],
             keep_wells=prep["keep_wells"],
             imputed_pumping=prep["config_args"].imputed_pumping,
+            encoder=prep["encoder"],
+            recharge_channels=prep["recharge_channels"],
+            recharge_model=prep["recharge_model"],
+            kernels=prep["kernels"],
+            canal_sign=prep["canal_sign"],
             state_out=state,
             verbose=True,
         )

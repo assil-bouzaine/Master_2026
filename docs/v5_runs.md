@@ -73,9 +73,10 @@ box (to be priced after T100's speed-ups), the v5 GPU baselines and the Track 1 
 
 ## 5. Code still missing before the R4 runs (to brief after the tuning is pulled)
 
-1. **Ladder rungs 2–5** in `hybrid_gnn.py` as options whose defaults keep the main model bit for bit: no centring
-   (free intercept), raw gains instead of sd units, one recharge channel and the plain canal, linear recharge and a
-   single Gamma kernel, no pumping-reliability rule; rung 1 is `response.py` on the v5 export (check it runs).
+1. **Ladder rungs 2–5** in `hybrid_gnn.py` as options whose defaults keep the main model bit for bit (plan v3 §9 item 3;
+   T103): `--encoder none`, `--recharge-channels local`, `--canal-series plain`, `--recharge-model linear`, `--kernels
+   single`, `--imputed-pumping asis`; centring and sd gains stay on (they are rung 2's addition: the free intercept and
+   raw gains belong to rung 1, v4's `response.py` on v5 data with `--pre-record mean`, T104).
 2. **The CQ15 with/without row:** the irrigated share as an extra well fact (set B), off by default.
 3. **The free canal sign** (Gate 3's rule) as an option: every canal edge in the free slot.
 4. **v5 blocks in `scripts/run_v5_cpu.sh`** with a dry run (`P5_DRYRUN=1`), locked until `P5_CONFIRMED=1`, and the

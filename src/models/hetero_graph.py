@@ -37,7 +37,11 @@ Graph structure and features
   every column that has gaps in the export's edge table.
 - Node features:
   - ``well``: ``statics.static_table(features="B", ...)`` standardised with
-    ``statics.standardise`` (continuous columns mean 0 / sd 1, flags unchanged).
+    ``statics.standardise`` (continuous columns mean 0 / sd 1, flags unchanged). When
+    ``irrigated_share=True`` (plan v3 §1 and §5 CQ15 with/without row), adds the training-window
+    mean Sentinel-2 ``share_positive`` from ``irrigation_s2_wells.parquet`` (standardised the
+    same way, plus an unstandardised ``irrigated_share_missing`` flag only if any well is missing)
+    to set B; arm A (set A) never receives it.
   - ``facility``: ``log1p`` of mean annual declared volume (training window, global declared
     year denominator as in ``statics.declared_volumes``), dominant training-window use one-hot
     (drinking water, irrigation, industry, other), and groundwater source flag; standardised
@@ -138,10 +142,33 @@ def _standardise_matrix(df):
     return Z, names, {"mean": means.to_dict(), "sd": sds.to_dict()}
 
 
+def _irrigated_share_series(codes, start, end, tables):
+    """Per-well CQ15 training-window mean ``share_positive`` from ``irrigation_s2_wells.parquet``.
+
+    Uses only numeric calendar years strictly inside ``[start.year, end.year]`` (never 2020+
+    years). Falls back to ``year == "train"`` only if a synthetic table carries summary rows
+    without numeric years.
+    """
+    irr = _load_table(tables, "irrigation_s2_wells", DATASET_DIR / "irrigation_s2_wells.parquet")
+    yr_num = pd.to_numeric(irr["year"], errors="coerce")
+    if yr_num.notna().any():
+        sub = irr.loc[yr_num.between(start.year, end.year), ["code_bss", "share_positive"]]
+        agg = sub.groupby("code_bss")["share_positive"].mean()
+    else:
+        sub = irr.loc[irr["year"].astype(str) == "train", ["code_bss", "share_positive"]]
+        agg = sub.groupby("code_bss")["share_positive"].mean()
+    return agg.reindex(codes).astype(float)
+
+
 def _well_features(codes, train_start, policy, tables, static_edges, pumping_weekly, pumping_points,
-                   features="B"):
+                   features="B", irrigated_share=False):
     """Well static features: statics.static_table(features) in export well order, standardised
-    (set B, the knowledge-graph facts, for every graph arm; set A only for arm A)."""
+    (set B, the knowledge-graph facts, for every graph arm; set A only for arm A).
+
+    When ``irrigated_share=True`` and ``features == "B"`` (plan v3 §1, §5 CQ15 row), appends
+    the standardised training-window ``irrigated_share`` (and an unstandardised 0/1
+    ``irrigated_share_missing`` flag if any well lacks a value). Arm A never receives it.
+    """
     statics_tables = {
         "wells": _load_table(tables, "wells", DATASET_DIR / "wells.parquet"),
         "pumping_weekly": pumping_weekly,
@@ -150,7 +177,27 @@ def _well_features(codes, train_start, policy, tables, static_edges, pumping_wee
     }
     raw = statics.static_table(features=features, train_start=train_start, policy=policy, tables=statics_tables)
     raw = raw.reindex(codes)
-    return statics.standardise(raw)
+    Z, names, stats = statics.standardise(raw)
+    if irrigated_share and features == "B":
+        start, end, _ = statics.training_window(train_start)
+        share = _irrigated_share_series(codes, start, end, tables)
+        has_known = bool(share.notna().any())
+        mean = float(share.mean()) if has_known else 0.0
+        raw_sd = float(share.std(ddof=0)) if has_known else 0.0
+        sd = 1.0 if (not np.isfinite(raw_sd) or raw_sd == 0.0) else raw_sd
+        scaled = ((share - mean) / sd).fillna(0.0).to_numpy(dtype=np.float32)[:, None]
+        extra_cols = [scaled]
+        names = list(names) + ["irrigated_share"]
+        stats = {"mean": dict(stats["mean"]), "sd": dict(stats["sd"])}
+        stats["mean"]["irrigated_share"] = mean
+        stats["sd"]["irrigated_share"] = sd
+        if bool(share.isna().any()):
+            extra_cols.append(share.isna().to_numpy(dtype=np.float32)[:, None])
+            names.append("irrigated_share_missing")
+            stats["mean"]["irrigated_share_missing"] = 0.0
+            stats["sd"]["irrigated_share_missing"] = 1.0
+        Z = np.hstack([Z, *extra_cols]).astype(np.float32, copy=False)
+    return Z, names, stats
 
 
 def _facility_features(codes, start, end, pumping_weekly, pumping_points):
@@ -366,7 +413,7 @@ def _resolve_endpoint_types(edges, nodes, col, type_col):
     return pd.Series(resolved, index=edges.index, dtype=object)
 
 
-def build_heterodata(export_dir, arm, tables=None, train_start=None, policy="main"):
+def build_heterodata(export_dir, arm, tables=None, train_start=None, policy="main", irrigated_share=False):
     """Build a PyG ``HeteroData`` and per-type node index from a KG export.
 
     Parameters
@@ -380,12 +427,16 @@ def build_heterodata(export_dir, arm, tables=None, train_start=None, policy="mai
     tables : dict[str, pd.DataFrame], optional
         Optional table overrides (any subset of ``nodes``, ``edges``, ``static_edges``,
         ``wells``, ``pumping_weekly``, ``pumping_points``, ``forcing_weekly``,
-        ``rivers_weekly``, ``canal_basins_weekly``). Caller tables are never modified.
+        ``rivers_weekly``, ``canal_basins_weekly``, ``irrigation_s2_wells``). Caller tables
+        are never modified.
     train_start : str, optional
         Optional R3 window start (passed to ``statics.training_window``). Defaults to the
         dataset's full training start (2005-01-01).
     policy : str, default ``"main"``
         Export policy name recorded on the graph and passed to ``statics.static_table``.
+    irrigated_share : bool, default ``False``
+        When ``True``, appends the CQ15 per-well training-window ``irrigated_share`` fact
+        (``irrigation_s2_wells.parquet``) to set B's well features (plan v3 §1, §5).
 
     Returns
     -------
@@ -431,7 +482,8 @@ def build_heterodata(export_dir, arm, tables=None, train_start=None, policy="mai
         codes = list(code_map.keys())
         if ntype == "well":
             Z, feat_names, _ = _well_features(
-                codes, train_start, policy, tables, static_edges, pumping_weekly, pumping_points
+                codes, train_start, policy, tables, static_edges, pumping_weekly, pumping_points,
+                irrigated_share=irrigated_share,
             )
         elif ntype == "facility":
             Z, feat_names, _ = _facility_features(codes, start, end, pumping_weekly, pumping_points)
@@ -508,13 +560,15 @@ def build_heterodata(export_dir, arm, tables=None, train_start=None, policy="mai
     return data, index
 
 
-def build_well_graph(export_dir, features, codes=None, tables=None, train_start=None, policy="main"):
+def build_well_graph(export_dir, features, codes=None, tables=None, train_start=None, policy="main",
+                     irrigated_share=False):
     """Arms A and B of analysis plan v3 §5 ("facts, no graph"): a HeteroData holding only the wells,
     with fact set ``features`` ("A": the baseline facts; "B": the knowledge-graph facts, the same as
     every graph arm's wells), and no edge type at all. ``HeteroEncoder`` then reduces to a small network
     applied to each well's own facts (input projection, ELU, head): no message passing, so a well's
     parameters depend on its own facts only. Returns ``(data, index)`` like ``build_heterodata``;
-    ``codes`` (default: the export's wells in node order) fixes the well order."""
+    ``codes`` (default: the export's wells in node order) fixes the well order. ``irrigated_share``
+    adds the CQ15 training-window share to set B only (arm A never receives it)."""
     export_path = Path(export_dir) if export_dir is not None else None
     start, end, _ = statics.training_window(train_start)
     if codes is None:
@@ -533,7 +587,8 @@ def build_well_graph(export_dir, features, codes=None, tables=None, train_start=
         pumping_weekly = _load_table(tables, "pumping_weekly", DATASET_DIR / "pumping_weekly.parquet")
         pumping_points = _load_table(tables, "pumping_points", DATASET_DIR / "pumping_points.parquet")
     Z, feat_names, _ = _well_features(codes, train_start, policy, tables, static_edges, pumping_weekly,
-                                      pumping_points, features=features)
+                                      pumping_points, features=features,
+                                      irrigated_share=bool(irrigated_share and features == "B"))
     data = HeteroData()
     data["well"].x = torch.from_numpy(np.ascontiguousarray(Z, dtype=np.float32))
     data["well"].feature_names = list(feat_names)

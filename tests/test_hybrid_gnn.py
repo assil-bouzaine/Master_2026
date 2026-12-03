@@ -40,10 +40,21 @@ Checks:
    (x, edge_index, edge_attr) reach HeteroEncoder, and perturbing stresses leaves encoder
    output and physical parameters bit-for-bit unchanged; zero-training real v5 forward pass
    (arms C and D, K = 416, basin canals) checks shapes, alignment, masking, and centring, and that
-   pumping before the pumping record (1990-2002) is the well's training mean, not 0.
+   pumping before the pumping record (1990-2002) is the well's training mean, not 0; verifies
+   real v5 default fingerprints for arms A–D match pre-T103 reference values.
+8. Defaults unchanged (R4 prep): initial state_dict, 3+2-epoch losses, predictions, saved
+   outputs and run_fingerprint match pre-T103 reference values bit for bit; config.json omits
+   default R4 keys and records non-default ones; args_from_config fills missing R4 keys with the
+   main model's defaults.
+9. Each R4 option changes what it should and nothing else: recharge_channels=local,
+   canal_series=plain, recharge_model=linear, kernels=single, encoder=none, imputed_pumping=asis,
+   --irrigated-share (set B +1 col, arm A unchanged, training-window isolation, missing flag),
+   --canal-sign free, plus rung-2 replay.
+10. Finite-difference sign test passes with 0 violations for ladder rungs 2–6.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -129,12 +140,13 @@ def _to_torch(X):
 
 
 def _randomise_net(net, seed=7, spread=2.0):
-    """Randomise group means, encoder output head, delta, and residual MLP weights."""
+    """Randomise group means, encoder output head (when present), delta, and residual MLP weights."""
     g = torch.Generator().manual_seed(seed)
     with torch.no_grad():
         net.theta_group.normal_(0.0, spread, generator=g)
-        net.encoder.head.weight.normal_(0.0, 0.5, generator=g)
-        net.encoder.head.bias.normal_(0.0, 0.3, generator=g)
+        if net.encoder is not None:
+            net.encoder.head.weight.normal_(0.0, 0.5, generator=g)
+            net.encoder.head.bias.normal_(0.0, 0.3, generator=g)
         if net.delta is not None:
             net.delta.normal_(0.0, spread * 0.5, generator=g)
         if net.residual_mlp is not None:
@@ -983,9 +995,18 @@ def test_encoder_never_sees_stress_and_v5_forward():
         with TemporaryDirectory() as tmp_cache, patch.object(
             F_mod, "CACHE", Path(tmp_cache) / "panel.parquet"
         ):
+            v5_ref_fp = {
+                "A": "67b7fcde9d23dea4",
+                "B": "7e88f27a51db3465",
+                "C": "00526114bdc8a9e8",
+                "D": "cc1f3314de173da8",
+            }
             for arm in ("C", "D"):
                 args = H.build_parser().parse_args(["--arm", arm, "--stage", "B", "--epochs", "1"])
                 prep = H.prepare(args, verbose=False)
+                # Default real-v5 fingerprint unchanged from pre-T103 main model (verified at default epochs).
+                prep_def = H.prepare(H.build_parser().parse_args(["--arm", arm]), verbose=False)
+                assert prep_def["fingerprint"] == v5_ref_fp[arm], (arm, prep_def["fingerprint"])
                 data = prep["data"]
                 gd = prep["graph_data"]
                 # Check well-order alignment between data["codes"] and graph_data["well"].node_codes.
@@ -1054,6 +1075,8 @@ def test_encoder_never_sees_stress_and_v5_forward():
             for arm, width in (("A", 6), ("B", 14)):
                 args = H.build_parser().parse_args(["--arm", arm, "--stage", "B", "--epochs", "1"])
                 prep = H.prepare(args, verbose=False)
+                prep_def = H.prepare(H.build_parser().parse_args(["--arm", arm]), verbose=False)
+                assert prep_def["fingerprint"] == v5_ref_fp[arm], (arm, prep_def["fingerprint"])
                 gd = prep["graph_data"]
                 assert gd.node_types == ["well"] and gd.edge_types == [], (arm, gd.node_types, gd.edge_types)
                 assert tuple(gd["well"].x.shape) == (65, width), (arm, tuple(gd["well"].x.shape))
@@ -1083,6 +1106,583 @@ def test_encoder_never_sees_stress_and_v5_forward():
           f"wild stresses -> identical params); real export check: {v5_msg}")
 
 
+# ---------------------------------------------------------------------------
+# 8. Defaults unchanged (bit-identical to pre-T103 main model)
+# ---------------------------------------------------------------------------
+
+def _default_ref_fixture():
+    """Deterministic 3-well toy fixture used to verify bit-identical defaults against pre-T103."""
+    N, T, K = 3, 60, 16
+    weeks = pd.date_range("2011-01-02", periods=T, freq="W-SUN")
+    graph = _toy_graph(N, seed=91)
+    X_np, river_c_mask, canal_c_mask = _toy_stresses(N, T, K, seed=92)
+    ch_mask = np.ones((N, H.N_CHANNELS), dtype=bool)
+    ch_mask[:, H.CHANNELS.index("river_c")] = river_c_mask
+    ch_mask[:, H.CHANNELS.index("river")] = ~river_c_mask
+    ch_mask[:, H.CHANNELS.index("canal_c")] = canal_c_mask
+    ch_mask[:, H.CHANNELS.index("canal")] = ~canal_c_mask
+
+    rng = np.random.default_rng(93)
+    head = np.cumsum(rng.normal(0.0, 0.15, (N, T)), axis=1)
+    split = np.array(["train"] * 45 + ["validation"] * (T - 45))[None, :].repeat(N, axis=0)
+    mu = head[:, :45].mean(axis=1, keepdims=True).repeat(T, axis=1)
+    sd = np.maximum(head[:, :45].std(axis=1, keepdims=True), 0.1).repeat(T, axis=1)
+    toy = {
+        "codes": [f"w{i}" for i in range(N)],
+        "weeks": weeks.to_numpy(),
+        "X": X_np,
+        "head": head.astype(np.float64),
+        "mu": mu.astype(np.float64),
+        "sd": sd.astype(np.float64),
+        "split": split,
+        "core": np.ones((N, T), dtype=bool),
+        "groups": ["g0"],
+        "group_of": np.zeros(N, dtype=np.int64),
+        "channel_mask": ch_mask,
+        "river_c_mask": river_c_mask,
+        "canal_c_mask": canal_c_mask,
+    }
+    return toy, graph, K
+
+
+def test_defaults_unchanged():
+    """Every new R4 option at its default reproduces pre-T103 Hybrid-GNN v2 bit for bit.
+
+    Reference hashes and losses below were printed from the untouched pre-T103 module
+    before editing src/models/hybrid_gnn.py (documented in results/_agents/reports/T103.md).
+    """
+    toy, graph, K = _default_ref_fixture()
+
+    # 8a. Initial state_dict keys and exact float32 bytes unchanged.
+    torch.manual_seed(0)
+    gen = torch.Generator().manual_seed(0)
+    net0 = H.HybridGNN(
+        graph_data=graph,
+        group_of=toy["group_of"],
+        n_groups=1,
+        gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"],
+        stage="B",
+        signs="gate3",
+        kernel_weeks=K,
+        dropout=0.0,
+        init_sd=0.2,
+        generator=gen,
+    )
+    init_sha = hashlib.sha256(b"".join(
+        k.encode() + np.ascontiguousarray(v.detach().cpu().numpy()).tobytes()
+        for k, v in net0.state_dict().items()
+    )).hexdigest()
+    assert len(net0.state_dict()) == 161, len(net0.state_dict())
+    assert init_sha == "a0f20171c6eff207f6a98248c7b43b6f8cac295d7d89f2d118317dc666f6d3f0", init_sha
+
+    # 8b. Exact losses over 3 stage-A + 2 stage-B epochs, exact predictions, exact saved outputs.
+    net, _, n_ep, losses = H.train_seed(
+        seed=0,
+        data=toy,
+        graph_data=graph,
+        epochs=3,
+        epochs_b=2,
+        lr=1e-2,
+        lam_shape=0.05,
+        lam_gain=0.01,
+        lam_delta=0.05,
+        kernel_weeks=K,
+        dropout=0.0,
+        device="cpu",
+        verbose=False,
+    )
+    want_losses = [
+        0.9899513125419617,
+        0.9274183511734009,
+        0.7840827107429504,
+        0.7108814120292664,
+        0.706919252872467,
+    ]
+    assert n_ep == 5 and losses == want_losses, (n_ep, losses, want_losses)
+
+    with torch.no_grad():
+        pred = net(_to_torch(toy["X"])).numpy()
+    pz, c_df, p_df = H.seed_outputs(net, toy, graph)
+    pred_sha = hashlib.sha256(np.ascontiguousarray(pred, dtype=np.float32).tobytes()).hexdigest()
+    pz_sha = hashlib.sha256(np.ascontiguousarray(pz, dtype=np.float32).tobytes()).hexdigest()
+    contrib_sha = hashlib.sha256(
+        c_df.drop(columns=["code_bss", "week"]).to_numpy(dtype=np.float32).tobytes()
+    ).hexdigest()
+    params_sha = hashlib.sha256(
+        p_df.drop(columns=["code_bss", "group", "river_constrained", "canal_constrained"])
+        .to_numpy(dtype=np.float64)
+        .tobytes()
+    ).hexdigest()
+    assert pred_sha == "cd5883e470e5b56aa3f4581e114b22c2ccf7c52a5e463db9abe497dbefb0d7de", pred_sha
+    assert pz_sha == "1ec29630b12f1516899c1c18491b02fec9071704028c467b828fcb5c1e957c25", pz_sha
+    assert contrib_sha == "81d543ab4d6ab1a01e2e57f32e824a25e666ffe3a31cac4c3f9d4c6ee6291db9", contrib_sha
+    assert len(p_df.columns) == 76, len(p_df.columns)
+    assert params_sha == "fcf6bda4c26578fd0eb8c29264b8eaa45975e7e2217e6ef7b6fee61af968bd39", params_sha
+
+    # 8c. run_fingerprint and config.json omit default R4 keys; non-default values are recorded and
+    # change the fingerprint; args_from_config on an old config (no new keys) equals the main model.
+    args_def = H.build_parser().parse_args(["--arm", "D"])
+    fp_def = H.run_fingerprint(args_def, ["toy"], {"model": "hybrid_gnn_v2"})
+    assert fp_def == "46eb376213f950df", fp_def
+
+    with TemporaryDirectory() as tmp:
+        out_def = Path(tmp) / "def"
+        out_def.mkdir()
+        fp_written = H.write_config(out_def, args_def, ["toy"], {"model": "hybrid_gnn_v2"})
+        assert fp_written == fp_def
+        cfg_def = json.loads((out_def / "config.json").read_text(encoding="utf-8"))
+        for k in H.R4_OPTION_DEFAULTS:
+            assert k not in cfg_def, f"default R4 option {k!r} must not enter default config.json"
+        # Old main-model config (has imputed_pumping='flat', no R4 keys) loads identically to default CLI.
+        rebuilt = H.args_from_config(cfg_def)
+        assert vars(rebuilt) == vars(args_def), (vars(rebuilt), vars(args_def))
+
+        # Every non-default R4 option IS recorded in config.json and changes the fingerprint.
+        non_defaults = [
+            (["--encoder", "none"], "encoder", "none"),
+            (["--recharge-channels", "local"], "recharge_channels", "local"),
+            (["--canal-series", "plain"], "canal_series", "plain"),
+            (["--recharge-model", "linear"], "recharge_model", "linear"),
+            (["--kernels", "single"], "kernels", "single"),
+            (["--imputed-pumping", "asis"], "imputed_pumping", "asis"),
+            (["--irrigated-share"], "irrigated_share", True),
+            (["--canal-sign", "free"], "canal_sign", "free"),
+        ]
+        for idx_opt, (flags, key, want_val) in enumerate(non_defaults):
+            a_mod = H.build_parser().parse_args(["--arm", "D", *flags])
+            fp_mod = H.run_fingerprint(a_mod, ["toy"], {"model": "hybrid_gnn_v2"})
+            assert fp_mod != fp_def, f"{flags} did not change fingerprint"
+            out_mod = Path(tmp) / f"mod_{idx_opt}"
+            out_mod.mkdir()
+            H.write_config(out_mod, a_mod, ["toy"], {"model": "hybrid_gnn_v2"})
+            cfg_mod = json.loads((out_mod / "config.json").read_text(encoding="utf-8"))
+            assert cfg_mod[key] == want_val, (key, cfg_mod.get(key))
+            assert getattr(H.args_from_config(cfg_mod), key) == want_val
+
+    print("  8. defaults unchanged: init state_dict (161 tensors), 3+2-epoch losses, pred, pz, contrib, "
+          f"params (76 cols) and run_fingerprint ({fp_def}) bit-identical to pre-T103; "
+          "args_from_config(old) == main model; non-default R4 keys recorded & change fingerprint")
+
+
+# ---------------------------------------------------------------------------
+# 9. Each R4 option changes what it should and nothing else
+# ---------------------------------------------------------------------------
+
+def test_r4_options_individually():
+    toy, graph, K = _default_ref_fixture()
+    N, T = toy["head"].shape
+    X_t = _to_torch(toy["X"])
+
+    # 9a. --recharge-channels local: regional & leakage stresses/contributions = 0, no params trained.
+    net_loc = H.HybridGNN(
+        graph_data=graph,
+        group_of=toy["group_of"],
+        n_groups=1,
+        gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"],
+        kernel_weeks=K,
+        dropout=0.0,
+        recharge_channels="local",
+    )
+    reg_idx = H.CHANNELS.index("recharge_regional")
+    leak_idx = H.CHANNELS.index("recharge_leakage")
+    loc_idx = H.CHANNELS.index("recharge_local")
+    assert float(net_loc.channel_mask[:, reg_idx].sum()) == 0.0
+    assert float(net_loc.channel_mask[:, leak_idx].sum()) == 0.0
+    assert float(net_loc.channel_mask[:, loc_idx].sum()) == N
+    with torch.no_grad():
+        p_loc = net_loc.parameters_physical()
+        S_loc = net_loc.stresses(X_t, p_loc)
+        c_loc = net_loc.contributions(X_t)
+    assert float(S_loc[:, reg_idx].abs().max()) == 0.0
+    assert float(S_loc[:, leak_idx].abs().max()) == 0.0
+    assert float(c_loc[:, reg_idx].abs().max()) == 0.0
+    assert float(c_loc[:, leak_idx].abs().max()) == 0.0
+    assert float(c_loc[:, loc_idx].abs().max()) > 1e-4
+
+    # Train 2+1 steps with encoder='none' and recharge_channels='local': inactive channel params untouched.
+    torch.manual_seed(0)
+    gen_loc = torch.Generator().manual_seed(0)
+    ref_loc = H.HybridGNN(
+        graph_data=None, group_of=toy["group_of"], n_groups=1, gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"], kernel_weeks=K, init_sd=0.2, generator=gen_loc,
+        encoder="none", recharge_channels="local",
+    )
+    init_tg = ref_loc.theta_group.detach().clone()
+    fit_loc, _, _, _ = H.train_seed(
+        seed=0, data=toy, graph_data=None, epochs=2, epochs_b=1, lr=1e-2,
+        lam_shape=0.05, lam_gain=0.05, lam_delta=0.05, kernel_weeks=K,
+        encoder="none", recharge_channels="local", device="cpu", verbose=False,
+    )
+    inactive_cols = ~fit_loc.active_param_mask
+    assert torch.equal(fit_loc.theta_group.detach()[:, inactive_cols], init_tg[:, inactive_cols])
+    assert float(fit_loc.delta.detach()[:, inactive_cols].abs().max()) == 0.0
+    assert float(fit_loc.delta.detach()[:, loc_idx].abs().max()) > 1e-5
+
+    # 9b. --recharge-model linear: no bucket parameters, stress == (rain - f * ETP) / 10.0.
+    net_lin = H.HybridGNN(
+        graph_data=graph,
+        group_of=toy["group_of"],
+        n_groups=1,
+        gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"],
+        kernel_weeks=K,
+        recharge_model="linear",
+    )
+    assert net_lin.n_raw_params == H.N_RAW_PARAMS - H.N_RECHARGE * (H.N_BUCKET_PARAMS - 1)
+    _randomise_net(net_lin, seed=94, spread=1.0)
+    net_lin.eval()
+    with torch.no_grad():
+        p_lin = net_lin.parameters_physical()
+        assert hasattr(p_lin, "f") and not hasattr(p_lin, "s_max")
+        assert (p_lin.f > 0.0).all() and (p_lin.f < R.F_MAX).all()
+        S_lin = net_lin.stresses(X_t, p_lin)
+        for c_i, rch in enumerate(H.RECHARGE_CHANNELS):
+            want = (X_t[f"rain_{rch}"] - p_lin.f[:, c_i:c_i + 1] * X_t[f"ETP_{rch}"]) / H.RECHARGE_SCALE
+            assert torch.allclose(S_lin[:, c_i], want, atol=1e-6), rch
+    _, _, p_lin_df = H.seed_outputs(net_lin, toy, graph)
+    assert all(f"f_{rch}" in p_lin_df.columns for rch in H.RECHARGE_CHANNELS)
+    assert not any(col.startswith(("s_max_", "kappa_", "beta_")) for col in p_lin_df.columns)
+
+    # 9c. --kernels single: one Gamma component inside v4's bounds, summing to 1, matching response.py.
+    net_sng = H.HybridGNN(
+        graph_data=graph,
+        group_of=toy["group_of"],
+        n_groups=1,
+        gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"],
+        kernel_weeks=K,
+        kernels="single",
+    )
+    assert net_sng.n_raw_params == H.N_RAW_PARAMS - H.N_CHANNELS * (H.N_KERNEL_PARAMS - 2)
+    _randomise_net(net_sng, seed=95, spread=1.5)
+    net_sng.eval()
+    with torch.no_grad():
+        p_sng = net_sng.parameters_physical()
+        assert hasattr(p_sng, "a") and hasattr(p_sng, "n") and not hasattr(p_sng, "w_slow")
+        assert (p_sng.a > R.A_MIN).all() and (p_sng.a < R.A_MAX).all()
+        assert (p_sng.n > R.N_MIN).all() and (p_sng.n < R.N_MAX).all()
+        kw_sng = net_sng.kernels(p_sng)
+        assert kw_sng.shape == (N, H.N_CHANNELS, K)
+        assert (kw_sng >= 0.0).all()
+        assert torch.allclose(kw_sng.sum(dim=-1), torch.ones((N, H.N_CHANNELS)), atol=1e-6)
+        lag = torch.arange(K, dtype=torch.float32) + 0.5
+        ref_k = torch.softmax((p_sng.n[..., None] - 1.0) * torch.log(lag) - lag / p_sng.a[..., None], dim=-1)
+        assert torch.allclose(kw_sng, ref_k, atol=1e-6)
+    _, _, p_sng_df = H.seed_outputs(net_sng, toy, graph)
+    assert "a_recharge_local_wk" in p_sng_df.columns and "n_recharge_local" in p_sng_df.columns
+    assert not any(col.startswith(("mean_fast_", "mean_slow_", "w_slow_")) for col in p_sng_df.columns)
+
+    # 9d. --encoder none: no encoder params, delta trains from epoch 0, held-out well delta = 0,
+    # total epochs = epochs + epochs_b, and replay works.
+    keep_w = np.array([True, True, False], dtype=bool)
+    tr_mask = (toy["split"] == "train") & keep_w[:, None]
+    delta_norms = []
+    net_none, _, n_ep_none, losses_none = H.train_seed(
+        seed=0,
+        data=toy,
+        graph_data=None,
+        epochs=3,
+        epochs_b=2,
+        lr=1e-2,
+        lam_shape=0.05,
+        lam_gain=0.05,
+        lam_delta=0.05,
+        kernel_weeks=K,
+        train_mask=tr_mask,
+        keep_wells=keep_w,
+        encoder="none",
+        recharge_channels="local",
+        recharge_model="linear",
+        kernels="single",
+        imputed_pumping="asis",
+        device="cpu",
+        verbose=False,
+        monitor=lambda phase, step, loss, m: delta_norms.append(
+            float(m.delta.detach()[:2].abs().max())
+        ),
+    )
+    assert net_none.encoder is None
+    assert not any(name.startswith("encoder.") for name, _ in net_none.named_parameters())
+    assert n_ep_none == 5 and len(losses_none) == 5
+    assert delta_norms[0] > 1e-5, f"delta did not train from epoch 0: {delta_norms}"
+    assert torch.equal(net_none.delta[2], torch.zeros_like(net_none.delta[2]))
+    assert torch.equal(net_none.effective_delta()[2], torch.zeros_like(net_none.delta[2]))
+    # Replay a rung-2 checkpoint cleanly.
+    with TemporaryDirectory() as tmp:
+        out_r2 = Path(tmp)
+        args_r2 = H.build_parser().parse_args([
+            "--arm", "D", "--encoder", "none", "--recharge-channels", "local",
+            "--canal-series", "plain", "--recharge-model", "linear", "--kernels", "single",
+            "--imputed-pumping", "asis", "--seeds", "0",
+        ])
+        fp_r2 = H.write_config(out_r2, args_r2, ["toy"], {"model": "hybrid_gnn_v2"})
+        save_seed_model(out_r2, 0, net_none.state_dict(), 0.0, 5, fp_r2)
+        prep_r2 = {
+            "graph_data": None,
+            "data": toy,
+            "model_kwargs": dict(
+                group_of=toy["group_of"], n_groups=1, gain_scale=toy["sd"][:, 0],
+                channel_mask=toy["channel_mask"], kernel_weeks=K, train_well_mask=keep_w,
+                encoder="none", recharge_channels="local", recharge_model="linear", kernels="single",
+            ),
+        }
+        rep_r2, _, _ = H.replay(out_r2, 0, prep=prep_r2)
+        with torch.no_grad():
+            assert torch.allclose(rep_r2(X_t), net_none(X_t), atol=1e-6)
+
+    # 9e. --imputed-pumping asis: imputed weeks carry gradients (unlike hidden & flat).
+    weeks_imp = pd.date_range("2010-01-03", periods=120, freq="W-SUN")
+    X_imp, rcm_i, ccm_i = _toy_stresses(N, 120, K, seed=96)
+    L_imp = 120 + K - 1
+    all_w = (weeks_imp[0] - pd.to_timedelta(7 * np.arange(K - 1, 0, -1), unit="D")).append(weeks_imp)
+    yrs = all_w.year.to_numpy()
+    for key in ("pump_gw", "pump_un"):
+        X_imp[f"{key}_decl"] = np.where((yrs >= 2012)[None, :], X_imp[key], 0.0).astype(np.float32)
+    rng_i = np.random.default_rng(97)
+    head_i = np.cumsum(rng_i.normal(0.0, 0.1, (N, 120)), axis=1)
+    split_i = np.array(["train"] * 90 + ["validation"] * 30)[None, :].repeat(N, axis=0)
+    mu_i = head_i[:, :90].mean(axis=1, keepdims=True).repeat(120, axis=1)
+    sd_i = np.maximum(head_i[:, :90].std(axis=1, keepdims=True), 0.1).repeat(120, axis=1)
+    ch_i = np.ones((N, H.N_CHANNELS), dtype=bool)
+    ch_i[:, H.CHANNELS.index("river_c")] = rcm_i
+    ch_i[:, H.CHANNELS.index("river")] = ~rcm_i
+    ch_i[:, H.CHANNELS.index("canal_c")] = ccm_i
+    ch_i[:, H.CHANNELS.index("canal")] = ~ccm_i
+    toy_imp = {
+        "codes": [f"w{i}" for i in range(N)], "weeks": weeks_imp.to_numpy(), "X": X_imp,
+        "head": head_i, "mu": mu_i, "sd": sd_i, "split": split_i,
+        "core": np.ones((N, 120), dtype=bool), "groups": ["g0"],
+        "group_of": np.zeros(N, dtype=np.int64), "channel_mask": ch_i,
+        "river_c_mask": rcm_i, "canal_c_mask": ccm_i,
+    }
+    # Restrict loss strictly to pre-2012 (all-imputed) weeks: asis moves pumping params, hidden does not.
+    pre2012_mask = np.asarray(weeks_imp < pd.Timestamp(H.RELIABLE_PUMPING_FROM), dtype=bool)[None, :].repeat(N, axis=0)
+    fit_imp_kw = dict(
+        seed=0, data=toy_imp, graph_data=None, epochs=3, epochs_b=0, lr=1e-2,
+        lam_shape=0.0, lam_gain=0.0, lam_delta=0.0, kernel_weeks=K,
+        train_mask=pre2012_mask, encoder="none", device="cpu", verbose=False,
+    )
+    net_asis, _, _, losses_asis = H.train_seed(imputed_pumping="asis", **fit_imp_kw)
+    net_hid, _, _, losses_hid = H.train_seed(imputed_pumping="hidden", **fit_imp_kw)
+    net_fl, _, _, losses_fl = H.train_seed(imputed_pumping="flat", **fit_imp_kw)
+    p_idx = H.CHANNELS.index("pumping")
+    assert float(net_asis.delta.detach()[:, p_idx].abs().max()) > 1e-4, "asis must train pumping on imputed weeks"
+    assert float(net_hid.delta.detach()[:, p_idx].abs().max()) == 0.0, "hidden must not train pumping on pre-2012"
+    assert losses_asis != losses_fl and losses_asis != losses_hid
+
+    # 9f. --canal-sign free (model-level check: neither canal_c nor canal is constrained).
+    net_cf = H.HybridGNN(
+        graph_data=graph, group_of=toy["group_of"], n_groups=1, gain_scale=toy["sd"][:, 0],
+        channel_mask=toy["channel_mask"], kernel_weeks=K, signs="gate3", canal_sign="free",
+    )
+    assert float(net_cf.sign[H.CHANNELS.index("canal_c")]) == 0.0
+    assert float(net_cf.sign[H.CHANNELS.index("canal")]) == 0.0
+    with torch.no_grad():
+        net_cf.theta_group[:, H.CHANNELS.index("canal_c")] = -1.5
+        net_cf.theta_group[:, H.CHANNELS.index("canal")] = -1.2
+        g_cf = net_cf.parameters_physical().gain
+    assert (g_cf[:, H.CHANNELS.index("canal_c")] < 0.0).all()
+    assert (g_cf[:, H.CHANNELS.index("canal")] < 0.0).all()
+
+    # 9g. Real v5 checks for --canal-series plain, --irrigated-share (B/C/D +1 col, A unchanged,
+    # training-window isolation, missing flag), and --canal-sign free.
+    v5_note = "skipped (not v5)"
+    exp_dir = H._export_dir("main")
+    if exp_dir.is_dir() and (exp_dir / "edges_D.parquet").is_file():
+        from src.config import DATASET_DIR
+        from src.dataset.pumping import canal_series as plain_canal
+        from src.models import features as F_mod
+        from src.models.hetero_graph import build_heterodata, build_well_graph
+
+        # --canal-series plain: every active canal well receives the plain-wide summed series.
+        r_basin = H.routed_v5_inputs("D", "main", canal_series="basin")
+        r_plain = H.routed_v5_inputs("D", "main", canal_series="plain")
+        assert r_basin["canal_mode"] == "basin" and r_plain["canal_mode"] == "plain"
+        assert np.array_equal(r_basin["has_canal"], r_plain["has_canal"])
+        pw_tbl = H.RT.pumping_table(1)
+        pts_tbl = pd.read_parquet(DATASET_DIR / "pumping_points.parquet")
+        plain_s = plain_canal(pw_tbl, pts_tbl)
+        wk = pd.DatetimeIndex(r_plain["weeks"])
+        want_plain = (plain_s / 1e6).reindex(wk).to_numpy(dtype=float)
+        in_rec = wk >= pd.Timestamp(plain_s.index.min())
+        want_plain = np.where(in_rec & ~np.isfinite(want_plain), 0.0, want_plain)
+        active_c = np.flatnonzero(r_plain["has_canal"])
+        assert len(active_c) > 0
+        for wi in active_c:
+            assert np.allclose(r_plain["canal"][wi], want_plain, equal_nan=True), wi
+        assert not np.allclose(r_plain["canal"][active_c], r_basin["canal"][active_c], equal_nan=True)
+
+        # --irrigated-share & --canal-sign free via prepare().
+        with TemporaryDirectory() as tmp_cache, patch.object(
+            F_mod, "CACHE", Path(tmp_cache) / "panel.parquet"
+        ):
+            prep_a_irr = H.prepare(H.build_parser().parse_args(["--arm", "A", "--irrigated-share"]), verbose=False)
+            assert tuple(prep_a_irr["graph_data"]["well"].x.shape) == (65, 6), "arm A must never get irrigated_share"
+            assert "irrigated_share" not in prep_a_irr["graph_data"]["well"].feature_names
+
+            prep_b_base = H.prepare(H.build_parser().parse_args(["--arm", "B"]), verbose=False)
+            prep_b_irr = H.prepare(H.build_parser().parse_args(["--arm", "B", "--irrigated-share"]), verbose=False)
+            assert tuple(prep_b_irr["graph_data"]["well"].x.shape) == (65, 15)
+            assert prep_b_irr["graph_data"]["well"].feature_names[-1] == "irrigated_share"
+            assert torch.equal(prep_b_irr["graph_data"]["well"].x[:, :14], prep_b_base["graph_data"]["well"].x)
+
+            prep_d_base = H.prepare(H.build_parser().parse_args(["--arm", "D"]), verbose=False)
+            prep_d_irr = H.prepare(H.build_parser().parse_args(["--arm", "D", "--irrigated-share"]), verbose=False)
+            assert tuple(prep_d_irr["graph_data"]["well"].x.shape) == (65, 15)
+            assert prep_d_irr["graph_data"]["well"].feature_names[-1] == "irrigated_share"
+            col = prep_d_irr["graph_data"]["well"].x[:, -1].numpy()
+            assert abs(float(col.mean())) < 1e-5 and abs(float(col.std()) - 1.0) < 1e-5
+
+            # Training-window isolation: altering 2020-2025 rows must not change irrigated_share.
+            irr_df = pd.read_parquet(DATASET_DIR / "irrigation_s2_wells.parquet")
+            irr_mod = irr_df.copy()
+            yr_num = pd.to_numeric(irr_mod["year"], errors="coerce")
+            irr_mod.loc[yr_num >= 2020, "share_positive"] = 0.999
+            gd_iso, _ = build_heterodata(
+                exp_dir, "D", tables={"irrigation_s2_wells": irr_mod}, irrigated_share=True
+            )
+            assert torch.equal(gd_iso["well"].x, prep_d_irr["graph_data"]["well"].x)
+
+            # Missing-value handling: a well with NaN share gets 0.0 standardised + missing flag 1.0.
+            irr_na = irr_df.copy()
+            first_well = prep_d_irr["graph_data"]["well"].node_codes[0]
+            irr_na.loc[irr_na["code_bss"] == first_well, "share_positive"] = np.nan
+            gd_na, _ = build_well_graph(
+                exp_dir, "B", tables={"irrigation_s2_wells": irr_na}, irrigated_share=True
+            )
+            assert gd_na["well"].feature_names[-2:] == ["irrigated_share", "irrigated_share_missing"]
+            assert float(gd_na["well"].x[0, -2]) == 0.0
+            assert float(gd_na["well"].x[0, -1]) == 1.0
+            assert float(gd_na["well"].x[1:, -1].sum()) == 0.0
+
+            # --canal-sign free on real v5 arm D: every canal edge lands in free canal slot.
+            prep_cf = H.prepare(H.build_parser().parse_args(["--arm", "D", "--canal-sign", "free"]), verbose=False)
+            cc_i, c_i = H.CHANNELS.index("canal_c"), H.CHANNELS.index("canal")
+            n_c_base = int(prep_d_base["data"]["channel_mask"][:, cc_i].sum()
+                           + prep_d_base["data"]["channel_mask"][:, c_i].sum())
+            assert int(prep_d_base["data"]["channel_mask"][:, cc_i].sum()) > 0
+            assert int(prep_cf["data"]["channel_mask"][:, cc_i].sum()) == 0
+            assert int(prep_cf["data"]["channel_mask"][:, c_i].sum()) == n_c_base
+            assert prep_cf["fp_extra"]["canal_constrained_wells"] == []
+            assert prep_cf["schema"]["signs"]["canal_c"] == 0.0
+            net_cf_real = H.HybridGNN(graph_data=prep_cf["graph_data"], **prep_cf["model_kwargs"])
+            _, _, p_cf_df = H.seed_outputs(net_cf_real, prep_cf["data"], prep_cf["graph_data"])
+            assert not bool(p_cf_df["canal_constrained"].any())
+
+        v5_note = f"plain canal ok ({len(active_c)} wells), irrigated_share B/D=15 & A=6 + missing flag ok, canal_sign=free ok"
+
+    print(f"  9. R4 options individually: local, linear, single, encoder=none (+rung-2 replay), "
+          f"asis, canal_sign=free ok; real v5: {v5_note}")
+
+
+# ---------------------------------------------------------------------------
+# 10. Finite-difference sign test across ladder rungs 2-6
+# ---------------------------------------------------------------------------
+
+def test_finite_difference_signs_rungs():
+    """Finite-difference monotonicity holds with 0 violations for ladder rungs 2 through 6."""
+    N, T, K = 4, 48, 24
+    L = T + K - 1
+    graph = _toy_graph(N, seed=101)
+    X_np, river_c_mask, canal_c_mask = _toy_stresses(N, T, K, seed=102)
+    sd = np.linspace(0.4, 2.0, N).astype(np.float32)
+
+    ch_mask = np.ones((N, H.N_CHANNELS), dtype=bool)
+    ch_mask[:, H.CHANNELS.index("river_c")] = river_c_mask
+    ch_mask[:, H.CHANNELS.index("river")] = ~river_c_mask
+    ch_mask[:, H.CHANNELS.index("canal_c")] = canal_c_mask
+    ch_mask[:, H.CHANNELS.index("canal")] = ~canal_c_mask
+    ch_mask[3, H.CHANNELS.index("recharge_leakage")] = False
+
+    X_base = {k: torch.from_numpy(v.astype(np.float64)) for k, v in X_np.items()}
+    obs_mask = torch.zeros((N, T), dtype=torch.bool)
+    obs_mask[:, :30] = True
+    graph64 = _graph_to_dtype(graph, torch.float64)
+
+    rungs = [
+        ("rung2", dict(encoder="none", recharge_channels="local", recharge_model="linear", kernels="single")),
+        ("rung3", dict(encoder="none", recharge_channels="three", recharge_model="linear", kernels="single")),
+        ("rung4", dict(encoder="none", recharge_channels="three", recharge_model="bucket", kernels="mixture")),
+        ("rung5", dict(encoder="none", recharge_channels="three", recharge_model="bucket", kernels="mixture")),
+        ("rung6", dict(encoder="gnn", recharge_channels="three", recharge_model="bucket", kernels="mixture")),
+    ]
+
+    rng = np.random.default_rng(103)
+    n_perturb = 30
+    tol = 1e-9
+    summary = []
+    for r_idx, (label, opts) in enumerate(rungs):
+        torch.manual_seed(110 + r_idx)
+        net = H.HybridGNN(
+            graph_data=graph if opts["encoder"] == "gnn" else None,
+            group_of=np.arange(N) % 2,
+            n_groups=2,
+            gain_scale=sd,
+            channel_mask=ch_mask,
+            stage="B",
+            signs="gate3",
+            kernel_weeks=K,
+            **opts,
+        )
+        _randomise_net(net, seed=120 + r_idx, spread=2.0)
+        net = net.double()
+        if net.graph_data is not None:
+            net.graph_data = graph64
+        net.eval()
+        net.estimate_centres(X_base, obs_mask)
+
+        with torch.no_grad():
+            y_base = net(X_base).numpy()
+
+        specs = [
+            ("rain_local", "rain_recharge_local", +1.0, np.arange(N), (0.5, 40.0)),
+            ("ETP_local", "ETP_recharge_local", -1.0, np.arange(N), (0.5, 25.0)),
+            ("pumping", "pump_gw", -1.0, np.arange(N), (0.1, 3.0)),
+            ("pumping_unattributed", "pump_un", -1.0, np.arange(N), (0.1, 3.0)),
+            ("river_c", "river_c", +1.0, np.where(river_c_mask)[0], (0.1, 3.0)),
+            ("canal_c", "canal_c", +1.0, np.where(canal_c_mask)[0], (0.1, 3.0)),
+        ]
+        if opts["recharge_channels"] == "three":
+            specs.extend([
+                ("rain_regional", "rain_recharge_regional", +1.0, np.arange(N), (0.5, 40.0)),
+                ("ETP_regional", "ETP_recharge_regional", -1.0, np.arange(N), (0.5, 25.0)),
+                ("rain_leakage", "rain_recharge_leakage", +1.0, np.array([0, 1, 2]), (0.5, 40.0)),
+                ("ETP_leakage", "ETP_recharge_leakage", -1.0, np.array([0, 1, 2]), (0.5, 25.0)),
+            ])
+
+        total_pert = 0
+        for s_name, key, sign, wells_idx, (lo, hi) in specs:
+            any_effect = False
+            for _ in range(n_perturb):
+                t0 = int(rng.integers(0, L))
+                delta_val = float(rng.uniform(lo, hi))
+                X_pert = {k: v.clone() for k, v in X_base.items()}
+                X_pert[key][:, t0] += delta_val
+                with torch.no_grad():
+                    y_pert = net(X_pert).numpy()
+                signed = sign * (y_pert[wells_idx] - y_base[wells_idx])
+                assert float(signed.min()) >= -tol, f"{label} {s_name}: min signed delta {signed.min()}"
+                if float(signed.max()) > 1e-7:
+                    any_effect = True
+                total_pert += 1
+            assert any_effect, f"{label} {s_name}: zero effect"
+
+        # Rung 2 (local only): perturbing regional or leakage rain/ETP must have zero effect.
+        if opts["recharge_channels"] == "local":
+            for key in ("rain_recharge_regional", "ETP_recharge_regional",
+                        "rain_recharge_leakage", "ETP_recharge_leakage"):
+                X_pert = {k: v.clone() for k, v in X_base.items()}
+                X_pert[key][:, K:] += 20.0
+                with torch.no_grad():
+                    assert float(np.abs(net(X_pert).numpy() - y_base).max()) == 0.0, (label, key)
+
+        summary.append(f"{label}=0/{total_pert}")
+
+    print(f"  10. finite-difference signs across ladder rungs 2-6: 0 violations [{', '.join(summary)}]")
+
+
 if __name__ == "__main__":
     started = time.perf_counter()
     test_finite_difference_signs()
@@ -1092,4 +1692,7 @@ if __name__ == "__main__":
     test_stages_tiny_fit_and_guards()
     test_replay()
     test_encoder_never_sees_stress_and_v5_forward()
+    test_defaults_unchanged()
+    test_r4_options_individually()
+    test_finite_difference_signs_rungs()
     print(f"test_hybrid_gnn: all checks passed ({time.perf_counter() - started:.2f}s)")

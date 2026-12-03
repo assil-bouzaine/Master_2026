@@ -31,7 +31,7 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 13:20 local)
+## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 13:50 local)
 
 **Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; up since 11:22 UTC): **twin v2** (`twin_v2_all`: the 30 base
 worlds, then the 40 slice worlds, one forked child per world, 24 at a time) since **12:13 UTC**, from commit `98b67c5`
@@ -39,6 +39,10 @@ worlds, then the 40 slice worlds, one forked child per world, 24 at a time) sinc
 ≈ 18 units. **If this session ends:** `.venv/bin/python -m scripts.colab_cli pull dg` (resumable: finished worlds are
 kept; a re-push of `twin_v2_all` to `dg` skips them), then `stop dg`. Then `PFE_DATASET=v5 .venv/bin/python -m
 src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4 in `docs/gate_r3_checklist.md`.
+**Since 13:20 local:** T103 (ladder options, CQ15 row, free canal sign; defaults bit-identical) and T106 (`arms_report`
+for `p5_` runs, `configs/phase5_contrasts.json`, `rq2_soft_select`) reviewed and committed; neon now on T109, sol on T107.
+Black-box re-timing: Colab had no L4 ("Service Unavailable"); a background loop retries every 5 min (session name `prof`,
+GPU bundle built at ≈ 13:35 local); **if this session ends with `prof` up: pull it, then `stop prof`.**
 Workers and their queue (briefs in `.agents/briefs/`): `neon` → T103 (ladder options, CQ15 row, free canal sign in
 `hybrid_gnn.py`) → T109 (baselines' panel: pumping before 2003 unknown on v5) → T110 (R5.1 explanations of v5 runs, CQ10
 facts); `sol` → T106 (`arms_report` for `p5_` runs, `configs/phase5_contrasts.json`, `rq2_soft_select`) → T107 (baseline

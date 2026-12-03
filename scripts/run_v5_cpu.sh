@@ -261,6 +261,13 @@ for step in $STEPS; do
   echo "== $step"
   started=$(date +%s)
   case $step in
+    # R4.1 baselines, remote compute only. The non-p5 dry-run guard above applies here too.
+    naive) "$PY" -m src.models.naive ;;
+    lgbm_final) "$PY" -m src.models.lgbm --no-clim --final-only ;;
+    lgbm_regimes) "$PY" -m src.models.lgbm --no-clim --regimes lwo f25 f50 ;;
+    pastas_trainobs) "$PY" -m src.models.pastas_baseline --variant pastas_seasonal_canal \
+                      --starts 0 1 2 3 4 5 6 7 8 9 --train-obs --workers "${JOBS:-2}" ;;
+    pastas_reference) "$PY" -m src.analysis.pastas_stability --reference-only ;;
     prepare_check)
       "$PY" - <<'PY'
 from src.models import hybrid_gnn

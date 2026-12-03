@@ -122,6 +122,10 @@ def main():
     if args.land_use and args.model not in ("lstm", "ealstm"):
         ap.error("--land-use is implemented for the LSTM family (the pre-registered test)")
     out = RESULTS / f"{args.model}_tuning"
+    if args.final_only and not (out / "best.json").is_file():
+        ap.error(f"--final-only requires the frozen selection {out / 'best.json'}; "
+                 "stage the legacy selections with scripts/v5_from_v4.py for dataset v5. "
+                 "No tuning or re-selection was run.")
     out.mkdir(parents=True, exist_ok=True)
     study = optuna.create_study(study_name=args.model, direction="maximize",
                                 storage=f"sqlite:///{out / 'study.db'}", load_if_exists=True,

@@ -1,6 +1,10 @@
 """Spread of the Pastas reference over its starting values (dataset v4; step 12b note).
 
     PFE_DATASET=v4 python -m src.analysis.pastas_stability
+    PFE_DATASET=v5 python -m src.analysis.pastas_stability --reference-only
+
+The reference-only path (v5 plan R4.1) assembles and scores the training-heads
+reference from its starts. It needs no historical full-series runs or start metrics.
 
 Reads the runs of `src.models.pastas_baseline --starts` (pulled from Kaggle):
 results/v4/pastas_seasonal_canal_start<k> and ..._trainobs_start<k>. Reports, for the 33
@@ -20,6 +24,7 @@ core wells and the drought phase:
    fit is deterministic there), and the simplified-response fallbacks and failures per start.
 Nothing is fitted here.
 """
+import argparse
 import json
 
 import numpy as np
@@ -93,7 +98,21 @@ def best_start(prefix, runs):
     return out.name, chosen.value_counts().sort_index(), agree, fallbacks
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--reference-only", action="store_true",
+                    help="assemble the training-heads best-start reference only")
+    args = ap.parse_args(argv)
+    if args.reference_only:
+        prefix = f"{BASE}_trainobs"
+        runs = start_runs(prefix)
+        if not runs:
+            ap.error(f"no training-heads start runs for {prefix} in {RESULTS}; "
+                     "run pastas_trainobs on remote compute first")
+        best, picked, _, _ = best_start(prefix, runs)
+        print(f"{best}: {len(runs)} starts; chosen by training-period simulation RMSE")
+        print("  starts picked: " + ", ".join(f"{k}: {n}" for k, n in picked.items()))
+        return
     record = core_drought(BASE)
     print(f"run of record {BASE}: drought median NSE {record:.3f}")
     for prefix in (BASE, f"{BASE}_trainobs"):

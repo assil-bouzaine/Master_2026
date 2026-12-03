@@ -4,6 +4,9 @@ Dataset: PFE_DATASET (default v3). For the dataset v4 re-runs (analysis plan v2 
 %env PFE_DATASET=v4 before the run line: STEPS then defaults to V4_STEPS (the final seeds of
 every neural baseline first, then their regimes, then Chronos-2; docs/gpu_howto.md). The
 bundle must have been made with PFE_DATASET=v4.
+For v5 (v5 plan R4.1), the default is V5_STEPS: frozen legacy final fits and
+their regimes, then Chronos-2. Stage the five legacy selections before bundling.
+EA-LSTM stays an explicit choice, since the v4 baseline also used CPU compute.
 Set STEPS=taccari_D to run the five-seed R1 black-box comparison on arm D's edges
 with the bundled Taccari tuning selection (Gate 3 point 21); add taccari_ctl to fit the same
 model on its distance edges in the same session (run taccari_tuned_ctl, a same-machine control).
@@ -49,7 +52,10 @@ from pathlib import Path
 DATASET = os.environ.get("PFE_DATASET", "v3")
 V4_STEPS = ("final:lstm final:stgnn final:taccari final:ealstm regimes:lstm regimes:stgnn "
             "regimes:taccari regimes:ealstm chronos2 chronos2_xl chronos2_ft")
+V5_STEPS = ("final:lstm regimes:lstm final:stgnn regimes:stgnn final:taccari regimes:taccari "
+            "chronos2 chronos2_xl chronos2_ft")
 STEPS = os.environ.get("STEPS", V4_STEPS if DATASET == "v4"
+                       else V5_STEPS if DATASET == "v5"
                        else "taccari tune:taccari regimes:taccari")
 DRIVE = Path(os.environ.get("PFE_DRIVE", "/content/drive/MyDrive/pfe_colab"))
 CODE = Path(__file__).resolve().parents[1]

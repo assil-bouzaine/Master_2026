@@ -39,8 +39,14 @@ worlds, then the 40 slice worlds, one forked child per world, 24 at a time) sinc
 ≈ 18 units. **If this session ends:** `.venv/bin/python -m scripts.colab_cli pull dg` (resumable: finished worlds are
 kept; a re-push of `twin_v2_all` to `dg` skips them), then `stop dg`. Then `PFE_DATASET=v5 .venv/bin/python -m
 src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4 in `docs/gate_r3_checklist.md`.
-Workers: `neon` → T103 (ladder options, CQ15 row, free canal sign in `hybrid_gnn.py`), `sol` → T105 (R4.1 baseline
-readiness doc).
+Workers and their queue (briefs in `.agents/briefs/`): `neon` → T103 (ladder options, CQ15 row, free canal sign in
+`hybrid_gnn.py`) → T109 (baselines' panel: pumping before 2003 unknown on v5) → T110 (R5.1 explanations of v5 runs, CQ10
+facts); `sol` → T106 (`arms_report` for `p5_` runs, `configs/phase5_contrasts.json`, `rq2_soft_select`) → T107 (baseline
+plumbing: settings copies, CPU steps, Pastas reference) → T108 (Kaggle for v5). **R4 scope decided by Assil**: lean
+matrix (`docs/v5_runs.md` §6, plan v3 §9 item 4); blocks ready and locked (`P5_CONFIRMED=1` after Gate R3). Black box:
+re-time on an L4 after T103 is committed (`make_gpu_bundle.py`, `colab_cli up prof --runtime l4`, `push-gpu prof
+--dataset v5 --steps hstgnn_profile --env HSTGNN_PROFILE_ARGS="--grid crop"`), then the cost estimate for Assil
+(Camber login promised by Assil).
 **Done today:** the re-tune (winners A 0.591, B 0.632, C 0.641, D 0.640; 0 of 96 blown up; `docs/hgnn_tuning_v5.md`);
 OOPS! (no critical pitfall, Gate R2 criterion 2 ✅); T100 black-box speed (crop default, bf16 option, checkpointing
 option); T101 tuning report; T102 LWO assembly for Hybrid-GNN runs; T104 rung 1's pre-record fill; R4 plan draft

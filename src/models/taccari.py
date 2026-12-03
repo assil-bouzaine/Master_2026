@@ -19,7 +19,11 @@ Here (docs/feedback.md section 4.1; docs/analysis_plan.md section 10):
                  gauges, abstraction fields within PUMP_KM (weight exp(-d / 5 km)), canal node
                  -> piezometers of the plain. Exogenous nodes only keep their own state.
     inputs       piezometers carry their static attributes + season; each exogenous node its
-                 own weekly series (no observed head anywhere: simulation task)
+                 own weekly series (no observed head anywhere: simulation task). On dataset v5,
+                 weeks before the pumping and canal records start (routing.volume_record_starts)
+                 are filled with each node's training-window mean before pumping_features takes
+                 logs and 52-week means (docs/analysis_plan_v3.md §3 point 6); v1-v4 stay as they
+                 were.
 
 With --edges D, the same network reads the Phase 4 arm D export for the comparison in
 docs/gate3_decisions.md, point 21. Recharge edges bring in SAFRAN cells, river edges bring
@@ -46,7 +50,8 @@ from src.analysis.piezo_profile import PLAIN_BBOX
 from src.dataset.pumping import canal_series, seasonal_drinking_water
 from src.models import routing
 from src.models.evaluate import DS, RESULTS
-from src.models.features import RIVERS, NEAR_CANDIDATES, STATIC, WITH_RIVERS, river_series
+from src.models.features import (NEAR_CANDIDATES, PRERECORD_TRAIN_MEAN, RIVERS, STATIC,
+                                 WITH_RIVERS, river_series)
 from src.models.stgnn import parser, run_graph_model
 
 RUN = "taccari"
@@ -108,19 +113,43 @@ def river_nodes(sources, weeks, train_cols, rule):
             for code, (x, y) in zip(sources, gxy)]
 
 
+def _fill_prerecord(values, weeks, record_start, train_cols):
+    """Mark weeks before `record_start` unknown (NaN), then fill with the training-window mean.
+
+    Weeks from `record_start` onward keep their values (including zeros where nothing was pumped).
+    A node with no volume in the training window keeps 0 (its training mean is 0).
+    """
+    before = np.asarray(pd.DatetimeIndex(weeks) < pd.Timestamp(record_start))
+    if not before.any():
+        return np.asarray(values, dtype=float)
+    out = np.asarray(values, dtype=float).copy()
+    out[before] = np.nan
+    tr = out[train_cols]
+    fill = float(np.nanmean(tr)) if np.isfinite(tr).any() else 0.0
+    out[before] = fill
+    return out
+
+
 def pumping_features(volume):
     """Log of weekly volume in thousand cubic metres and its 52-week mean."""
     v = np.log1p(volume)
     return {"logvol": v, "logvol_m52": pd.Series(v).rolling(52, min_periods=1).mean().to_numpy()}
 
 
-def canal_node(pw, pts, weeks):
-    c = canal_series(pw, pts).reindex(weeks).fillna(0).to_numpy() / 1e6
+def canal_node(pw, pts, weeks, train_cols=None, *, canal_raw=None, canal_start=None):
+    raw = canal_series(pw, pts) if canal_raw is None else canal_raw
+    c = raw.reindex(weeks).fillna(0).to_numpy() / 1e6
+    if PRERECORD_TRAIN_MEAN and train_cols is not None:
+        if canal_start is None:
+            _, canal_start = routing.volume_record_starts(pw, raw)
+        c = _fill_prerecord(c, weeks, canal_start, train_cols)
     return ("canal:plain", "canal", np.nan, np.nan, {"canal": c})
 
 
-def exogenous_nodes(P, codes, weeks, train_cols):
+def exogenous_nodes(P, codes, weeks, train_cols, fill_cols=None):
     """Series (nodes x T x features) and coordinates of the distance graph's exogenous nodes."""
+    if fill_cols is None:
+        fill_cols = train_cols
     wells = pd.read_parquet(DS / "wells.parquet").set_index("code_bss").loc[codes]
     nodes = weather_nodes(sorted(wells["cell_id"].unique()), weeks)
     # rivers (dataset v3 on)
@@ -142,11 +171,20 @@ def exogenous_nodes(P, codes, weeks, train_cols):
     dmin = np.hypot(centre["fx"].to_numpy()[:, None] - wxy[:, 0][None],
                     centre["fy"].to_numpy()[:, None] - wxy[:, 1][None]).min(axis=1)
     centre = centre[dmin <= PUMP_KM * 1000]   # fields that reach at least one piezometer
+    if PRERECORD_TRAIN_MEAN:
+        canal_raw = canal_series(pw, pts)
+        pumping_start, canal_start = routing.volume_record_starts(pw, canal_raw)
+    else:
+        canal_raw = pumping_start = canal_start = None
     for fld in [c for c in vol.columns if c in centre.index]:
+        v = vol[fld].to_numpy() / 1e3
+        if PRERECORD_TRAIN_MEAN:
+            v = _fill_prerecord(v, weeks, pumping_start, fill_cols)
         nodes.append((fld, "pumping", centre.loc[fld, "fx"], centre.loc[fld, "fy"],
-                      pumping_features(vol[fld].to_numpy() / 1e3)))
+                      pumping_features(v)))
     # canal intakes of the plain (one node)
-    nodes.append(canal_node(pw, pts, weeks))
+    nodes.append(canal_node(pw, pts, weeks, train_cols=fill_cols,
+                            canal_raw=canal_raw, canal_start=canal_start))
     return nodes
 
 
@@ -198,7 +236,7 @@ def export_nodes(edges, codes, weeks, train_cols):
             nodes.append((f"unattributed:{code}", "pumping", np.nan, np.nan,
                           pumping_features(volume)))
     if has_canal:
-        nodes.append(canal_node(pw, pts, weeks))
+        nodes.append(canal_node(pw, pts, weeks, train_cols=train_cols))
     return nodes
 
 
@@ -258,13 +296,19 @@ def adjacency(codes, wells_xy, plain, nodes):
     return normalise_adjacency(A)
 
 
-def prepare(P, data, edges=None):
+def prepare(P, data, edges=None, train_start=None):
     """Per-well arrays -> node arrays (piezometers first, then exogenous nodes)."""
     codes, weeks, X, Z, split, core, mu, sd, head = data
     T = len(weeks)
     train_cols = np.where(split[0] == "train")[0]
+    if PRERECORD_TRAIN_MEAN and train_start is not None:
+        fill_cols = np.where(
+            (split[0] == "train") & (pd.DatetimeIndex(weeks) >= pd.Timestamp(train_start))
+        )[0]
+    else:
+        fill_cols = train_cols
     if edges is None:
-        nodes = exogenous_nodes(P, codes, weeks, train_cols)
+        nodes = exogenous_nodes(P, codes, weeks, train_cols, fill_cols=fill_cols)
         wells = pd.read_parquet(DS / "wells.parquet").set_index("code_bss").loc[codes]
         wxy = _xy(wells["x"], wells["y"])
         lon0, lat0, lon1, lat1 = PLAIN_BBOX
@@ -379,7 +423,11 @@ def main():
     args = ap.parse_args()
     if args.run is None:
         args.run = f"{RUN}_D" if args.edges == "D" else RUN
-    prepare_graph = prepare
+    prepare_graph = (
+        partial(prepare, train_start=args.train_start)
+        if PRERECORD_TRAIN_MEAN and args.train_start is not None
+        else prepare
+    )
     if args.edges == "D":
         # A run folder made by a distance run must never hand its seeds to arm D: a folder from
         # before 2026-10-25 has no fingerprint, and write_config then compares only the settings
@@ -393,7 +441,11 @@ def main():
         args.release = meta["release"]
         args.policy = meta["policy"]
         args.code_version = meta["code_version"]
-        prepare_graph = partial(prepare, edges=edges)
+        prepare_graph = (
+            partial(prepare, edges=edges, train_start=args.train_start)
+            if PRERECORD_TRAIN_MEAN and args.train_start is not None
+            else partial(prepare, edges=edges)
+        )
     else:
         del args.edges  # keep the distance-run fingerprint used by existing seed caches
     run_graph_model(args, build, prepare_graph)

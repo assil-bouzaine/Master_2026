@@ -61,9 +61,17 @@ def test_baseline():
     P = pd.read_parquet(RESULTS / "_cache" / "panel.parquet",
                         columns=["code_bss", "week", "rain", "ETP", "PE", "pump_gw", "canal"])
     worst = {}
+    # From v5 the panel treats pumping and canal before their records as unknown (each well's training mean,
+    # src.models.features, T109) while routed_inputs keeps v4's zeros by default: compare from the record starts;
+    # the pre-record rule itself is tested in tests/test_panel_prerecord_v5.py.
+    from src.models import features as F
+    from src.models.routing import volume_record_starts
+    starts = dict(zip(("pump_gw", "canal"), volume_record_starts())) if F.PRERECORD_TRAIN_MEAN else {}
     for v in ("rain", "ETP", "PE", "pump_gw", "canal"):
         want = P.pivot(index="code_bss", columns="week", values=v).reindex(index=R["codes"], columns=R["weeks"])
         diff = np.abs(R[v] - want.to_numpy())
+        if v in starts:
+            diff[:, pd.DatetimeIndex(R["weeks"]) < starts[v]] = np.nan
         scale = max(1.0, float(np.nanmax(np.abs(want.to_numpy()))))
         worst[v] = float(np.nanmax(diff)) / scale
         assert worst[v] < 1e-6, (v, worst[v])

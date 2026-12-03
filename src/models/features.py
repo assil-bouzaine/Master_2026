@@ -29,6 +29,13 @@ the per-well statistics (mu, sd, the climatology, the artesian share) from
 [train_start, end of training] only, so a run trained on the last 25 % of the
 period does not inherit them from the earlier years. v1-v3 runs only masked
 the loss (kept as they were, for reproducibility).
+
+Pre-record volumes, from dataset v5 (docs/analysis_plan_v3.md §3 point 6, §9 item 3):
+weeks before the first pumping week (for `pump_gw`) and before the first canal week
+(for `canal`, from `routing.volume_record_starts`) are unknown, not zero. They are
+marked NaN and filled with each well's training-window mean (the same window as mu/sd)
+before the rolling means are computed, while missing volumes inside a record keep
+their zero fill. Datasets v1-v4 stay unchanged.
 """
 import hashlib
 import json
@@ -56,6 +63,8 @@ CACHE = RESULTS / "_cache" / "panel.parquet"
 # Tech at Le Boulou as candidates for the nearest gauge.
 WITH_RIVERS = DATASET >= "v3"
 R3_WINDOW_STATS = DATASET >= "v4"
+PRERECORD_TRAIN_MEAN = DATASET >= "v5"
+PRERECORD_RULE = "train_mean"
 RIVERS = {"river_tet": "Y047403001", "river_agly": "Y066404001", "river_tech": "Y028406001"}
 NEAR_CANDIDATES = ["Y047403001", "Y046403001", "Y066404001", "Y027401001", "Y028406001"]
 
@@ -66,6 +75,21 @@ def _split_labels(weeks, splits):
         a, b = splits[name]
         lab[(weeks >= a) & (weeks <= b)] = name
     return lab
+
+
+def _fill_prerecord(series, record_start, train_weeks):
+    """Mark weeks before `record_start` as unknown (NaN), then fill with the training-window mean.
+
+    Weeks from `record_start` onward keep their values (including zeros where nothing was pumped).
+    A well with no pumping in the training window has a training mean of 0, so pre-record weeks stay 0.
+    """
+    before = series.index < pd.Timestamp(record_start)
+    if not before.any():
+        return series
+    out = series.astype(float).copy()
+    out.loc[before] = np.nan
+    mean = out.loc[train_weeks].mean()
+    return out.fillna(0.0 if pd.isna(mean) else float(mean))
 
 
 RIVER_RULES = ("legacy", "declared")
@@ -273,7 +297,16 @@ def build_panel(refresh=False, train_start=None, land_use=None):
     # pumping: local groundwater (3 km, seasonal drinking water) + plain-wide canals
     near = _pumping_near_wells(wells, seasonal_drinking_water(pw, pts)).fillna(0.0)
     gcols = [c for c in near.columns if c.startswith("pump_gr_")]
-    canal = canal_series(pw, pts).reindex(weeks).fillna(0.0) / 1e6  # Mm3/week
+    canal_raw = canal_series(pw, pts)
+    canal = canal_raw.reindex(weeks).fillna(0.0) / 1e6  # Mm3/week
+    if PRERECORD_TRAIN_MEAN:
+        from src.models.routing import volume_record_starts
+
+        pumping_start, canal_start = volume_record_starts(pw, canal_raw)
+        train_weeks = _split_labels(weeks, splits) == "train"
+        if window:
+            train_weeks = train_weeks & (weeks >= pd.Timestamp(train_start))
+        canal = _fill_prerecord(canal, canal_start, train_weeks)
 
     if WITH_RIVERS:
         riv = river_series(weeks, splits["train"][1], rule="legacy")   # the baselines' panels (see river_series)
@@ -291,6 +324,8 @@ def build_panel(refresh=False, train_start=None, land_use=None):
             gw = near.loc[w["code_bss"]][gcols].sum(axis=1).reindex(weeks).fillna(0.0) / 1e3
         else:
             gw = pd.Series(0.0, index=weeks)
+        if PRERECORD_TRAIN_MEAN:
+            gw = _fill_prerecord(gw, pumping_start, train_weeks)
         g["pump_gw"] = gw                                       # thousand m3/week
         g["canal"] = canal
         for v in ("pump_gw", "canal"):
@@ -335,25 +370,37 @@ def build_panel(refresh=False, train_start=None, land_use=None):
     P["anom"] = P["z"] - P["clim_z"]
     cache.parent.mkdir(parents=True, exist_ok=True)
     P.to_parquet(cache, index=False)
-    cache.with_suffix(".json").write_text(json.dumps({
+    record = {
         "dataset": DATASET, "train_start": train_start,
-        "dataset_files_sha256_16": dataset_hashes()}, indent=1))
+        "dataset_files_sha256_16": dataset_hashes(),
+    }
+    if PRERECORD_TRAIN_MEAN:
+        record["prerecord"] = PRERECORD_RULE
+    cache.with_suffix(".json").write_text(json.dumps(record, indent=1))
     return P
 
 
 def check_panel_cache(cache):
     """A base panel cache is read only if the dataset files it was built from are unchanged
     (its record <cache>.json, written from 2026-10-27; Codex review of 2026-10-26 §8): a dataset
-    rebuilt for the confirmation weeks must never meet an old panel. A cache without a record
-    predates the check and is read as it is."""
+    rebuilt for the confirmation weeks must never meet an old panel. On dataset v5, the record
+    must also carry prerecord="train_mean" (docs/analysis_plan_v3.md §3 point 6), so an old
+    zero-filled v5 cache cannot be reused. A cache without a record predates the check and is
+    read as it is."""
     rec = cache.with_suffix(".json")
     if not rec.exists():
         return
-    want, got = json.loads(rec.read_text())["dataset_files_sha256_16"], dataset_hashes()
+    meta = json.loads(rec.read_text())
+    want, got = meta["dataset_files_sha256_16"], dataset_hashes()
     diff = sorted(k for k in set(want) | set(got) if want.get(k) != got.get(k))
     if diff:
         raise RuntimeError(f"{cache.name} was built from other dataset files ({', '.join(diff)}): "
                            "rebuild it with build_panel(refresh=True)")
+    if PRERECORD_TRAIN_MEAN and meta.get("prerecord") != PRERECORD_RULE:
+        raise RuntimeError(
+            f"{cache.name} was built with prerecord={meta.get('prerecord')!r}, "
+            f"expected {PRERECORD_RULE!r}: rebuild it with build_panel(refresh=True)"
+        )
 
 
 def input_columns(P):

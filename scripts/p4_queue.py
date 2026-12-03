@@ -41,6 +41,18 @@ from typing import Iterable
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STEPS = "p4_B1 p4_B1c p4_B2 p4_B2conv p4_B3 p4_B4 p4_B5 p4_B6 p4_B7 p4_B8"
 DEFAULT_HEARTBEAT_S = 20.0
+# The CPU runner whose dry run lists the fits, and the prefix of its dry-run switches, per dataset:
+# v4's Phase 4 (response model) and v5's R4 runs (Hybrid-GNN v2, docs/v5_runs.md).
+RUNNERS = {"v4": ("scripts/run_v4_cpu.sh", "P4"), "v5": ("scripts/run_v5_cpu.sh", "P5")}
+FIT_MODULES = ("src.models.response", "src.models.hybrid_gnn")
+
+
+def runner_for(dataset: str | None = None) -> tuple[str, str]:
+    """(runner script, dry-run prefix) of ``dataset`` (default: ``$PFE_DATASET``, else v4)."""
+    version = dataset or os.environ.get("PFE_DATASET") or "v4"
+    if version not in RUNNERS:
+        raise ValueError(f"No Phase 4 / R4 runner for dataset {version!r}: {sorted(RUNNERS)}")
+    return RUNNERS[version]
 
 
 @dataclass
@@ -166,26 +178,31 @@ def parse_shard(spec: str) -> tuple[int, int]:
 
 
 def default_log_dir(dataset: str | None = None, root: Path = ROOT) -> Path:
-    """Return ``results/$PFE_DATASET/_p4_logs`` (defaulting to ``v4`` when unset)."""
+    """Return ``results/$PFE_DATASET/_p4_logs`` (defaulting to ``v4`` when unset; v5's R4 logs too)."""
     version = dataset or os.environ.get("PFE_DATASET") or "v4"
     return root / "results" / version / "_p4_logs"
 
 
 def dry_run(steps: str | Iterable[str], env: dict[str, str] | None = None,
-            cwd: Path = ROOT) -> list[str]:
-    """Run ``scripts/run_v4_cpu.sh`` in dry-run mode and return its stdout lines."""
+            cwd: Path = ROOT, dataset: str | None = None) -> list[str]:
+    """Run the dataset's CPU runner in dry-run mode and return its stdout lines.
+
+    v4: ``scripts/run_v4_cpu.sh`` with ``P4_DRYRUN=1 P4_CONFIRMED=1``; v5: ``scripts/run_v5_cpu.sh`` with
+    ``P5_DRYRUN=1 P5_CONFIRMED=1``. The dataset defaults to ``PFE_DATASET`` of ``env`` (else of this process).
+    """
     step_str = steps if isinstance(steps, str) else " ".join(steps)
     if not step_str.strip():
         raise ValueError("steps must not be empty")
     run_env = dict(os.environ if env is None else env)
-    # Do not let the dry run truncate an outer run_v4_cpu.sh STATUS_FILE.
+    script, prefix = runner_for(dataset or run_env.get("PFE_DATASET"))
+    # Do not let the dry run truncate an outer runner's STATUS_FILE.
     run_env.pop("STATUS_FILE", None)
-    run_env["P4_DRYRUN"] = "1"
-    run_env["P4_CONFIRMED"] = "1"
+    run_env[f"{prefix}_DRYRUN"] = "1"
+    run_env[f"{prefix}_CONFIRMED"] = "1"
     run_env["STEPS"] = step_str
 
     result = subprocess.run(
-        ["bash", "scripts/run_v4_cpu.sh"],
+        ["bash", script],
         cwd=cwd,
         env=run_env,
         text=True,
@@ -194,7 +211,7 @@ def dry_run(steps: str | Iterable[str], env: dict[str, str] | None = None,
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise RuntimeError(
-            f"Dry run of scripts/run_v4_cpu.sh failed (exit {result.returncode}): {detail}"
+            f"Dry run of {script} failed (exit {result.returncode}): {detail}"
         )
     return result.stdout.splitlines()
 
@@ -206,11 +223,12 @@ def parse_command_line(line: str, order: int) -> Task:
             f"Refusing dry-run line with bash $'...' ANSI-C quoting: {line!r}"
         )
     argv = shlex.split(line, posix=True)
-    if len(argv) >= 3 and argv[1:3] == ["-m", "src.models.response"]:
+    if len(argv) >= 3 and argv[1] == "-m" and argv[2] in FIT_MODULES:
         run_name = _flag_value(argv, "--run", required=True)
         assert run_name is not None
         fold_raw = _flag_value(argv, "--fold", required=False)
         fold = int(fold_raw) if fold_raw is not None else None
+        # A Hybrid-GNN refit (--regime refit) trains its tuned, fixed epochs: it needs no R1 fit.
         refit_from = _flag_value(argv, "--refit-from", required=False)
         task_id = f"{run_name}_fold{fold}" if fold is not None else run_name
         log_name = f"{task_id}.log"
@@ -356,10 +374,10 @@ def build_plan_from_lines(steps: str, lines: Iterable[str]) -> Plan:
 
 
 def build_plan(steps: str | Iterable[str], env: dict[str, str] | None = None,
-               cwd: Path = ROOT) -> Plan:
-    """Run ``scripts/run_v4_cpu.sh`` with ``P4_DRYRUN=1`` and build the dependency plan."""
+               cwd: Path = ROOT, dataset: str | None = None) -> Plan:
+    """Dry-run the dataset's CPU runner (``dry_run``) and build the dependency plan."""
     step_str = steps if isinstance(steps, str) else " ".join(steps)
-    lines = dry_run(step_str, env=env, cwd=cwd)
+    lines = dry_run(step_str, env=env, cwd=cwd, dataset=dataset)
     return build_plan_from_lines(step_str, lines)
 
 
@@ -616,8 +634,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_plan = sub.add_parser("plan", help="Parse dry-run commands and print dependency counts.")
-    p_plan.add_argument("--steps", default=DEFAULT_STEPS,
-                        help="Space-separated Phase 4 steps for scripts/run_v4_cpu.sh.")
+    p_plan.add_argument("--steps", default=None,
+                        help="Space-separated steps of the dataset's runner (v4 default: the ten Phase 4 "
+                             "blocks of scripts/run_v4_cpu.sh; v5: required, the p5_ blocks of "
+                             "scripts/run_v5_cpu.sh).")
     p_plan.add_argument("--shard", type=parse_shard, default=None,
                         help="Optional 1-based shard I/K to inspect.")
     p_plan.add_argument("--subshard", type=parse_shard, default=None,
@@ -626,8 +646,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Write the full plan to this JSON file.")
 
     p_run = sub.add_parser("run", help="Run the Phase 4 dependency plan in parallel.")
-    p_run.add_argument("--steps", default=DEFAULT_STEPS,
-                       help="Space-separated Phase 4 steps for scripts/run_v4_cpu.sh.")
+    p_run.add_argument("--steps", default=None,
+                       help="Space-separated steps of the dataset's runner (v4 default: the ten Phase 4 "
+                            "blocks of scripts/run_v4_cpu.sh; v5: required, the p5_ blocks of "
+                            "scripts/run_v5_cpu.sh).")
     p_run.add_argument("--jobs", type=parse_jobs, default="auto",
                        help="Max concurrent commands (positive integer or 'auto').")
     p_run.add_argument("--shard", type=parse_shard, default=None,
@@ -644,7 +666,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    plan = build_plan(args.steps)
+    dataset = os.environ.get("PFE_DATASET") or "v4"
+    runner_for(dataset)
+    if args.steps is None:
+        if dataset != "v4":
+            raise SystemExit(f"--steps is required for dataset {dataset}")
+        args.steps = DEFAULT_STEPS
+    plan = build_plan(args.steps, dataset=dataset)
     if args.subshard is not None and args.shard is None:
         raise SystemExit("--subshard needs --shard")
     if args.shard is not None:

@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shlex
 import stat
 import subprocess
 import sys
@@ -216,6 +217,37 @@ def test_real_dry_run_plan() -> Q.Plan:
     return plan
 
 
+def test_v5_hybrid_lines() -> None:
+    """v5 (docs/v5_runs.md): Hybrid-GNN fits parse like response fits; a refit (--regime refit) has no
+    dependency (its epochs are tuned, not taken from an R1 fit); the assembly waits for its five folds."""
+    assert Q.runner_for("v5") == ("scripts/run_v5_cpu.sh", "P5")
+    assert Q.runner_for("v4") == ("scripts/run_v4_cpu.sh", "P4")
+    try:
+        Q.runner_for("v3")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a dataset without a runner was accepted")
+    fit = ["python", "-m", "src.models.hybrid_gnn", "--arm", "D", "--epochs", "486"]
+    q = lambda argv: " ".join(shlex.quote(a) for a in argv)  # noqa: E731
+    lines = ["== p5_M2", q(fit + ["--regime", "R1", "--run", "p5_M2_D_r1"])]
+    lines += [q(fit + ["--regime", "R2", "--fold", str(k), "--run", "p5_M2_D_r1_lwo"]) for k in range(5)]
+    lines += [q(["python", "-c", "import sys; from src.models.regimes import assemble_lwo; "
+                 "assemble_lwo(sys.argv[1], seeds=list(map(int, sys.argv[2:])), sd_floor=1e-3)",
+                 "p5_M2_D_r1_lwo", "0", "1"]),
+              q(fit + ["--regime", "R3_f25", "--run", "p5_M2_D_r1_f25"]),
+              q(fit + ["--regime", "refit", "--run", "p5_M2_D_r1_refit"])]
+    plan = Q.build_plan_from_lines("p5_M2", lines)
+    counts = plan.summary()
+    assert counts == {"total": 9, "fits": 8, "assemblies": 1, "refits": 0, "dependencies": 5,
+                      "components": 4}, counts
+    by_id = plan.by_id()
+    assert by_id["p5_M2_D_r1_lwo_assemble"].deps == [f"p5_M2_D_r1_lwo_fold{k}" for k in range(5)]
+    assert by_id["p5_M2_D_r1_refit"].deps == [] and by_id["p5_M2_D_r1"].deps == []
+    assert by_id["p5_M2_D_r1_lwo_fold3"].argv[2] == "src.models.hybrid_gnn"
+    print("  v5 Hybrid-GNN lines: 8 fits, 1 assembly on 5 folds, refit without dependency")
+
+
 def test_stub_execution() -> dict[str, int]:
     stub = _write_stub(SCRATCH / "stub_py.py")
     jobs = 4
@@ -391,6 +423,7 @@ def test_sharding(plan: Q.Plan) -> None:
 
 def main() -> None:
     plan = test_real_dry_run_plan()
+    test_v5_hybrid_lines()
     test_stub_execution()
     test_sharding(plan)
     print("test_p4_queue: all checks passed")

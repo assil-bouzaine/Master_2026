@@ -887,6 +887,31 @@ def test_real_v5_export_if_ready():
           f"max zero-train centre err {max_centre_err:.2e}, realised={w['realised']})")
 
 
+def test_tuned_settings_resolved():
+    """Tuned settings (best.json keeps the CLI's unresolved sign_ref: null) reach the learner resolved exactly as
+    the model's own preparation resolves them for the tuner's fits (hybrid_gnn._canonicalize_args)."""
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        for arm in ("C", "D"):
+            config = H._parser_defaults() | {"arm": arm, "epochs": 486, "epochs_b": 296, "lr": 0.005,
+                                             "lam_shape": 0.04, "lam_gain": 0.002, "lam_delta": 0.09}
+            assert config["sign_ref"] is None and config["imputed_pumping"] == "flat"
+            folder = root / f"hgnn_{arm}_tuning"
+            folder.mkdir()
+            (folder / "best.json").write_text(json.dumps({"arm": arm, "config": config, "params": {}}))
+        settings, pilot = TV2.load_settings(root)
+        assert not pilot
+        for arm in ("C", "D", "T"):
+            opt = H._canonicalize_args(H.args_from_config(H._parser_defaults() | {"arm": "D"}))
+            assert settings[arm]["sign_ref"] == opt["sign_ref"] == "gate3", settings[arm]
+            assert settings[arm]["signs"] == opt["signs"] and settings[arm]["stage"] == opt["stage"]
+    real = Path(__file__).resolve().parents[1] / "results" / "v5"
+    if (real / "hgnn_D_tuning" / "best.json").exists():
+        settings, pilot = TV2.load_settings(real)
+        assert not pilot and all(settings[a]["sign_ref"] == "gate3" for a in ("C", "D", "T"))
+    print("  tuned settings resolved (sign_ref gate3 from a null in best.json): passed")
+
+
 def _fake_pool_job(job):
     """A pool child for the test: records itself, sees the parent's inputs, fails on purpose for one world."""
     import json as _json
@@ -987,6 +1012,7 @@ if __name__ == "__main__":
     test_no_real_head_leakage()
     test_toy_fit_and_run_cell()
     test_sign_test_and_report()
+    test_tuned_settings_resolved()
     test_slice_cli_and_runner_pool()
     test_real_v5_export_if_ready()
     print(f"test_twin_v2: all checks passed ({time.perf_counter() - started:.2f}s)")

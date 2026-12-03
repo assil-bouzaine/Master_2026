@@ -827,6 +827,11 @@ def _extract_setting_dict(obj, base_defaults):
         for k in SETTING_KEYS:
             if k in src:
                 out[k] = src[k]
+    # A tuned config keeps the CLI's unresolved values (sign_ref null): resolve them as the model's own
+    # preparation does (hybrid_gnn._canonicalize_args), which is what the tuner's fits used. Found on
+    # 2026-12-03: the first twin push with tuned settings failed in every world on sign_ref None.
+    if "sign_ref" in SETTING_KEYS and not out.get("sign_ref"):
+        out["sign_ref"] = "structure" if out.get("signs") == "structure" else "gate3"
     return out
 
 

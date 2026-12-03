@@ -293,6 +293,14 @@ Decided by Assil on 2026-11-28, evening (AskUserQuestion, recommendation first; 
    - *Re-tune:* the same budget and rule (24 trials, 3-seed re-selection), all four arms. The first tuning is
      kept, never used (`results/v5/_superseded/hidden_2026-11-28/`); the twin refuses settings tuned before
      this amendment (`twin_v2.load_settings`).
+   - *Re-tune result (2026-12-03; validation period only):* stopped on 2026-11-28 after 94 of 96 trials and resumed on
+     2026-12-03 (Colab TPU v5e1, 11:22–11:48 UTC; the interrupted trials and the re-selection fits ran in parallel, same
+     rule). **0 of 96 trials blew up** (worst seed-0 validation median NSE 0.382). Winners, 3-seed validation median
+     NSE (seeds 0, 1, 2): **A** trial 21, 0.591 (0.593, 0.584, 0.595); **B** trial 23, 0.632 (0.654, 0.628, 0.615);
+     **C** trial 20, 0.641 (0.653, 0.628, 0.642); **D** trial 22, 0.640 (0.651, 0.644, 0.625)
+     (`docs/hgnn_tuning_v5.md`, source hash `36bcaac4b8a307ae`). One re-checked candidate stayed unstable on a single
+     seed (arm D, trial 9: 0.635, 0.023, 0.576), which the 3-seed rule rejected. No setting of a winner lies at the edge
+     of its search range except arm B's gain ratio r (0.011, range 0.01–0.5).
 2. **The black-box (Hetero-STGNN) tuning is stopped until a cheaper set-up is found** ("stop it, find a cheaper
    way"). Measured on the L4 (2026-11-28): 50 and 22 min for its first two trials, so about 35 h and about 80
    units for C and D's 24-trial budgets, before any 10-seed fit. Its session was lost on Colab during the wait

@@ -53,14 +53,19 @@ def read_arm(root, arm):
             "best": read_json(folder / "best.json")}
 
 
+RESTART_MINUTES = 360   # no fit takes 6 h: a longer span is a trial resumed after a stopped run
+
+
 def summary(record):
-    """Count finished seed-0 scores; elapsed times exclude failed and running trials."""
+    """Count finished seed-0 scores; elapsed times exclude failed and running trials, and trials
+    resumed after a stopped run (their journal start is the first run's)."""
     trials = record["trials"]
     complete = [t for t in trials if t.state == TrialState.COMPLETE]
     values = [t.value for t in complete]
-    durations = [(t.datetime_complete - t.datetime_start).total_seconds() / 60
-                 for t in complete
-                 if t.datetime_start is not None and t.datetime_complete is not None]
+    spans = [(t.datetime_complete - t.datetime_start).total_seconds() / 60
+             for t in complete
+             if t.datetime_start is not None and t.datetime_complete is not None]
+    durations = [m for m in spans if m <= RESTART_MINUTES]
     best = min(complete, key=lambda t: (-t.value, t.number)) if complete else None
     return {
         "complete": len(complete),
@@ -75,6 +80,7 @@ def summary(record):
         "best_value": best.value if best is not None else None,
         "duration_median": median(durations) if durations else None,
         "duration_max": max(durations) if durations else None,
+        "resumed": len(spans) - len(durations),
     }
 
 
@@ -149,7 +155,8 @@ def render(root, superseded):
         "Each arm has a budget of 24 Optuna trials on seed 0; the top three are re-checked with seeds 1 and 2.",
         "The winner has the highest mean of the three validation median NSE values.",
         "NSE summaries and negative/blown counts use complete trials only: negative < 0; blown < −1.",
-        "Durations are elapsed minutes from complete trials' start and completion timestamps.", "",
+        "Durations are elapsed minutes from complete trials' start and completion timestamps; a trial "
+        "resumed after a stopped run (a span over 6 h) is left out of them and counted as resumed.", "",
         "## Seed-0 summary", "",
     ]
     rows = []
@@ -161,9 +168,11 @@ def render(root, superseded):
                      *(str(s[key]) if record["journal_exists"] else "pending"
                        for key in ("negative", "blown")),
                      str(s["best_trial"]) if s["best_trial"] is not None else "pending",
-                     *(fmt(s[key]) for key in ("best_value", "duration_median", "duration_max"))])
+                     *(fmt(s[key]) for key in ("best_value", "duration_median", "duration_max")),
+                     str(s["resumed"]) if record["journal_exists"] else "pending"])
     lines += table(["arm", "complete", "failed", "running", "NSE min", "NSE median", "NSE max",
-                    "negative", "blown", "best trial", "best NSE", "minutes median", "minutes max"], rows)
+                    "negative", "blown", "best trial", "best NSE", "minutes median", "minutes max",
+                    "resumed"], rows)
     for arm, record in records.items():
         lines += [f"## Arm {arm}", "", "### Re-selection", "",
                   "Seed scores are validation median NSE; sd is the population sd over seeds 0, 1 and 2.", ""]
@@ -175,9 +184,10 @@ def render(root, superseded):
             lines += ["pending (`best.json` missing).", ""]
             continue
         version = best.get("code_version") or {}
-        commit = version.get("git_commit")
-        lines += [f"Winner: trial {best['trial']}. `code_version.git_commit`: "
-                  + (f"`{commit}`." if commit else "pending (not recorded)."), "",
+        commit, digest = version.get("git_commit"), version.get("src_sha256")
+        code = (f"git commit `{commit}`" if commit else
+                f"source hash `{digest[:16]}` (the remote runtime has no git)" if digest else "not recorded")
+        lines += [f"Winner: trial {best['trial']}; code: {code}.", "",
                   "**at edge** means within 5% of a search bound, measured in the searched scale.", ""]
         lines += table(["setting", "value", "search range", "scale", "at edge"], settings_rows(record))
     lines += ["## Superseded first tuning", "",

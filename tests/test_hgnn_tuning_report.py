@@ -138,6 +138,30 @@ def test_missing(root):
     assert not absent.exists(), "Missing inputs must not be created"
 
 
+def test_resumed_and_source_hash(root):
+    """A trial resumed after a stopped run (journal start days earlier) is counted, not timed; a remote
+    best.json without git names its source hash."""
+    folder = root / "hgnn_A_tuning"
+    folder.mkdir(parents=True)
+    storage = JournalStorage(JournalFileBackend(str(folder / "study.log")))
+    study = optuna.create_study(study_name="hgnn_A", direction="maximize", storage=storage)
+    for minutes in (10, 5 * 24 * 60):
+        trial = create_trial(params=PARAMS, distributions=DISTRIBUTIONS, value=0.5)
+        trial.datetime_start = datetime(2026, 11, 28)
+        trial.datetime_complete = trial.datetime_start + timedelta(minutes=minutes)
+        study.add_trial(trial)
+    write_json(folder / "best.json", {
+        "trial": 0, "params": dict(PARAMS), "scores": {"0": 0.5, "1": 0.5, "2": 0.5},
+        "validation_median_nse_3seed": 0.5, "single_seed_best": 0.5, "arm": "A", "policy": "main",
+        "dataset": "v5", "n_trials": 2, "config": {},
+        "code_version": {"git_commit": None, "src_sha256": "0123456789abcdef" * 4}})
+    s = R.summary(R.read_arm(root, "A"))
+    assert (s["duration_median"], s["duration_max"], s["resumed"]) == (10, 10, 1), s
+    text = R.render(root, root / "absent")
+    assert "source hash `0123456789abcdef` (the remote runtime has no git)" in text
+    assert "| A | 2 | 0 | 0 |" in text and text.split("| A | 2 | 0 | 0 |")[1].split("\n")[0].endswith("| 1 |")
+
+
 if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.ERROR)
     started = time.perf_counter()
@@ -150,4 +174,5 @@ if __name__ == "__main__":
         test_edges(root)
         test_markdown(root, superseded, folder / "out/report.md")
         test_missing(folder)
+        test_resumed_and_source_hash(folder / "resumed")
     print(f"test_hgnn_tuning_report: all checks passed ({time.perf_counter() - started:.2f}s); no fitting")

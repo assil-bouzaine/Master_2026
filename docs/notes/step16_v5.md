@@ -584,3 +584,12 @@ affordable: the full v4-like design would use most of the remaining units, so th
 - A fit's time on a loaded 24-vCPU runtime (0.65–0.9 s per epoch) is about twice the smoke run's (0.4 s on an idle
   one): plan costs with the loaded number.
 - A dry run must never start a fit: the v5 runner refuses any non-R4 step under `P5_DRYRUN=1`.
+
+### The re-tune's result (2026-12-03, 11:48 UTC)
+**No trial blew up** (0 of 96; worst 0.382), against about half in the first tuning: the flat imputed pumping fixed the
+cause. Winners, mean validation median NSE over seeds 0–2: A 0.591, B 0.632, C 0.641, D 0.640 (`docs/hgnn_tuning_v5.md`).
+On validation, facts help (B − A ≈ +0.04) and the graph arms are a little above B, but **C and D tie** (0.641 vs
+0.640): what the knowledge graph's edges add over the distance graph is not visible in accuracy at this stage, which
+the twin and the R4 contrasts will measure properly. These are validation scores of the selection, not results: the
+pre-specified contrasts (plan v3 §5) are on the test period with 10 seeds and the cluster test. One re-checked
+candidate was unstable on one seed (D, trial 9: 0.635, 0.023, 0.576), a reminder of why selection uses 3 seeds.

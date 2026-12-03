@@ -1,4 +1,4 @@
-# R4 run plan: what the v5 real-data runs will cost, and what to cut (draft of 2026-12-03)
+# R4 run plan: what the v5 real-data runs will cost, and what to cut (2026-12-03; scope decided by Assil the same day)
 
 The v5 counterpart of `docs/phase4_runs.md` (v4's Phase 4). It counts the fits that plan v3 §4–5 asks for, prices
 them with the fit time measured in the Hybrid-GNN v2 tuning, and proposes a leaner matrix, because v5's fits cost
@@ -93,3 +93,11 @@ box (to be priced after T100's speed-ups), the v5 GPU baselines and the Track 1 
 2. Seeds of the controls (recommended: **5 per draw**, 5 draws, R1).
 3. Where it runs (recommended: primary families on Colab v5e1, the rest on Kaggle CPU with their own D and C
    references, so no contrast crosses machines).
+
+### Decided by Assil on 2026-12-03 (AskUserQuestion, recommendation first; each the recommended option)
+
+1. **The lean matrix** (≈ 800 seed fits, ≈ 22–26 units): §3's "Lean" column.
+2. **Machines:** the primary families M1, M2, M4 on a Colab TPU v5e1 runtime; M3, M5, M6 and the ladder on free Kaggle CPU
+   (one 12-hour background session), with their own D and C reference fits on R1 so no contrast crosses machine types.
+3. **Camber:** Assil logs in again (`camber login`), so the black box's GPU work can use Camber's free L4 allowance; its
+   cost estimate comes to him before any black-box training.

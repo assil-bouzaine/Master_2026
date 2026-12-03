@@ -323,3 +323,15 @@ Written on 2026-12-03 (Claude, before any ladder fit; §4 does not fix these det
      kernel would carry that false step into the training years, so the rung 1 → 2 step would measure an input
      artefact instead of centring and sd gains.
    - Reason: one tuning per rung would cost 24 trials each, and the ladder is descriptive (§4).
+
+Decided by Assil on 2026-12-03 (AskUserQuestion, recommendation first; before any R4 run):
+
+4. **The R4 scope is the lean matrix of `docs/v5_runs.md`** (≈ 800 seed fits instead of ≈ 3,070; a v5 fit costs 10–17 min
+   on a loaded 24-vCPU runtime, about 20 times v4's). §5's families stay; what is cut: pumping reconstructions 2 and 3
+   run only in R1 for the RQ1 and RQ2 contrasts (the rule "holds under all three" applies to the primary R1 endpoint);
+   the control graphs (E_degree, E_distance, F_random: 5 draws each; F_complete) run in R1 only, with 5 seeds per graph;
+   RQ2's soft penalty strength is chosen first, on the validation period (R1, reconstruction 1, λ_s ∈ {1, 10, 100},
+   3 seeds each, v4's rule: the strongest λ_s whose median core validation NSE is within one same-arm band half-width of
+   the best), then none and that soft setting run in R1 and R2; the pump-link policies and the sensitivity rows run in
+   R1. The primary families (M1, M2, M4) run on one Colab runtime type; the rest on Kaggle CPU with their own R1
+   references of D and C, so no contrast crosses machine types.

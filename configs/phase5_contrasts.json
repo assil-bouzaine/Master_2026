@@ -1,0 +1,289 @@
+{
+  "smallest_effect": 0.05,
+  "alpha": 0.05,
+  "families": {
+    "RQ1": [
+      {
+        "name": "B vs A",
+        "a": "p5_M1_B_r1",
+        "b": "p5_M1_A_r1"
+      },
+      {
+        "name": "D vs C",
+        "a": "p5_M2_D_r1",
+        "b": "p5_M2_C_r1",
+        "coverage": true
+      }
+    ],
+    "RQ2": [
+      {
+        "name": "soft vs none",
+        "a": "p5_M4_D_soft{best}_r1",
+        "b": "p5_M4_D_none_r1",
+        "regimes": [
+          "",
+          "_lwo"
+        ]
+      },
+      {
+        "name": "hard vs none",
+        "a": "p5_M2_D_r1",
+        "b": "p5_M4_D_none_r1",
+        "regimes": [
+          "",
+          "_lwo"
+        ]
+      }
+    ]
+  },
+  "regimes": [
+    "",
+    "_lwo",
+    "_f25",
+    "_f50",
+    "_refit"
+  ],
+  "reconstructions": [
+    1,
+    2,
+    3
+  ],
+  "reconstruction_regimes": [
+    ""
+  ],
+  "soft_candidates": [
+    1,
+    10,
+    100
+  ],
+  "planned_seeds": {
+    "p5_M3_": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "controls": [
+    {
+      "name": "D vs E_degree",
+      "a": "p5_K_D_r1",
+      "b": "p5_M3_Edeg{d}_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "draws": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "D vs E_distance",
+      "a": "p5_K_D_r1",
+      "b": "p5_M3_Edist{d}_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "draws": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "D vs F_random",
+      "a": "p5_K_D_r1",
+      "b": "p5_M3_Frand{d}_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "draws": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "D vs F_complete",
+      "a": "p5_K_D_r1",
+      "b": "p5_M3_Fcomp_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "exploratory": [
+    {
+      "name": "D vs C on Kaggle (same-machine reference)",
+      "a": "p5_K_D_r1",
+      "b": "p5_K_C_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ],
+      "coverage": true
+    },
+    {
+      "name": "D vs C, confident-only policy",
+      "a": "p5_M5_D_conf_r1",
+      "b": "p5_M5_C_conf_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "D vs C, all-links policy",
+      "a": "p5_M5_D_all_r1",
+      "b": "p5_M5_C_all_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "D with the free canal sign vs D",
+      "a": "p5_M6_D_canalfree_r1",
+      "b": "p5_K_D_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "D with the CQ15 irrigated share vs D",
+      "a": "p5_M6_D_irrig_r1",
+      "b": "p5_K_D_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "D with the bounded residual vs D (ladder rung 7 vs 6)",
+      "a": "p5_M6_D_residual_r1",
+      "b": "p5_K_D_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    }
+  ],
+  "ladder": [
+    {
+      "name": "rung 2 vs 1",
+      "a": "p5_L2_r1",
+      "b": "p5_L1_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "rung 3 vs 2",
+      "a": "p5_L3_r1",
+      "b": "p5_L2_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "rung 4 vs 3",
+      "a": "p5_L4_r1",
+      "b": "p5_L3_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "rung 5 vs 4",
+      "a": "p5_L5_r1",
+      "b": "p5_L4_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "rung 6 vs 5",
+      "a": "p5_K_D_r1",
+      "b": "p5_L5_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    }
+  ]
+}

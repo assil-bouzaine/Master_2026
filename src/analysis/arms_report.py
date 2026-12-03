@@ -15,6 +15,10 @@ interest". All other results are undecided, with the compatible interval shown.
 Use R1 validation to select each reconstruction's soft penalty. Carry that
 setting into R2 as fixed-configuration transfer. Show the graph draws' range
 and the same-arm band as separate sources of variation.
+
+For v5, plan v3 §5 and §9 item 4 declare fewer seeds for graph controls,
+reconstructions 2 and 3 only in R1, and one R1 soft-strength choice reused by
+the lean matrix. The ladder (§4) reports bootstrap intervals without tests.
 """
 import argparse
 from collections import defaultdict
@@ -31,7 +35,7 @@ from src.dataset.placeholders import load_mask
 from src.models.evaluate import DS, MIN_WEEKS, PREDICTION_KEYS, RESULTS, score
 from src.models.response import SD_FLOOR
 
-CONFIG = ROOT / "configs" / "phase4_contrasts.json"
+CONFIG = ROOT / "configs" / ("phase5_contrasts.json" if DATASET == "v5" else "phase4_contrasts.json")
 DEV_CONFIG = CONFIG.with_name("phase4_contrasts_dev.json")
 REGIME_NAMES = {"": "R1", "_lwo": "R2", "_f25": "R3 25%", "_f50": "R3 50%", "_refit": "Refit"}
 METRICS = ("NSE", "skill", "KGE", "RMSE")
@@ -46,15 +50,26 @@ PLAN_SEED_FILES = {f"seed_{seed}.parquet" for seed in PLAN_SEEDS}
 
 
 class SavedRuns:
-    """Read development scores and rebuild Phase 4 ensembles in memory."""
+    """Rebuild declared ensembles in memory (plan v3 §5 and §9 item 4 for v5)."""
 
-    def __init__(self, results=RESULTS):
+    def __init__(self, results=RESULTS, planned_seeds=None, validation_only=False):
         self.results = results
+        self.planned_seeds = planned_seeds or {}
+        self.validation_only = validation_only
         self._metrics = {}
         self._bands = {}
         self._scaling = {}
         self.aggregate_seeds = {}
         self.pending = {}
+
+    def declared_seeds(self, run):
+        """Use the most specific matching prefix; older configs keep ten starts."""
+        prefixes = [prefix for prefix in self.planned_seeds if run.startswith(prefix)]
+        return tuple(sorted(self.planned_seeds[max(prefixes, key=len)])) if prefixes else PLAN_SEEDS
+
+    @staticmethod
+    def seed_key(run, regime, seeds=None):
+        return (run, regime) if seeds is None else (run, regime, tuple(sorted(seeds)))
 
     @cached_property
     def wells(self):
@@ -101,21 +116,32 @@ class SavedRuns:
             keys, scale, how = ["code_bss"], self.scale(regime), "left"
         frames = {}
         for file in files:
-            z = pd.read_parquet(file).join(scale, on=keys, how=how)
+            filters = None
+            if self.validation_only:
+                start, end = map(pd.Timestamp, self.splits["validation"])
+                filters = [("week", ">=", start), ("week", "<=", end)]
+            z = pd.read_parquet(file, filters=filters).join(scale, on=keys, how=how)
             frames[int(file.stem.split("_")[1])] = (z.assign(pred=z["mu"] + z["sd"].clip(lower=SD_FLOOR) * z["z"],
                                                               task="simulation", horizon=0)
                                                     [["code_bss", "week", "pred", "task", "horizon"]]
                                                     .dropna(subset=["pred"]))
         return frames
 
-    def frames(self, run, regime):
+    def frames(self, run, regime, seeds=None):
         path = self.results / run
         split = self.splits["leave_wells_out"] if regime == "_lwo" else None
         paths = [path] if split is None else [path / f"fold_{k}" for k in range(split["n_folds"])]
         files = [sorted(f for f in folder.glob("seed_*.parquet") if f.is_file()) for folder in paths]
-        if run.startswith("p4_") and any({f.name for f in group} != PLAN_SEED_FILES for group in files):
+        expected = {f"seed_{seed}.parquet" for seed in self.declared_seeds(run)}
+        if run.startswith(("p4_", "p5_")) and any({f.name for f in group} != expected for group in files):
             self.pending[run] = {folder.name: tuple(f.stem for f in group) for folder, group in zip(paths, files)}
             return {}
+        if seeds is not None:
+            selected = set(seeds)
+            if not selected or any(not selected.issubset({int(f.stem.split("_")[1]) for f in group})
+                                   for group in files):
+                raise ValueError(f"{run}: contrast seeds must be a nonempty subset of the run's seeds")
+            files = [[f for f in group if int(f.stem.split("_")[1]) in selected] for group in files]
         folds = [self.seed_frames(folder, regime, group) for folder, group in zip(paths, files)]
         if regime != "_lwo":
             return folds[0]
@@ -127,33 +153,33 @@ class SavedRuns:
                                  for k, fold in enumerate(folds)], ignore_index=True)
                 for seed in sorted(seeds)}
 
-    def _score_seeds(self, run, regime):
-        frames = self.frames(run, regime)
+    def _score_seeds(self, run, regime, seeds=None):
+        frames = self.frames(run, regime) if seeds is None else self.frames(run, regime, seeds)
         if not frames:
             return None
         predictions = pd.concat(frames.values())
-        if run.startswith("p4_"):
+        if run.startswith(("p4_", "p5_")) or seeds is not None:
             for seed, frame in frames.items():
                 if frame.duplicated(PREDICTION_KEYS).any():
                     raise ValueError(f"{run}: duplicate prediction keys in seed {seed}")
             grouped = predictions.loc[np.isfinite(predictions["pred"])].groupby(PREDICTION_KEYS, as_index=False)
             means = grouped.agg(pred=("pred", "mean"), count=("pred", "size"))
             # A well-week contributes only when every declared start predicted it.
-            pred = means.loc[means["count"].eq(PLAN_STARTS), [*PREDICTION_KEYS, "pred"]]
+            pred = means.loc[means["count"].eq(len(frames)), [*PREDICTION_KEYS, "pred"]]
         else:
             pred = predictions.groupby(PREDICTION_KEYS, as_index=False)["pred"].mean()
         table = score(pred)
-        self.aggregate_seeds[run, regime] = tuple(sorted(frames))
+        self.aggregate_seeds[self.seed_key(run, regime, seeds)] = tuple(sorted(frames))
         return table
 
-    def metrics(self, run, regime):
-        key = run, regime
+    def metrics(self, run, regime, seeds=None):
+        key = self.seed_key(run, regime, seeds)
         if key not in self._metrics:
             path = self.results / run
             saved, pred_file = path / "metrics_per_well.csv", path / "predictions.parquet"
             table = None
-            if run.startswith("p4_"):
-                table = self._score_seeds(run, regime)
+            if run.startswith(("p4_", "p5_")) or seeds is not None:
+                table = self._score_seeds(run, regime, seeds)
             elif saved.is_file():
                 table = pd.read_csv(saved)
             elif pred_file.is_file():
@@ -163,10 +189,10 @@ class SavedRuns:
             self._metrics[key] = table
         return self._metrics[key]
 
-    def band(self, run, regime, metrics):
-        key = run, regime
+    def band(self, run, regime, metrics, seeds=None):
+        key = self.seed_key(run, regime, seeds)
         if key not in self._bands:
-            frames = self.frames(run, regime)
+            frames = self.frames(run, regime) if seeds is None else self.frames(run, regime, seeds)
             bounds = None
             if len(frames) >= 4:
                 codes = ladder.per_well(metrics, metric="RMSE").dropna().index
@@ -325,34 +351,60 @@ def _run_name(stem, regime, reconstruction):
 def _cases(config, spec):
     for regime in spec.get("regimes", config["regimes"]):
         for reconstruction in spec.get("reconstructions", config["reconstructions"]):
-            yield regime, reconstruction
+            if ("reconstruction_regimes" not in config or reconstruction == 1
+                    or regime in config["reconstruction_regimes"]):
+                yield regime, reconstruction
 
 
 def _contrast_row(runs, spec, a, b, regime, reconstruction, family, draw=None):
-    return {"name": spec["name"], "family": family, "a": a, "b": b, "regime": regime,
+    row = {"name": spec["name"], "family": family, "a": a, "b": b, "regime": regime,
             "reconstruction": reconstruction, "draw": draw, "p_cluster": None, "p_holm": None,
             "p_holm_interim": None, "classification": None,
-            "aggregate_seeds_a": runs.aggregate_seeds.get((a, regime)),
-            "aggregate_seeds_b": runs.aggregate_seeds.get((b, regime)),
+            "aggregate_seeds_a": runs.aggregate_seeds.get(runs.seed_key(a, regime, spec.get("seeds"))),
+            "aggregate_seeds_b": runs.aggregate_seeds.get(runs.seed_key(b, regime, spec.get("seeds"))),
             "band_seeds_a": (), "band_seeds_b": (),
             "coverage_requested": bool(spec.get("coverage"))}
+    if "seeds" in spec:
+        row["seeds"] = spec["seeds"]
+    return row
 
 
-def _compare(runs, spec, a, b, regime, reconstruction, missing, *, family=None, draw=None):
-    ma, mb = runs.metrics(a, regime), runs.metrics(b, regime)
+def _descriptive_contrast(ma, mb, wells):
+    """Bootstrap the ladder's effect without running a hypothesis test (plan v3 §4)."""
+    a, b = (ladder.per_well(table, metric="RMSE") for table in (ma, mb))
+    paired = pd.concat([a.rename("a"), b.rename("b")], axis=1).dropna()
+    diff = np.log(paired["a"] / paired["b"])
+    supports = [ladder.per_well(table, metric="support").reindex(paired.index) for table in (ma, mb)]
+    if len(diff) >= 5:
+        groups, _ = stats._groups(diff, wells)
+        interval = tuple(stats._boot_ci(groups, 2026))
+        effect, share = float(diff.median()), float((diff < 0).mean())
+    else:
+        effect, share, interval = np.nan, np.nan, (np.nan, np.nan)
+    return {EFFECT: effect, "interval": interval, "share of wells a better": share,
+            "support mismatch": int((supports[0] != supports[1]).sum())}
+
+
+def _compare(runs, spec, a, b, regime, reconstruction, missing, *, family=None, draw=None, descriptive=False):
+    seeds = spec.get("seeds")
+    ma, mb = (runs.metrics(run, regime) if seeds is None else runs.metrics(run, regime, seeds) for run in (a, b))
     row = _contrast_row(runs, spec, a, b, regime, reconstruction, family, draw)
+    if descriptive:
+        row["descriptive"] = True
+        for key in ("p_cluster", "p_holm", "p_holm_interim"):
+            row.pop(key)
     unavailable = [name for name, m in ((a, ma), (b, mb)) if m is None]
     if unavailable:
         missing.update(unavailable)
-        return row if family is not None else None
+        return row if family is not None or descriptive else None
     if family is not None:
         try:
             stats.paired(ma, mb, runs.wells, metric="RMSE", strict=True)
         except ValueError as error:
             raise ValueError(f"{a} vs {b}: {error}") from error
-    values = ladder.contrast(ma, mb, runs.wells)
-    band_a, seeds_a = runs.band(a, regime, ma)
-    band_b, seeds_b = runs.band(b, regime, mb)
+    values = _descriptive_contrast(ma, mb, runs.wells) if descriptive else ladder.contrast(ma, mb, runs.wells)
+    band_a, seeds_a = runs.band(a, regime, ma) if seeds is None else runs.band(a, regime, ma, seeds)
+    band_b, seeds_b = runs.band(b, regime, mb) if seeds is None else runs.band(b, regime, mb, seeds)
     return row | values | {"band_a": band_a, "band_b": band_b, "band_seeds_a": seeds_a,
                            "band_seeds_b": seeds_b, "starts_a": len(seeds_a), "starts_b": len(seeds_b),
                            "union": union_band(band_a, band_b),
@@ -387,7 +439,16 @@ def _select_soft(runs, stem, reconstruction, declared, missing):
 
 def compute(config, runs):
     """Evaluate declared cases in order, recording every run still needed."""
+    if "planned_seeds" in config:
+        planned = config["planned_seeds"]
+        if planned != runs.planned_seeds:
+            runs._metrics.clear()
+            runs._bands.clear()
+            runs.aggregate_seeds.clear()
+            runs.pending.clear()
+            runs.planned_seeds = planned
     missing, families, exploratory, controls, selections = set(), [], [], [], {}
+    ladder_rows = []
     groups = [(name, spec) for name, specs in config["families"].items() for spec in specs]
     groups += [(None, spec) for spec in config.get("exploratory", [])]
     for family, spec in groups:
@@ -395,14 +456,17 @@ def compute(config, runs):
             stem = spec["a"]
             b = _run_name(spec["b"], regime, reconstruction)
             if "{best}" in stem:
-                if reconstruction not in selections:
-                    selections[reconstruction] = _select_soft(
-                        runs, stem, reconstruction, config["soft_candidates"], missing)
-                selected, _, _ = selections[reconstruction]
+                # The lean v5 matrix runs the grid only for reconstruction 1, then reuses its choice.
+                selection_reconstruction = 1 if stem.startswith("p5_") else reconstruction
+                if selection_reconstruction not in selections:
+                    selections[selection_reconstruction] = _select_soft(
+                        runs, stem, selection_reconstruction, config["soft_candidates"], missing)
+                selected, _, _ = selections[selection_reconstruction]
                 if selected is None:
                     if runs.metrics(b, regime) is None:
                         missing.add(b)
-                    for setting in config["soft_candidates"]:
+                    candidates = [] if stem.startswith("p5_") else config["soft_candidates"]
+                    for setting in candidates:
                         candidate = _run_name(stem.format(best=setting), regime, reconstruction)
                         if runs.metrics(candidate, regime) is None:
                             missing.add(candidate)
@@ -429,19 +493,32 @@ def compute(config, runs):
             controls.append({"name": spec["name"], "regime": regime, "reconstruction": reconstruction,
                              "expected": len(draws), "rows": rows, **aggregate_draws(rows)})
 
+    for spec in config.get("ladder", []):
+        for regime, reconstruction in _cases(config, spec):
+            a, b = (_run_name(spec[arm], regime, reconstruction) for arm in ("a", "b"))
+            ladder_rows.append(_compare(runs, spec, a, b, regime, reconstruction, missing, descriptive=True))
+
     adjust_families(families)
-    for row in [*families, *exploratory, *(r for control in controls for r in control["rows"])]:
+    for row in [*families, *exploratory, *(r for control in controls for r in control["rows"]), *ladder_rows]:
         if row.get("pending"):
+            continue
+        if EFFECT not in row and row.get("descriptive"):
             continue
         for arm in ("a", "b"):
             run = row[arm]
-            if run.startswith("p4_") and (
-                    row[f"aggregate_seeds_{arm}"] != PLAN_SEEDS or row[f"band_seeds_{arm}"] != PLAN_SEEDS):
+            expected = tuple(sorted(row["seeds"])) if row.get("seeds") is not None else runs.declared_seeds(run)
+            if run.startswith(("p4_", "p5_")) and (
+                    row[f"aggregate_seeds_{arm}"] != expected or row[f"band_seeds_{arm}"] != expected):
                 raise AssertionError(f"{run}: aggregate and band must both use the declared seed IDs")
+        if row.get("descriptive"):
+            continue
         row["classification"] = classify(row[EFFECT], row["interval"], row["union"], row["p_holm"],
                                          config["smallest_effect"], config["alpha"])
-    return {"families": families, "exploratory": exploratory, "controls": controls,
-            "missing": sorted(missing), "pending": runs.pending, "soft": selections}
+    report = {"families": families, "exploratory": exploratory, "controls": controls,
+              "missing": sorted(missing), "pending": runs.pending, "soft": selections}
+    if "ladder" in config:
+        report["ladder"] = ladder_rows
+    return report
 
 
 def _number(value):
@@ -464,6 +541,22 @@ def _seed_ids(seeds):
     return ", ".join(map(str, seeds)) if seeds else "—"
 
 
+def _band_text(row, arm):
+    if row.get("seeds") is not None and len(row[f"band_seeds_{arm}"]) < 4:
+        return "unavailable (needs at least 4 seeds)"
+    return _interval(row.get(f"band_{arm}"))
+
+
+def _ladder_table(rows):
+    return _table(["Contrast", "Regime", "Recon.", "Runs a / b", "Median log RMSE ratio", "95% interval",
+                   "Band a", "Band b", "Aggregate seeds a / b", "Band seeds a / b"],
+                  [[row["name"], REGIME_NAMES[row["regime"]], row["reconstruction"], f"{row['a']}<br>{row['b']}",
+                    _number(row.get(EFFECT)), _interval(row.get("interval")), _band_text(row, "a"),
+                    _band_text(row, "b"),
+                    f"{_seed_ids(row['aggregate_seeds_a'])}<br>{_seed_ids(row['aggregate_seeds_b'])}",
+                    f"{_seed_ids(row['band_seeds_a'])}<br>{_seed_ids(row['band_seeds_b'])}"] for row in rows])
+
+
 def _contrast_table(rows, development):
     header = ["Contrast", "Regime", "Recon.", "Reading", "Runs a / b", "Median log RMSE ratio",
               "95% interval", "Share a better", "Cluster p", "Holm p", "Band a", "Band b", "Union",
@@ -483,6 +576,8 @@ def _contrast_table(rows, development):
             reading = "robustness"
         else:
             reading = "confirmatory"
+        if not development and (row.get("a") or row["b"]).startswith("p5_"):
+            reading = "exploratory (robustness)" if row["regime"] or row["reconstruction"] != 1 else "exploratory"
         classification = row.get("pending") or row["classification"]
         if classification == UNDECIDED and np.isfinite(row["interval"]).all():
             lo, hi = map(_number, row["interval"])
@@ -495,7 +590,7 @@ def _contrast_table(rows, development):
         values = [name, REGIME_NAMES[row["regime"]], row["reconstruction"], reading,
                   f"{row['a'] or 'pending soft selection'}<br>{row['b']}", _number(row.get(EFFECT)),
                   _interval(row.get("interval")), _number(row.get("share of wells a better")),
-                  _number(row["p_cluster"]), holm, _interval(row.get("band_a")), _interval(row.get("band_b")), union,
+                  _number(row["p_cluster"]), holm, _band_text(row, "a"), _band_text(row, "b"), union,
                   f"{row.get('starts_a', '—')} / {row.get('starts_b', '—')}",
                   f"{_seed_ids(row['aggregate_seeds_a'])}<br>{_seed_ids(row['aggregate_seeds_b'])}",
                   f"{_seed_ids(row['band_seeds_a'])}<br>{_seed_ids(row['band_seeds_b'])}",
@@ -522,6 +617,12 @@ def render(config, report, development=False):
              "An incomplete family stays pending. Interim Holm values count a missing p-value as 1. "
              "A dash marks unavailable quantities. Phase 4 aggregates and same-arm bands use "
              "starts 0–9. The band compares two disjoint halves of these starts."]
+    if "planned_seeds" in config:
+        lines[-1] = ("Holm uses every declared test in each family and regime × reconstruction cell. "
+                     "An incomplete family stays pending. Interim Holm values count a missing p-value as 1. "
+                     "A dash marks unavailable quantities. Aggregates and same-arm bands use each run's planned "
+                     "seeds, restricted to the same seed subset when declared by a contrast. A band needs at least "
+                     "4 seeds; with 5 seeds each draw compares two disjoint pairs and leaves one seed out.")
     if development:
         lines += ["", "**Development only.** These are saved ladder runs and illustrative control draws."]
     if report["soft"]:
@@ -529,10 +630,13 @@ def render(config, report, development=False):
         for reconstruction, (selected, reason, entries) in sorted(report["soft"].items()):
             values.append([reconstruction, "pending complete grid" if selected is None else selected, reason or "—",
                            "<br>".join(f"{name}: {_number(val)}" for _, name, val in entries)])
-        lines += ["", "## Soft-penalty selection", "",
-                  "Choose the strongest penalty within one same-arm band half-width of the best R1 median "
-                  "core validation NSE for each reconstruction. "
-                  "R2 uses the selected R1 setting.", "",
+        selection_text = ("Choose the strongest penalty within one same-arm band half-width of the best R1 median "
+                          "core validation NSE for each reconstruction. R2 uses the selected R1 setting.")
+        if "reconstruction_regimes" in config:
+            selection_text = ("Choose the strongest penalty within one same-arm band half-width of the best R1 "
+                              "median core validation NSE for reconstruction 1. Reuse this strength in R2 and "
+                              "in R1 reconstructions 2 and 3 (the lean matrix).")
+        lines += ["", "## Soft-penalty selection", "", selection_text, "",
                   _table(["Recon.", "Selected penalty", "Reason", "R1 validation NSE by run"], values)]
     for family in config["families"]:
         rows = [row for row in report["families"] if row["family"] == family]
@@ -564,6 +668,10 @@ def render(config, report, development=False):
                              "Band width a", "Draw span / band width"], summaries)]
     if config.get("exploratory"):
         lines += ["", "## Exploratory contrasts", "", _contrast_table(report["exploratory"], development)]
+    if config.get("ladder"):
+        lines += ["", "## Ablation ladder (descriptive)", "",
+                  "Effects, cluster-bootstrap intervals and same-arm bands only (plan v3 §4). "
+                  "No hypothesis tests or Holm adjustment.", "", _ladder_table(report["ladder"])]
     lines += ["", "## Pending runs or scores", ""]
     names = sorted(set(report["missing"]) | report["pending"].keys())
     for name in names:

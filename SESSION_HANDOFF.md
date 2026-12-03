@@ -31,7 +31,22 @@ date.
 
 ---
 
-## ▶ START HERE (state at the end of the session of 2026-11-28, ≈ 23:10 local time)
+## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 12:35 local)
+
+**Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h, from 11:22 UTC): the re-tune resumed with the parallel
+recovery and re-selection (commit `9b924a8`); arm A passed at 11:34 UTC; B, C, D finishing. **If this session ends:**
+`.venv/bin/python -m scripts.colab_cli pull dg`, then `stop dg` (never leave it billing). Workers: `neon` → T100
+(black-box speed: week crop, bf16 with a float32 sparse product, checkpointing option), `sol` → T102 (LWO assembly
+of Hybrid-GNN runs).
+**Done today:** OOPS! rescan (no critical pitfall; Gate R2 criterion 2 ✅, `bd07357`); T101 tuning report (`7a38bd8`);
+R4 run plan draft `docs/v5_runs.md` (`62ca21e`: full ≈ 3,070 seed fits ≈ 85 units vs lean ≈ 800 ≈ 22–26 units; three
+decisions for Assil); twin runner: `--slice` and one shared pool `twin_v2_all` (uncommitted until test_twin_v2 passes).
+**Next:** pull the tuning → `docs/hgnn_tuning_v5.md` (`src.analysis.hgnn_tuning_report`), plan v3 §9 and the step note;
+push the twin: `push-cpu dg --dataset v5 --steps twin_v2_all --env TWIN_V2_SETTINGS=results/v5 --env
+TWIN_V2_PARALLEL=24 --budget 7` (70 worlds of 9 fits; base cell first, ≈ 3.6 h; all ≈ 5.4 h, ≈ 18–19 units); then
+`src.analysis.twin_v2_report` and Gate R3.
+
+## Previous START HERE (state at the end of the session of 2026-11-28, ≈ 23:10 local time)
 
 **State at the stop (2026-11-28 ≈ 23:10 local, Assil: "let colab runs continue tomorrow, free the resources"):** **nothing runs** (no Colab session, `colab sessions` empty, rate 0.00/h; no watcher, no worker, no laptop job). Balance **144.91 units**. Everything committed (not pushed). The re-tune was stopped on purpose (SIGTERM after a SIGINT that the bash background jobs ignored) and pulled: its journals are in `results/_colab_cli/dg/state/results_cpu/v5/hgnn_<arm>_tuning/study.log` (A, C, D: 24/24 trials; B: 22/24, trials 22–23 RUNNING; **0 of 94 finished trials blown up**, worst 0.38; best single-seed A 0.593, B 0.656, C 0.653, D 0.651; no re-selection fit finished yet). The black-box timing (`prof`) crashed at its first bf16 variant (`addmm_sparse_cuda` has no BFloat16) after timing two variants: arm C heavy 4.57 s/step as now, **3.06 s/step with the 1990–2001 weeks cropped (−33 %; peak 14.8 → 10.0 GB; scored weeks equal to 9e-5, TF32 rounding)** (`results/v5/_diag/hstgnn_profile/NVIDIA_L4.json`).
 

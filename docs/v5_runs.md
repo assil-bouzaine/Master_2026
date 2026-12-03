@@ -1,0 +1,95 @@
+# R4 run plan: what the v5 real-data runs will cost, and what to cut (draft of 2026-12-03)
+
+The v5 counterpart of `docs/phase4_runs.md` (v4's Phase 4). It counts the fits that plan v3 §4–5 asks for, prices
+them with the fit time measured in the Hybrid-GNN v2 tuning, and proposes a leaner matrix, because v5's fits cost
+about 20 times more than v4's. **Nothing here runs before Gate R3** (plan v3 §7; `docs/v5_plan.md` R4). The scope
+is Assil's decision (end of this file); until then this is a proposal. Numbers marked *provisional* are refreshed
+when the re-tune of arms A–D is pulled (their winners fix the epochs, hence the time per fit).
+
+## 1. Fixed for every run (plan v3)
+
+- **Model:** Hybrid-GNN v2 (`src/models/hybrid_gnn.py`), stage B, imputed pumping flat (§9 item 1), signs `gate3`
+  with the v5 canal decision (hard ≥ 0 on the eligible canal edges, §2), policy `main`, reconstruction 1 unless a
+  block says otherwise.
+- **Settings:** each main arm (A, B, C, D) its own tuned settings; E, F and the twin's T use D's (§3 point 7).
+- **Seeds:** 10 per run of a primary arm (§3 point 9); replay to < 1e-5 m.
+- **Regimes:** R1; R2 (5 leave-wells-out folds, assembled); R3 f25 and f50; the refit on training + validation:
+  **9 fits of 10 seeds per arm and setting** when a block runs "all regimes".
+- **Machine:** one machine type for both sides of every contrast (v2 §5, item 18).
+- **Measure and tests:** as v2 (per-well drought log RMSE ratio, cluster-bootstrap interval, cluster sign-flip test
+  over the 14 clusters, Holm within each family); every drought result labelled exploratory (§0 point 2).
+
+## 2. The cost of one fit (measured)
+
+From the 94 finished trials of the re-tune (TPU v5e1, AMD EPYC 7B13, 24 single-thread fits at once; durations
+from the Optuna journals, `results/_colab_cli/dg/state/`): a seed fit costs **0.65–0.90 s per epoch** (least
+squares on epochs of each stage, R² 0.91–0.96). With the best single-seed settings so far (*provisional*):
+
+| Arm | Epochs (stage A + B) | Minutes per seed fit |
+|---|---|---|
+| A | 579 + 268 | ≈ 10 |
+| B | 1,235 + 273 | ≈ 17 |
+| C | 435 + 347 | ≈ 11 |
+| D (also E, F) | 486 + 296 | ≈ 11 |
+
+One TPU v5e1 runtime-hour (24 vCPUs, 3.43 units/h on 2026-12-03) therefore gives about **130 seed fits**, about
+**0.026 units per seed fit**. A Kaggle CPU session (4 CPUs, 12 h, free) gives about 260. (v4's response model: 20–35 s
+per start.)
+
+## 3. The blocks: the full matrix and the proposed lean matrix
+
+Blocks keep v4's questions (plan v3 §5) with new names (M for the matrix, L for the ladder). Counts in seed fits.
+
+| Block | Question | Arms / settings | Full (v4-like) | Lean (proposed) |
+|---|---|---|---|---|
+| M1 | RQ1, facts (B vs A) | A, B | 9 regimes × 3 recon. → 540 | recon. 1: 9 regimes; recon. 2, 3: R1 only → **220** |
+| M2 | RQ1, structure (D vs C) | C, D | 9 regimes × 3 recon. → 540 | as M1 → **220** |
+| M3 | is a gain semantic, local or dense? | E_degree, E_distance, F_random (5 draws each), F_complete | 16 graphs × R1 + R2 × 10 seeds → 960 | 16 graphs × R1 × **5 seeds** (draws replicate) → **80** |
+| M4 | RQ2, sign constraints (soft, none vs hard) | D: none; soft λ_s ∈ {1, 10, 100} | 4 settings × R1 + R2 × 3 recon. → 720 | λ_s chosen first on validation (R1, 3 seeds each: 9 fits; v4's rule: the strongest soft λ within one same-arm band of the best validation score); then none + that soft × R1 + R2 (120) + recon. 2, 3 on R1 (40) → **169** |
+| M5 | pump-link policy | C, D × `confident-only`, `all-links` | R1 + R2 → 240 | R1 → **40** |
+| M6 | sensitivities | D: canal sign free (Gate 3's rule); D + CQ15 irrigated share (the with/without row, §1); D + bounded residual (= ladder rung 7) | R1 → 30 | R1 → **30** |
+| L | the ladder, rungs 1–5 (§4; rung 6 = M2's D, rung 7 = M6's residual) | rung 1 = v4's `response.py` on v5 data (cheap); rungs 2–5 = Hybrid-GNN v2 with features off | R1 → 40 + rung 1 | R1 → **40** + rung 1 |
+| | | | **≈ 3,070** | **≈ 800** |
+
+What the lean matrix gives up, and why it is acceptable:
+- **Reconstructions 2 and 3 only in R1.** The rule "a conclusion must hold under all three" (CLAUDE.md §3) is about
+  the main contrasts, whose primary endpoint is R1's drought; the other regimes stay under reconstruction 1, as
+  v4's controls and sensitivities were.
+- **Controls on R1 with 5 seeds.** The five random draws per control already replicate the graph; v4 used them on
+  R1 and R2. Their question (semantic, local or dense?) is exploratory.
+- **One soft λ instead of three in the full runs.** v4's own rule chose one λ on validation; the lean plan applies
+  the rule before the expensive runs instead of after them.
+- **Policies on R1 only:** exploratory, as in v4.
+
+## 4. Cost and where it runs
+
+| Plan | Seed fits | CPU-hours (≈ 11.5 min each) | Colab TPU v5e1 only | Split |
+|---|---|---|---|---|
+| Full | ≈ 3,070 | ≈ 590 | ≈ 25 runtime-hours, **≈ 85 units** | not affordable beside the GPU work |
+| Lean | ≈ 800 | ≈ 155 | ≈ 6.5 runtime-hours, **≈ 22–26 units** | primary families M1, M2, M4 on Colab v5e1 (≈ 610 fits, ≈ 17–20 units); M3, M5, M6 and the ladder on Kaggle CPU (≈ 190 fits + their own D and C references on R1, 20 fits: ≈ 1 free session) |
+
+The balance was 144.91 units on 2026-12-03, before the re-tune (≈ 2–3), the twin v2 and its slices (≈ 8), the black
+box (to be priced after T100's speed-ups), the v5 GPU baselines and the Track 1 extraction.
+
+## 5. Code still missing before the R4 runs (to brief after the tuning is pulled)
+
+1. **Ladder rungs 2–5** in `hybrid_gnn.py` as options whose defaults keep the main model bit for bit: no centring
+   (free intercept), raw gains instead of sd units, one recharge channel and the plain canal, linear recharge and a
+   single Gamma kernel, no pumping-reliability rule; rung 1 is `response.py` on the v5 export (check it runs).
+2. **The CQ15 with/without row:** the irrigated share as an extra well fact (set B), off by default.
+3. **The free canal sign** (Gate 3's rule) as an option: every canal edge in the free slot.
+4. **v5 blocks in `scripts/run_v5_cpu.sh`** with a dry run (`P5_DRYRUN=1`), locked until `P5_CONFIRMED=1`, and the
+   queue (`scripts/p4_queue.py` reads `run_v4_cpu.sh` today): parse the v5 runner's Hybrid-GNN commands, the same
+   dependencies (refit after R1; the fold assembly after its 5 folds), shards by contrast.
+5. **Leave-wells-out assembly** of Hybrid-GNN runs (`src/models/regimes.assemble_lwo` serves v4's response model and
+   the GPU baselines: check it accepts Hybrid-GNN fold folders, or add the equivalent).
+6. **`configs/phase5_contrasts.json`** (the v5 families, controls and exploratory rows) for `arms_report`.
+7. **R4.1 baselines on v5** (Pastas reference, LSTM, distance ST-GNN, Chronos-2; the black box Hetero-STGNN): steps
+   for v5 in the CPU and GPU runners, settings from their v3/v4 tuning (not re-tuned).
+
+## 6. Decisions for Assil (before any R4 run)
+
+1. Full or lean matrix (recommended: **lean**, ≈ 22–26 units).
+2. Seeds of the controls (recommended: **5 per draw**, 5 draws, R1).
+3. Where it runs (recommended: primary families on Colab v5e1, the rest on Kaggle CPU with their own D and C
+   references, so no contrast crosses machines).

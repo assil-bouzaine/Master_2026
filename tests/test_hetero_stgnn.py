@@ -20,9 +20,19 @@ Checks:
 4. Training guard: both hetero_stgnn.main and tune_hstgnn.main refuse without PFE_ALLOW_TRAIN=1.
 5. 3-epoch toy fit, predictions.parquet schema matching hybrid_gnn, replay (< 1e-5 m), and
    config lock refusing a changed hyperparameter on the same run folder.
-6. Tuner (tune_hstgnn): 24-trial search space, 3-seed re-selection, resumable cache (mocked fits).
+6. Tuner (tune_hstgnn): 24-trial search space, 3-seed re-selection, fixed speed settings recorded
+   and locked, resumable cache (mocked fits).
 7. GPU runner syntax (`bash -n scripts/run_gpu.sh`), stubbed `hstgnn_tune` and `hstgnn` steps
    (including R2 folds + assembly and default 10 seeds), and `make_gpu_bundle.bundle_files()`.
+8. Real v5 week-crop exactness at initialisation (arm D, hidden 16, rf 52, float64): max |diff|
+   <= 1e-9 on every needed week, cropped weeks NaN.
+9. Toy-fixture 3-step training equivalence with and without week crop (losses and parameters
+   within 1e-6 in float32) and save/mean/replay with NaN warmup weeks.
+10. bf16 mixed precision on CPU: forward+backward run cleanly, `torch.sparse.mm` always receives
+    float32, `predict_seed` stays float32, and init bf16 output matches fp32 within 5e-2.
+11. `tcn_chunk=0` matches chunked/checkpointed outputs and gradients on the full network.
+12. Legacy config compatibility (missing keys load as crop_weeks=False, amp='none', tcn_chunk=256
+    and replay uncropped), new config recording & lock, and `hstgnn_profile` RuntimeError capture.
 """
 from __future__ import annotations
 
@@ -47,6 +57,7 @@ import torch
 from src.config import ROOT
 from src.models import hetero_graph as HG
 from src.models import hetero_stgnn as S
+from src.models import hstgnn_profile as P_PROF
 from src.models import tune_hstgnn as T
 from src.models.lstm import save_seed, save_seed_model, seed_mean_predictions, write_config
 from src.models.manifest import write_manifest, write_schema
@@ -560,7 +571,10 @@ def test_tuner_mocked():
         return base if seed == 0 else 4.0 - base
 
     def fake_train(seed, data, graph_data, well_graph_idx, **kwargs):
-        calls.append((seed, kwargs["hidden"], kwargs["receptive_field"], kwargs["epochs"]))
+        calls.append((
+            seed, kwargs["hidden"], kwargs["receptive_field"], kwargs["epochs"],
+            kwargs["crop_weeks"], kwargs["amp"], kwargs["tcn_chunk"],
+        ))
         val = hand_score(kwargs["hidden"], kwargs["receptive_field"], kwargs["epochs"], kwargs["lr"], seed)
         return object(), val, kwargs["epochs"], []
 
@@ -572,8 +586,9 @@ def test_tuner_mocked():
         patch.object(S, "train_seed", side_effect=fake_train),
         redirect_stdout(io.StringIO()),
     ):
-        args = T.build_parser().parse_args(["--arm", "D"])
+        args = T.build_parser().parse_args(["--arm", "D", "--amp", "bf16", "--tcn-chunk", "0"])
         assert args.trials == 24
+        assert args.crop_weeks is True and args.amp == "bf16" and args.tcn_chunk == 0
         best = T.run(args)
         out = Path(tmp) / "hstgnn_D_tuning"
         study = T.open_study(out, "D")
@@ -588,20 +603,35 @@ def test_tuner_mocked():
             assert 1e-5 <= p["weight_decay"] <= 1e-2 and tr.distributions["weight_decay"].log
             assert 0.0 <= p["dropout"] <= 0.3 and not tr.distributions["dropout"].log
             assert 100 <= p["epochs"] <= 800 and isinstance(p["epochs"], int)
-        # 24 seed-0 trials + 3 * 2 re-selection fits = 30 calls total.
+        # 24 seed-0 trials + 3 * 2 re-selection fits = 30 calls total, all with fixed settings.
         assert len(calls) == 30
+        assert all((c[4], c[5], c[6]) == (True, "bf16", 0) for c in calls)
         assert sum(c[0] == 0 for c in calls) == 24
         assert sum(c[0] == 1 for c in calls) == sum(c[0] == 2 for c in calls) == 3
         top3 = sorted(study.trials, key=lambda t: (-t.value, t.number))[:3]
         expected_winner = min(top3, key=lambda t: (t.value, t.number))
         assert best["trial"] == expected_winner.number
         assert json.loads((out / "best.json").read_text()) == best
+        # Study identity and best.json config record the three fixed settings.
+        id_def = study.user_attrs["identity"]["defaults"]
+        assert (id_def["crop_weeks"], id_def["amp"], id_def["tcn_chunk"]) == (True, "bf16", 0)
+        assert (best["config"]["crop_weeks"], best["config"]["amp"], best["config"]["tcn_chunk"]) == (True, "bf16", 0)
 
         # Resume does zero extra fits.
         resumed = T.run(args)
         assert resumed == best and len(calls) == 30
 
-    print("  6. tuner (mocked): 24-trial search space, 3-seed re-selection (30 fits total), resume ok")
+        # Changing a fixed setting on the same study folder is refused.
+        other = T.build_parser().parse_args(["--arm", "D", "--amp", "none", "--tcn-chunk", "0"])
+        try:
+            T.run(other)
+        except ValueError as exc:
+            assert "defaults" in str(exc)
+        else:
+            raise AssertionError("tuner accepted a changed fixed setting on an existing study")
+
+    print("  6. tuner (mocked): 24-trial search space, 3-seed re-selection (30 fits total), "
+          "fixed speed settings recorded & locked, resume ok")
 
 
 # ---------------------------------------------------------------------------
@@ -697,6 +727,377 @@ def test_gpu_script_and_bundle():
           "HSTGNN_SEEDS ok, bundle includes nodes/edges_C/edges_D/controls")
 
 
+# ---------------------------------------------------------------------------
+# 8. Week crop exactness on real v5 export (float64) and 3-step toy fit
+# ---------------------------------------------------------------------------
+
+def test_crop_exactness_real_v5():
+    """Real v5 export (arm D, hidden 16, rf 52) at init in float64: max |diff| <= 1e-9."""
+    args = S.build_parser().parse_args(["--arm", "D", "--hidden", "16", "--receptive-field", "52"])
+    prep = S.prepare(args, verbose=False)
+    data = prep["data"]
+    gd = prep["graph_data"]
+    weeks = pd.DatetimeIndex(data["weeks"])
+    start, first_needed = S.first_needed_week(data, 52)
+    assert start > 0 and first_needed > start
+
+    torch.manual_seed(0)
+    net = S.HeteroSTGNN.from_heterodata(gd, **prep["model_kwargs"]).double()
+    net.eval()
+
+    y_full = S.predict_seed(net, data, gd, device="cpu", crop_weeks=False)
+    y_crop = S.predict_seed(net, data, gd, device="cpu", crop_weeks=True)
+    assert y_full.shape == y_crop.shape == (len(data["codes"]), len(weeks))
+    assert y_full.dtype == np.float64 and y_crop.dtype == np.float64
+    assert np.isnan(y_crop[:, :start]).all(), "cropped weeks before start must be NaN"
+    assert np.isfinite(y_crop[:, start:]).all(), "un-cropped weeks from start must be finite"
+
+    max_diff = float(np.abs(y_full[:, first_needed:] - y_crop[:, first_needed:]).max())
+    assert max_diff <= 1e-9, f"real v5 float64 crop max |diff| = {max_diff:.2e} > 1e-9"
+    print(
+        f"  8. real v5 crop exactness (arm D, d=16, rf=52, float64): "
+        f"first_needed={first_needed} ({weeks[first_needed].date()}), "
+        f"start={start} ({weeks[start].date()}), kept={len(weeks) - start}/{len(weeks)} weeks, "
+        f"max |diff|={max_diff:.2e} (<= 1e-9), cropped weeks all NaN"
+    )
+
+
+def test_crop_training_and_replay_toy():
+    """3 optimiser steps with and without crop give identical losses and parameters (tol 1e-6)."""
+    fix = _synthetic_fixture(seed=108)
+    gd = fix["graph_data"]
+    data = fix["data"]
+    P = fix["P"]
+    dyn_dims = {k: int(v.shape[-1]) for k, v in data["x_dyn"].items()}
+    # On the toy fixture first_needed=26, so rf=16 gives start=11 > 0 (11 weeks dropped).
+    rf = 16
+    start, first_needed = S.first_needed_week(data, rf)
+    assert start == 11 and first_needed == 26
+
+    common = dict(
+        seed=0,
+        data=data,
+        graph_data=gd,
+        epochs=3,
+        lr=1e-3,
+        weight_decay=1e-4,
+        hidden=16,
+        receptive_field=rf,
+        dropout=0.0,
+        device="cpu",
+        verbose=False,
+    )
+    state_crop = {}
+    net_full, val_full, _, losses_full = S.train_seed(crop_weeks=False, **common)
+    net_crop, val_crop, _, losses_crop = S.train_seed(crop_weeks=True, state_out=state_crop, **common)
+
+    loss_diff = float(np.abs(np.array(losses_full) - np.array(losses_crop)).max())
+    assert loss_diff <= 1e-6, f"crop vs uncropped losses differ by {loss_diff:.2e}"
+    assert abs(val_full - val_crop) <= 1e-6, f"val NSE differs: {val_full} vs {val_crop}"
+
+    max_param_diff = 0.0
+    for (n1, p1), (n2, p2) in zip(net_full.named_parameters(), net_crop.named_parameters()):
+        assert n1 == n2
+        d = float((p1 - p2).abs().max().item())
+        max_param_diff = max(max_param_diff, d)
+        assert d <= 1e-6, f"parameter {n1} differs by {d:.2e} > 1e-6"
+
+    pz_full = S.predict_seed(net_full, data, gd, device="cpu", crop_weeks=False)
+    pz_crop = S.predict_seed(net_crop, data, gd, device="cpu", crop_weeks=True)
+    assert pz_crop.shape == (6, 120) and pz_crop.dtype == np.float32
+    assert np.isnan(pz_crop[:, :start]).all()
+    assert np.isfinite(pz_crop[:, start:]).all()
+    assert float(np.abs(pz_full[:, first_needed:] - pz_crop[:, first_needed:]).max()) <= 1e-5
+
+    # Verify save_seed -> seed_mean_predictions -> replay with NaN cropped weeks.
+    with TemporaryDirectory() as tmp:
+        out = Path(tmp) / "hstgnn_cropped_toy"
+        out.mkdir()
+        args = S.build_parser().parse_args([
+            "--arm", "D", "--hidden", "16", "--receptive-field", str(rf),
+            "--dropout", "0.0", "--epochs", "3", "--lr", "0.01", "--seeds", "0",
+            "--crop-weeks", "--run", "hstgnn_cropped_toy",
+        ])
+        inputs = [f"{nt}:{c}" for nt in sorted(fix["dyn_cols"]) for c in fix["dyn_cols"][nt]]
+        fp = write_config(out, args, inputs, {"model": "hetero_stgnn"})
+        save_seed_model(out, 0, state_crop, val_crop, 3, fp)
+        save_seed(out / "seed_0.parquet", pz_crop, data["codes"], data["weeks"], val_crop, 3, fp)
+        pred, n_seeds = seed_mean_predictions(out, P.assign(sd=P["sd"].clip(lower=S.SD_FLOOR)), [0])
+        assert n_seeds == 1 and len(pred) == 6 * (120 - start) and np.isfinite(pred["pred"]).all()
+
+        prep_stub = {
+            "data": data,
+            "graph_data": gd,
+            "model_kwargs": {
+                "dynamic_dims": dyn_dims,
+                "well_graph_idx": None,
+                "hidden": 16,
+                "receptive_field": rf,
+                "dropout": 0.0,
+                "n_spatial_layers": S.N_SPATIAL_LAYERS,
+                "chunk_size": S.TCN_NODE_CHUNK,
+            },
+        }
+        replayed = S.replay(out, 0, prep=prep_stub, device="cpu")
+        assert replayed["pred"].isna().sum() == 6 * start
+        merged = pred.merge(replayed, on=["code_bss", "week"], suffixes=("_saved", "_replay"))
+        assert len(merged) == len(pred)
+        assert float(np.abs(merged["pred_saved"] - merged["pred_replay"]).max()) < 1e-5
+
+    print(
+        f"  9. toy crop training & replay (rf={rf}, start={start}): 3-step max loss diff {loss_diff:.2e}, "
+        f"max param diff {max_param_diff:.2e} (<= 1e-6); NaN warmup weeks handled by save/mean/replay"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 10. bf16 mixed precision on CPU (fp32 sparse product + fp32 predictions)
+# ---------------------------------------------------------------------------
+
+def test_bf16_cpu():
+    """amp='bf16' runs forward+backward on CPU, keeps sparse.mm in fp32, outputs fp32 predictions."""
+    fix = _synthetic_fixture(seed=110)
+    gd = fix["graph_data"]
+    data = fix["data"]
+    dyn_dims = {k: int(v.shape[-1]) for k, v in data["x_dyn"].items()}
+    x_dyn_t = {k: torch.from_numpy(v.copy()) for k, v in data["x_dyn"].items()}
+
+    torch.manual_seed(31)
+    net = S.HeteroSTGNN.from_heterodata(gd, dynamic_dims=dyn_dims, hidden=16, receptive_field=16, dropout=0.0, chunk_size=2)
+    net.eval()
+    with torch.no_grad():
+        y_fp32 = net(x_dyn_t, gd)
+
+    recorded_dtypes = []
+    real_sparse_mm = torch.sparse.mm
+
+    def spy_sparse_mm(mat1, mat2):
+        recorded_dtypes.append((mat1.dtype, mat2.dtype))
+        return real_sparse_mm(mat1, mat2)
+
+    with patch.object(torch.sparse, "mm", side_effect=spy_sparse_mm):
+        with torch.no_grad(), S._amp_context(torch.device("cpu"), "bf16"):
+            y_bf16 = net(x_dyn_t, gd)
+        # Forward + backward with checkpointing (chunk_size=2) under bf16 autocast.
+        net.train()
+        net.zero_grad()
+        with S._amp_context(torch.device("cpu"), "bf16"):
+            y_tr = net(x_dyn_t, gd)
+            loss = (y_tr.float() ** 2).mean()
+        assert loss.dtype == torch.float32
+        loss.backward()
+        grads = [p.grad for p in net.parameters() if p.grad is not None]
+        assert len(grads) > 0 and all(torch.isfinite(g).all() for g in grads)
+
+        # Also exercise train_seed(..., amp="bf16") end to end on CPU.
+        net_trained, val_nse, _, losses = S.train_seed(
+            seed=0,
+            data=data,
+            graph_data=gd,
+            epochs=2,
+            lr=1e-2,
+            hidden=16,
+            receptive_field=16,
+            dropout=0.0,
+            amp="bf16",
+            tcn_chunk=2,
+            device="cpu",
+            verbose=False,
+        )
+
+    assert len(recorded_dtypes) > 0, "torch.sparse.mm was not invoked"
+    assert all(dt == (torch.float32, torch.float32) for dt in recorded_dtypes), f"non-fp32 sparse.mm: {set(recorded_dtypes)}"
+    assert np.isfinite(val_nse) and all(np.isfinite(losses))
+
+    init_diff = float((y_bf16.float() - y_fp32).abs().max().item())
+    # bfloat16 has 7 mantissa bits (~0.8% relative rounding per layer), so across TCN + 2 GNN
+    # layers + decoder a 0.05 tolerance on standardised z-units verifies numeric agreement.
+    assert init_diff < 5e-2, f"bf16 vs fp32 init max |diff| = {init_diff:.3e} >= 5e-2"
+
+    pz = S.predict_seed(net_trained, data, gd, device="cpu", crop_weeks=True)
+    assert pz.dtype == np.float32, f"predict_seed returned {pz.dtype}, expected float32"
+    # Even if called inside an active bf16 autocast, predict_seed must stay float32.
+    with S._amp_context(torch.device("cpu"), "bf16"):
+        pz_nested = S.predict_seed(net_trained, data, gd, device="cpu", crop_weeks=True)
+    assert pz_nested.dtype == np.float32
+    assert np.array_equal(pz, pz_nested, equal_nan=True)
+
+    print(
+        f" 10. bf16 CPU: {len(recorded_dtypes)} sparse.mm calls all float32; "
+        f"init max |bf16 - fp32| = {init_diff:.3e} (< 5e-2); predict_seed stays float32"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 11. tcn_chunk=0 equivalence on full HeteroSTGNN (outputs & gradients)
+# ---------------------------------------------------------------------------
+
+def test_tcn_chunk_zero_equivalence():
+    """tcn_chunk=0 matches chunked/checkpointed outputs and gradients when N_nodes > chunk."""
+    fix = _synthetic_fixture(seed=111)
+    gd = fix["graph_data"]
+    data = fix["data"]
+    dyn_dims = {k: int(v.shape[-1]) for k, v in data["x_dyn"].items()}
+    x_dyn_t = {k: torch.from_numpy(v.copy()) for k, v in data["x_dyn"].items()}
+    # Toy fixture has 10 facilities, 6 wells, 4 weather cells: all > chunk_size=2.
+    assert x_dyn_t["facility"].shape[0] == 10 > 2
+
+    torch.manual_seed(41)
+    net_chunk = S.HeteroSTGNN.from_heterodata(
+        gd, dynamic_dims=dyn_dims, hidden=16, receptive_field=16, dropout=0.0, chunk_size=2
+    )
+    net_nockpt = S.HeteroSTGNN.from_heterodata(
+        gd, dynamic_dims=dyn_dims, hidden=16, receptive_field=16, dropout=0.0, chunk_size=0
+    )
+    net_nockpt.load_state_dict(net_chunk.state_dict())
+
+    net_chunk.train()
+    net_nockpt.train()
+    y1 = net_chunk(x_dyn_t, gd)
+    y1.pow(2).mean().backward()
+    y2 = net_nockpt(x_dyn_t, gd)
+    y2.pow(2).mean().backward()
+
+    out_diff = float((y1 - y2).abs().max().item())
+    assert torch.allclose(y1, y2, atol=1e-5, rtol=1e-5), f"tcn_chunk=0 output diff {out_diff:.2e}"
+    max_gdiff = 0.0
+    n_grads = 0
+    for (n1, p1), (n2, p2) in zip(net_chunk.named_parameters(), net_nockpt.named_parameters()):
+        assert n1 == n2
+        assert (p1.grad is None) == (p2.grad is None), n1
+        if p1.grad is None:
+            continue
+        n_grads += 1
+        gd_err = float((p1.grad - p2.grad).abs().max().item())
+        max_gdiff = max(max_gdiff, gd_err)
+        assert torch.allclose(p1.grad, p2.grad, atol=1e-5, rtol=1e-5), (n1, gd_err)
+    assert n_grads > 0
+
+    print(
+        f" 11. tcn_chunk=0 vs chunk=2 (N_fac=10): max output diff {out_diff:.2e}, "
+        f"max grad diff {max_gdiff:.2e}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# 12. Config backward compatibility, new keys, and profile error handling
+# ---------------------------------------------------------------------------
+
+def test_config_legacy_and_profile():
+    """Old config without the 3 keys loads as (False, 'none', 256); new config records & locks them."""
+    fix = _synthetic_fixture(seed=112)
+    gd = fix["graph_data"]
+    data = fix["data"]
+    dyn_dims = {k: int(v.shape[-1]) for k, v in data["x_dyn"].items()}
+    rf = 16  # start=11 > 0 on toy fixture
+
+    old_cfg = {
+        "arm": "D",
+        "policy": "main",
+        "regime": "R1",
+        "hidden": 16,
+        "receptive_field": rf,
+        "dropout": 0.0,
+        "epochs": 2,
+        "lr": 0.01,
+        "weight_decay": 1e-4,
+        "seeds": [0],
+    }
+    loaded_old = S.args_from_config(old_cfg)
+    assert loaded_old.crop_weeks is False, loaded_old.crop_weeks
+    assert loaded_old.amp == "none", loaded_old.amp
+    assert loaded_old.tcn_chunk == 256, loaded_old.tcn_chunk
+
+    # An old run folder without those keys replays as uncropped (all 120 weeks finite).
+    torch.manual_seed(51)
+    net = S.HeteroSTGNN.from_heterodata(gd, dynamic_dims=dyn_dims, hidden=16, receptive_field=rf, dropout=0.0)
+    with TemporaryDirectory() as tmp:
+        old_dir = Path(tmp) / "legacy_run"
+        old_dir.mkdir()
+        (old_dir / "config.json").write_text(json.dumps(old_cfg), encoding="utf-8")
+        save_seed_model(old_dir, 0, net.state_dict(), 0.5, 2, "legacyfp")
+        prep_stub = {
+            "data": data,
+            "graph_data": gd,
+            "model_kwargs": {
+                "dynamic_dims": dyn_dims,
+                "well_graph_idx": None,
+                "hidden": 16,
+                "receptive_field": rf,
+                "dropout": 0.0,
+                "n_spatial_layers": S.N_SPATIAL_LAYERS,
+                "chunk_size": 256,
+            },
+        }
+        rep_old = S.replay(old_dir, 0, prep=prep_stub, device="cpu")
+        assert np.isfinite(rep_old["pred"]).all(), "legacy config without crop_weeks must replay uncropped"
+
+        # New config records the three keys and config lock rejects changes to any of them.
+        new_dir = Path(tmp) / "new_run"
+        new_dir.mkdir()
+        args_new = S.build_parser().parse_args([
+            "--arm", "D", "--hidden", "16", "--receptive-field", str(rf),
+            "--crop-weeks", "--amp", "bf16", "--tcn-chunk", "0", "--run", "new_run",
+        ])
+        write_config(new_dir, args_new, ["well:season_sin"], {"model": "hetero_stgnn"})
+        saved_cfg = json.loads((new_dir / "config.json").read_text(encoding="utf-8"))
+        assert saved_cfg["crop_weeks"] is True
+        assert saved_cfg["amp"] == "bf16"
+        assert saved_cfg["tcn_chunk"] == 0
+        reloaded = S.args_from_config(saved_cfg)
+        assert (reloaded.crop_weeks, reloaded.amp, reloaded.tcn_chunk) == (True, "bf16", 0)
+
+        for flag_override in (["--no-crop-weeks"], ["--amp", "none"], ["--tcn-chunk", "128"]):
+            base = ["--arm", "D", "--hidden", "16", "--receptive-field", str(rf),
+                    "--crop-weeks", "--amp", "bf16", "--tcn-chunk", "0", "--run", "new_run"]
+            mutated = S.build_parser().parse_args(base + flag_override)
+            try:
+                write_config(new_dir, mutated, ["well:season_sin"], {"model": "hetero_stgnn"})
+            except SystemExit as exc:
+                assert "other settings" in str(exc)
+            else:
+                raise AssertionError(f"config lock accepted override {flag_override}")
+
+    # Profile: uses hetero_stgnn's first_needed_week, keeps crop_bf16_nockpt, --settings works,
+    # and any RuntimeError is recorded under "error" while continuing.
+    assert P_PROF.first_needed_week is S.first_needed_week
+    assert "crop_bf16_nockpt" in P_PROF.VARIANTS
+    assert P_PROF._resolve_settings(["heavy"]) == ["heavy"]
+    assert P_PROF._resolve_settings(["typical"]) == ["typical"]
+    assert P_PROF._resolve_settings(["both"]) == ["heavy", "typical"]
+
+    def fake_time_variant(prep, setting, variant, dev, warmup, steps):
+        if variant["amp"]:
+            raise RuntimeError("simulated bf16 error")
+        return {"s_per_step": 0.1, "weeks": 100, "crop_start": 10, "peak_gb": 1.0,
+                "loss_first": 1.0, "loss_last": 0.5}
+
+    with (
+        TemporaryDirectory() as tmp,
+        patch.dict(os.environ, {S.ALLOW_TRAIN_ENV: "1"}),
+        patch.object(P_PROF, "OUT", Path(tmp)),
+        patch.object(torch.cuda, "is_available", return_value=True),
+        patch.object(torch.cuda, "get_device_name", return_value="Fake GPU"),
+        patch.object(torch.cuda, "empty_cache", return_value=None),
+        patch.object(S, "prepare", return_value={"data": data, "graph_data": gd, "well_graph_idx": None,
+                                                 "train_mask": data["split"] == "train",
+                                                 "keep_wells": np.ones(6, dtype=bool)}),
+        patch.object(P_PROF, "crop_exactness", return_value=0.0),
+        patch.object(P_PROF, "time_variant", side_effect=fake_time_variant),
+        redirect_stdout(io.StringIO()),
+    ):
+        P_PROF.main(["--arms", "D", "--settings", "heavy", "--warmup", "1", "--steps", "1"])
+        prof_out = json.loads((Path(tmp) / "Fake_GPU.json").read_text(encoding="utf-8"))
+        assert len(prof_out["runs"]) == len(P_PROF.VARIANTS)
+        errs = [r for r in prof_out["runs"] if "error" in r]
+        oks = [r for r in prof_out["runs"] if "s_per_step" in r]
+        assert len(errs) == 2 and len(oks) == 3
+        assert all(r["error"] == "RuntimeError: simulated bf16 error" for r in errs)
+
+    print(" 12. config legacy/new & profile: old config loads (False, 'none', 256) and replays uncropped; "
+          "new config records & locks keys; profile records RuntimeError and continues")
+
+
 if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.ERROR)
     t0 = time.perf_counter()
@@ -708,6 +1109,11 @@ if __name__ == "__main__":
         test_toy_fit_replay_and_config_lock,
         test_tuner_mocked,
         test_gpu_script_and_bundle,
+        test_crop_exactness_real_v5,
+        test_crop_training_and_replay_toy,
+        test_bf16_cpu,
+        test_tcn_chunk_zero_equivalence,
+        test_config_legacy_and_profile,
     ):
         fn()
     print(f"test_hetero_stgnn: all checks passed ({time.perf_counter() - t0:.2f}s)")

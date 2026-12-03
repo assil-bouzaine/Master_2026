@@ -49,12 +49,39 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--trials", type=int, default=24)
     ap.add_argument("--policy", default="main")
     ap.add_argument("--device", default=None, help="override torch device (default: cuda if available else cpu)")
+    ap.add_argument(
+        "--crop-weeks",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="drop weeks before first_needed - (receptive_field - 1) (fixed setting; default: on)",
+    )
+    ap.add_argument(
+        "--amp",
+        choices=list(S.AMP_CHOICES),
+        default="none",
+        help="mixed precision during training: none or bf16 (fixed setting; default: none)",
+    )
+    ap.add_argument(
+        "--tcn-chunk",
+        type=int,
+        default=S.TCN_NODE_CHUNK,
+        help="node chunk size for checkpointed TCN (0 disables chunking; fixed setting; default: 256)",
+    )
     return ap
 
 
 def model_args(args) -> argparse.Namespace:
     """Use HeteroSTGNN's defaults for every setting outside the six search dimensions."""
-    return S.build_parser().parse_args(["--arm", args.arm, "--policy", args.policy])
+    argv = [
+        "--arm", args.arm,
+        "--policy", args.policy,
+        "--crop-weeks" if args.crop_weeks else "--no-crop-weeks",
+        "--amp", str(args.amp),
+        "--tcn-chunk", str(int(args.tcn_chunk)),
+    ]
+    parsed = S.build_parser().parse_args(argv)
+    S._canonicalize_args(parsed)
+    return parsed
 
 
 def sample(trial: optuna.Trial) -> dict:
@@ -99,6 +126,9 @@ def score_factory(args):
             receptive_field=int(values["receptive_field"]),
             dropout=float(values["dropout"]),
             n_spatial_layers=int(values["n_spatial_layers"]),
+            crop_weeks=bool(values["crop_weeks"]),
+            amp=str(values["amp"]),
+            tcn_chunk=int(values["tcn_chunk"]),
             train_mask=p["train_mask"],
             keep_wells=p["keep_wells"],
             device=args.device,

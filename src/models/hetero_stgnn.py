@@ -106,9 +106,15 @@ FLAG_CHANNELS = frozenset({"imputed", "missing"})
 
 HIDDEN_CHOICES = (16, 32, 64)
 RECEPTIVE_FIELD_CHOICES = (52, 104, 156)
+AMP_CHOICES = ("none", "bf16")
 N_SPATIAL_LAYERS = 2
 TCN_KERNEL_SIZE = 2
 TCN_NODE_CHUNK = 256
+LEGACY_CONFIG_DEFAULTS = {
+    "crop_weeks": False,
+    "amp": "none",
+    "tcn_chunk": TCN_NODE_CHUNK,
+}
 
 SD_FLOOR = R.SD_FLOOR
 REGIMES = ("R1", "R2", "R3_f25", "R3_f50", "refit")
@@ -203,6 +209,8 @@ class TemporalEncoder(nn.Module):
         self.hidden = int(hidden)
         self.receptive_field = int(receptive_field)
         self.chunk_size = int(chunk_size)
+        if self.chunk_size < 0:
+            raise ValueError(f"chunk_size must be >= 0, got {self.chunk_size}")
         self.dilations = dilations_for_receptive_field(self.receptive_field, TCN_KERNEL_SIZE)
 
         # dyn_proj(x_dyn) + stat_proj(x_stat).unsqueeze(1) equals Linear(in_dyn + in_stat, hidden)
@@ -228,7 +236,7 @@ class TemporalEncoder(nn.Module):
         n_nodes, n_weeks, _ = x_dyn.shape
         if n_nodes == 0:
             return x_dyn.new_zeros((0, n_weeks, self.hidden))
-        if n_nodes <= self.chunk_size:
+        if self.chunk_size <= 0 or n_nodes <= self.chunk_size:
             return self._run_chunk(x_dyn, x_stat)
         use_ckpt = self.training and torch.is_grad_enabled()
         parts = []
@@ -278,21 +286,25 @@ class TemporalGraphConv(GraphConv):
             if edge_index.numel() == 0:
                 agg = x_src.new_zeros((n_dst, n_weeks, d_in))
             else:
-                ew = (
-                    torch.ones(edge_index.shape[1], dtype=x_src.dtype, device=x_src.device)
-                    if edge_weight is None
-                    else edge_weight.to(dtype=x_src.dtype, device=x_src.device)
-                )
-                adj = torch.sparse_coo_tensor(
-                    torch.stack([edge_index[1], edge_index[0]]),
-                    ew,
-                    size=(n_dst, n_src),
-                    device=x_src.device,
-                    dtype=x_src.dtype,
-                ).coalesce()
-                agg = torch.sparse.mm(adj, x_src.reshape(n_src, n_weeks * d_in)).reshape(
-                    n_dst, n_weeks, d_in
-                )
+                # PyTorch CUDA sparse addmm has no BFloat16/Float16 kernel, so run the sparse
+                # product in float32 (preserving float64 when tested in double precision).
+                sparse_dtype = torch.float32 if x_src.dtype in (torch.float16, torch.bfloat16) else x_src.dtype
+                with torch.autocast(device_type=x_src.device.type, enabled=False):
+                    ew = (
+                        torch.ones(edge_index.shape[1], dtype=sparse_dtype, device=x_src.device)
+                        if edge_weight is None
+                        else edge_weight.to(dtype=sparse_dtype, device=x_src.device)
+                    )
+                    adj = torch.sparse_coo_tensor(
+                        torch.stack([edge_index[1], edge_index[0]]),
+                        ew,
+                        size=(n_dst, n_src),
+                        device=x_src.device,
+                        dtype=sparse_dtype,
+                    ).coalesce()
+                    agg = torch.sparse.mm(
+                        adj, x_src.to(dtype=sparse_dtype).reshape(n_src, n_weeks * d_in)
+                    ).reshape(n_dst, n_weeks, d_in)
             out = self.lin_rel(agg)
             if x_dst is not None:
                 out = out + self.lin_root(x_dst)
@@ -301,14 +313,15 @@ class TemporalGraphConv(GraphConv):
 
 
 def extract_edge_weight(data, et) -> torch.Tensor:
-    """Return 1D float32 edge weights from ``edge_attr`` column 0, with ``1.0`` where missing."""
+    """Return 1D floating edge weights from ``edge_attr`` column 0, with ``1.0`` where missing."""
     store = data[et]
     n_edges = int(store.edge_index.shape[1])
     device = store.edge_index.device
     ea = getattr(store, "edge_attr", None)
     if ea is None or ea.ndim != 2 or ea.shape[1] == 0:
         return torch.ones(n_edges, dtype=torch.float32, device=device)
-    w = ea[:, 0].to(dtype=torch.float32)
+    target_dtype = ea.dtype if ea.is_floating_point() else torch.float32
+    w = ea[:, 0].to(dtype=target_dtype)
     names = list(getattr(store, "edge_attr_names", getattr(data, "edge_attr_names", [])))
     if "weight_missing" in names:
         miss = ea[:, names.index("weight_missing")] > 0.5
@@ -357,6 +370,9 @@ class HeteroSTGNN(nn.Module):
         self.dropout = float(dropout)
         self.n_spatial_layers = int(n_spatial_layers)
         self.well_type = str(well_type)
+        self.chunk_size = int(chunk_size)
+        if self.chunk_size < 0:
+            raise ValueError(f"chunk_size must be >= 0, got {self.chunk_size}")
 
         if well_graph_idx is not None:
             w_idx = torch.as_tensor(well_graph_idx, dtype=torch.long)
@@ -787,11 +803,118 @@ def _optimiser_groups(net: nn.Module, weight_decay: float):
     return groups
 
 
-def _to_device_dict(d: dict[str, np.ndarray | torch.Tensor], device: torch.device) -> dict[str, torch.Tensor]:
-    return {
-        k: (v.to(device) if isinstance(v, torch.Tensor) else torch.from_numpy(np.asarray(v, dtype=np.float32)).to(device))
-        for k, v in d.items()
-    }
+def first_needed_week(data: dict, receptive_field: int) -> tuple[int, int]:
+    """Return ``(start, first_needed)`` week indices for exact causal week cropping.
+
+    ``first_needed`` is the earliest week with a finite observed head in a ``train``,
+    ``validation``, or ``test`` split for any well. ``start = max(0, first_needed - (rf - 1))``
+    is the earliest week read by the causal TCN stack to produce identical outputs on every
+    week ``>= first_needed`` (every other layer acts week by week).
+    """
+    d = data["data"] if "data" in data and isinstance(data["data"], dict) else data
+    used = np.isfinite(d["head"]) & np.isin(d["split"], ("train", "validation", "test"))
+    idx = np.flatnonzero(used.any(axis=0))
+    if len(idx) == 0:
+        return 0, 0
+    first = int(idx[0])
+    return max(0, first - (int(receptive_field) - 1)), first
+
+
+def _crop_x_dyn(x_dyn: dict, start: int) -> dict:
+    """Slice each dynamic node tensor ``(N, T, F)`` along the week axis from ``start``."""
+    s = int(start)
+    if s <= 0:
+        return x_dyn
+    out = {}
+    for nt, arr in x_dyn.items():
+        if isinstance(arr, torch.Tensor):
+            out[nt] = arr[:, s:].contiguous()
+        else:
+            out[nt] = np.ascontiguousarray(arr[:, s:])
+    return out
+
+
+def _amp_context(device: torch.device, amp: str):
+    """Return the autocast context manager for ``amp`` (``'none'`` or ``'bf16'``)."""
+    if amp not in AMP_CHOICES:
+        raise ValueError(f"amp must be one of {AMP_CHOICES}, got {amp!r}")
+    return torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(amp == "bf16"))
+
+
+def _to_device_dict(
+    d: dict[str, np.ndarray | torch.Tensor],
+    device: torch.device,
+    dtype: torch.dtype | None = None,
+) -> dict[str, torch.Tensor]:
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, torch.Tensor):
+            out[k] = v.to(device=device, dtype=dtype) if dtype is not None else v.to(device=device)
+        else:
+            target = dtype if dtype is not None else torch.float32
+            out[k] = torch.from_numpy(np.ascontiguousarray(v)).to(device=device, dtype=target)
+    return out
+
+
+def _graph_to_device(graph_data, device: torch.device, dtype: torch.dtype | None = None):
+    """Move ``graph_data`` to ``device``; cast floating tensors when ``dtype`` is float64."""
+    if dtype is None or dtype == torch.float32:
+        return graph_data.to(device)
+    gd = graph_data.clone().to(device)
+    for nt in gd.node_types:
+        if hasattr(gd[nt], "x") and gd[nt].x is not None and gd[nt].x.is_floating_point():
+            gd[nt].x = gd[nt].x.to(dtype=dtype)
+    for et in gd.edge_types:
+        if hasattr(gd[et], "edge_attr") and gd[et].edge_attr is not None and gd[et].edge_attr.is_floating_point():
+            gd[et].edge_attr = gd[et].edge_attr.to(dtype=dtype)
+    return gd
+
+
+def _training_loss_arrays(
+    data: dict,
+    train_mask,
+    keep_wells,
+    *,
+    start: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build equal-weight-per-well target anomaly ``z`` and weight ``wgt`` arrays from ``start``."""
+    head, mu, sd = data["head"], data["mu"], data["sd"]
+    sd_safe = np.maximum(sd, SD_FLOOR)
+    obs_loss = np.isfinite(head) & np.asarray(train_mask, dtype=bool) & np.asarray(keep_wells, dtype=bool)[:, None]
+    placeholder = data.get("placeholder_mask")
+    if placeholder is not None:
+        obs_loss = obs_loss & ~np.asarray(placeholder, dtype=bool)
+    s = int(start)
+    if s > 0 and obs_loss[:, :s].any():
+        raise ValueError(f"Training loss mask has observed weeks before crop start {s}")
+    obs_c = obs_loss[:, s:]
+    z_np = np.where(obs_c, (head[:, s:] - mu[:, s:]) / sd_safe[:, s:], 0.0).astype(np.float32)
+    counts = obs_c.sum(axis=1, keepdims=True)
+    n_active = max(int((counts > 0).sum()), 1)
+    wgt_np = (obs_c / np.maximum(counts, 1) / n_active).astype(np.float32)
+    return z_np, wgt_np
+
+
+def _train_step(
+    net: nn.Module,
+    opt: torch.optim.Optimizer,
+    x_dyn_dev: dict[str, torch.Tensor],
+    gd_dev,
+    z_t: torch.Tensor,
+    wgt_t: torch.Tensor,
+    *,
+    device: torch.device,
+    amp: str = "none",
+) -> float:
+    """Run one optimiser step (forward, float32 masked MSE, backward, grad clip, step)."""
+    with _amp_context(device, amp):
+        y_hat = net(x_dyn_dev, gd_dev)
+        loss = (wgt_t * (y_hat.float() - z_t) ** 2).sum()
+    opt.zero_grad()
+    loss.backward()
+    nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+    opt.step()
+    return float(loss.detach().cpu().item())
 
 
 def masked_mse_loss(
@@ -830,6 +953,9 @@ def train_seed(
     receptive_field: int = 104,
     dropout: float = 0.1,
     n_spatial_layers: int = N_SPATIAL_LAYERS,
+    crop_weeks: bool = True,
+    amp: str = "none",
+    tcn_chunk: int = TCN_NODE_CHUNK,
     train_mask=None,
     keep_wells=None,
     device=None,
@@ -841,6 +967,11 @@ def train_seed(
     All wells run in one forward pass per epoch; AdamW with cosine-annealed learning rate.
     Returns ``(net_cpu, val_median_nse, epochs, loss_history)`` with ``net_cpu`` in ``eval()``.
     """
+    if amp not in AMP_CHOICES:
+        raise ValueError(f"amp must be one of {AMP_CHOICES}, got {amp!r}")
+    if int(tcn_chunk) < 0:
+        raise ValueError(f"tcn_chunk must be >= 0, got {tcn_chunk}")
+
     torch.manual_seed(int(seed))
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(int(seed))
@@ -850,7 +981,7 @@ def train_seed(
 
     head, mu, sd, split, core = (data[k] for k in ("head", "mu", "sd", "split", "core"))
     sd_safe = np.maximum(sd, SD_FLOOR)
-    n_wells, _ = head.shape
+    n_wells, n_weeks = head.shape
 
     if train_mask is None:
         train_mask = split == "train"
@@ -859,15 +990,8 @@ def train_seed(
     else:
         keep_wells = np.asarray(keep_wells, dtype=bool)
 
-    placeholder = data.get("placeholder_mask")
-    obs_loss = np.isfinite(head) & np.asarray(train_mask, dtype=bool) & keep_wells[:, None]
-    if placeholder is not None:
-        obs_loss = obs_loss & ~np.asarray(placeholder, dtype=bool)
-
-    z_np = np.where(obs_loss, (head - mu) / sd_safe, 0.0).astype(np.float32)
-    counts = obs_loss.sum(axis=1, keepdims=True)
-    n_active = max(int((counts > 0).sum()), 1)
-    wgt_np = (obs_loss / np.maximum(counts, 1) / n_active).astype(np.float32)
+    start = first_needed_week(data, receptive_field)[0] if crop_weeks else 0
+    z_np, wgt_np = _training_loss_arrays(data, train_mask, keep_wells, start=start)
 
     dynamic_dims = {nt: int(arr.shape[-1]) for nt, arr in data["x_dyn"].items()}
     net = HeteroSTGNN.from_heterodata(
@@ -878,10 +1002,11 @@ def train_seed(
         receptive_field=receptive_field,
         dropout=dropout,
         n_spatial_layers=n_spatial_layers,
+        chunk_size=int(tcn_chunk),
     ).to(dev)
 
     gd_dev = graph_data.to(dev)
-    x_dyn_dev = _to_device_dict(data["x_dyn"], dev)
+    x_dyn_dev = _to_device_dict(_crop_x_dyn(data["x_dyn"], start), dev)
     z_t = torch.from_numpy(z_np).to(dev)
     wgt_t = torch.from_numpy(wgt_np).to(dev)
 
@@ -894,18 +1019,18 @@ def train_seed(
     t0 = time.time()
     net.train()
     for _ in range(int(epochs)):
-        y_hat = net(x_dyn_dev, gd_dev)
-        loss = (wgt_t * (y_hat - z_t) ** 2).sum()
-        opt.zero_grad()
-        loss.backward()
-        nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-        opt.step()
+        loss_val = _train_step(net, opt, x_dyn_dev, gd_dev, z_t, wgt_t, device=dev, amp=amp)
         scheduler.step()
-        loss_history.append(float(loss.detach().cpu().item()))
+        loss_history.append(loss_val)
 
     net.eval()
-    with torch.no_grad():
-        pz = net(x_dyn_dev, gd_dev).detach().cpu().numpy().astype(np.float32)
+    with torch.no_grad(), torch.autocast(device_type=dev.type, enabled=False):
+        pz_crop = net(x_dyn_dev, gd_dev).detach().cpu().numpy().astype(np.float32)
+    if start > 0:
+        pz = np.full((n_wells, n_weeks), np.nan, dtype=np.float32)
+        pz[:, start:] = pz_crop
+    else:
+        pz = pz_crop
     es_core = core & keep_wells[:, None]
     val_score = median_nse(pz, head, split, es_core, mu, sd_safe, head)
 
@@ -923,14 +1048,38 @@ def train_seed(
     return net_cpu, val_score, int(epochs), loss_history
 
 
-def predict_seed(net: HeteroSTGNN, data: dict, graph_data, *, device=None) -> np.ndarray:
-    """Compute standardised head anomaly ``pz`` ``(N_wells, T)`` in ``eval()`` mode."""
+def predict_seed(
+    net: HeteroSTGNN,
+    data: dict,
+    graph_data,
+    *,
+    device=None,
+    crop_weeks: bool = True,
+) -> np.ndarray:
+    """Compute standardised head anomaly ``pz`` ``(N_wells, T)`` in ``eval()`` mode.
+
+    Always runs without autocast so predictions stay float32 regardless of training precision
+    (or float64 if ``net`` itself was cast to float64). When ``crop_weeks`` is True, weeks
+    before ``start = first_needed_week(data, net.receptive_field)[0]`` are returned as NaN so
+    the full ``(N_wells, T)`` shape is preserved for every caller.
+    """
     dev = torch.device(device) if device is not None else next(net.parameters()).device
+    param_dtype = next(net.parameters()).dtype
+    out_dtype = np.float64 if param_dtype == torch.float64 else np.float32
+    eval_dtype = torch.float64 if param_dtype == torch.float64 else torch.float32
+    n_weeks = int(data["head"].shape[1]) if "head" in data else len(data["weeks"])
+    start = first_needed_week(data, net.receptive_field)[0] if crop_weeks else 0
+
     net.eval()
-    gd_dev = graph_data.to(dev)
-    x_dyn_dev = _to_device_dict(data["x_dyn"], dev)
-    with torch.no_grad():
-        return net.to(dev)(x_dyn_dev, gd_dev).detach().cpu().numpy().astype(np.float32)
+    gd_dev = _graph_to_device(graph_data, dev, dtype=eval_dtype)
+    x_dyn_dev = _to_device_dict(_crop_x_dyn(data["x_dyn"], start), dev, dtype=eval_dtype)
+    with torch.no_grad(), torch.autocast(device_type=dev.type, enabled=False):
+        y = net.to(dev)(x_dyn_dev, gd_dev).detach().cpu().numpy().astype(out_dtype, copy=False)
+    if start > 0:
+        out = np.full((y.shape[0], n_weeks), np.nan, dtype=out_dtype)
+        out[:, start:] = y
+        return out
+    return y
 
 
 # ---------------------------------------------------------------------------
@@ -976,6 +1125,24 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--receptive-field", type=int, default=104, help="causal TCN receptive field in weeks")
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--n-spatial-layers", type=int, default=N_SPATIAL_LAYERS)
+    ap.add_argument(
+        "--crop-weeks",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="drop weeks before first_needed - (receptive_field - 1) (default: on)",
+    )
+    ap.add_argument(
+        "--amp",
+        choices=list(AMP_CHOICES),
+        default="none",
+        help="mixed precision during training: none or bf16 (sparse product stays float32; default: none)",
+    )
+    ap.add_argument(
+        "--tcn-chunk",
+        type=int,
+        default=TCN_NODE_CHUNK,
+        help="node chunk size for checkpointed TCN (0 disables chunking/checkpointing; default: 256)",
+    )
     ap.add_argument("--pumping-reconstruction", type=int, choices=[1, 2, 3], default=1)
     ap.add_argument("--wells", nargs="*", default=None, help="subset of wells (code_bss)")
     return ap
@@ -991,8 +1158,13 @@ def _parser_defaults() -> dict:
 
 
 def args_from_config(cfg: dict) -> argparse.Namespace:
-    """Rebuild an ``argparse.Namespace`` from a saved ``config.json``."""
-    defaults = _parser_defaults()
+    """Rebuild an ``argparse.Namespace`` from a saved ``config.json``.
+
+    Settings added after the first runs (``crop_weeks``, ``amp``, ``tcn_chunk``) default to
+    the legacy behaviour (``crop_weeks=False``, ``amp='none'``, ``tcn_chunk=256``) when
+    missing from an old ``config.json`` so saved runs replay unchanged.
+    """
+    defaults = _parser_defaults() | LEGACY_CONFIG_DEFAULTS
     values = {k: (cfg[k] if k in cfg else v) for k, v in defaults.items()}
     return argparse.Namespace(**values)
 
@@ -1013,6 +1185,10 @@ def _canonicalize_args(args, error=None) -> dict:
         fail("--weight-decay must be >= 0")
     if not (0.0 <= args.dropout < 1.0):
         fail("--dropout must be in [0, 1)")
+    if args.amp not in AMP_CHOICES:
+        fail(f"--amp must be one of {AMP_CHOICES}, got {args.amp!r}")
+    if args.tcn_chunk < 0:
+        fail("--tcn-chunk must be >= 0")
 
     regime = args.regime
     fold = args.fold
@@ -1040,6 +1216,9 @@ def _canonicalize_args(args, error=None) -> dict:
         "refit": refit,
         "reconstruction": args.pumping_reconstruction,
         "only": args.wells,
+        "crop_weeks": bool(args.crop_weeks),
+        "amp": str(args.amp),
+        "tcn_chunk": int(args.tcn_chunk),
     }
 
 
@@ -1092,7 +1271,9 @@ def prepare(args, *, error=None, verbose: bool = True) -> dict:
             error(msg)
         raise ValueError(msg)
 
-    config_args = args_from_config(vars(args))
+    defaults = _parser_defaults()
+    raw = vars(args)
+    config_args = argparse.Namespace(**{k: (raw[k] if k in raw else v) for k, v in defaults.items()})
     opt = _canonicalize_args(config_args, error=error)
     arm, policy, train_start = opt["arm"], opt["policy"], opt["train_start"]
 
@@ -1169,6 +1350,7 @@ def prepare(args, *, error=None, verbose: bool = True) -> dict:
             fp_extra["export_sha256"] = export_meta["export_sha256"]
 
     fingerprint = run_fingerprint(config_args, inputs, fp_extra)
+    crop_start = first_needed_week(data, config_args.receptive_field)[0] if config_args.crop_weeks else 0
     schema = {
         "model": "hetero_stgnn",
         "nodes": codes,
@@ -1185,6 +1367,10 @@ def prepare(args, *, error=None, verbose: bool = True) -> dict:
         "receptive_field": config_args.receptive_field,
         "dilations": list(dilations_for_receptive_field(config_args.receptive_field)),
         "n_spatial_layers": config_args.n_spatial_layers,
+        "crop_weeks": bool(config_args.crop_weeks),
+        "crop_start": int(crop_start),
+        "amp": str(config_args.amp),
+        "tcn_chunk": int(config_args.tcn_chunk),
         "export": export_meta,
     }
 
@@ -1196,6 +1382,7 @@ def prepare(args, *, error=None, verbose: bool = True) -> dict:
         "receptive_field": config_args.receptive_field,
         "dropout": config_args.dropout,
         "n_spatial_layers": config_args.n_spatial_layers,
+        "chunk_size": int(config_args.tcn_chunk),
     }
 
     if verbose:
@@ -1267,8 +1454,14 @@ def replay(run_dir, seed: int, *, prep: dict | None = None, device=None) -> pd.D
     Returns a DataFrame with columns ``code_bss, week, z, pred`` where ``pred = mu + sd * z``
     in metres (using the same ``SD_FLOOR`` as ``hybrid_gnn``).
     """
-    net, data, graph_data = load_seed_model(run_dir, seed, prep=prep, device=device)
-    pz = predict_seed(net, data, graph_data, device=device)
+    folder = _resolve_run_dir(run_dir)
+    cfg_path = folder / "config.json"
+    if not cfg_path.is_file():
+        raise FileNotFoundError(f"Missing config.json in {folder}")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    crop_weeks = bool(args_from_config(cfg).crop_weeks)
+    net, data, graph_data = load_seed_model(folder, seed, prep=prep, device=device)
+    pz = predict_seed(net, data, graph_data, device=device, crop_weeks=crop_weeks)
     sd_safe = np.maximum(data["sd"], SD_FLOOR)
     pred_m = data["mu"] + sd_safe * pz
     idx = pd.MultiIndex.from_product(
@@ -1363,12 +1556,15 @@ def main(argv=None):
             receptive_field=args.receptive_field,
             dropout=args.dropout,
             n_spatial_layers=args.n_spatial_layers,
+            crop_weeks=args.crop_weeks,
+            amp=args.amp,
+            tcn_chunk=args.tcn_chunk,
             train_mask=prep["train_mask"],
             keep_wells=prep["keep_wells"],
             state_out=state,
             verbose=True,
         )
-        pz = predict_seed(net, data, graph_data, device="cpu")
+        pz = predict_seed(net, data, graph_data, device="cpu", crop_weeks=args.crop_weeks)
         save_seed_model(out, s, state, val_score, n_ep, fp)
         save_seed(path, pz, data["codes"], data["weeks"], val_score, n_ep, fp)
         write_manifest(out, vars(prep["config_args"]) | {"fingerprint": fp}, [s])

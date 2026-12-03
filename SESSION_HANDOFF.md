@@ -31,20 +31,24 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 12:35 local)
+## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 13:20 local)
 
-**Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h, from 11:22 UTC): the re-tune resumed with the parallel
-recovery and re-selection (commit `9b924a8`); arm A passed at 11:34 UTC; B, C, D finishing. **If this session ends:**
-`.venv/bin/python -m scripts.colab_cli pull dg`, then `stop dg` (never leave it billing). Workers: `neon` → T100
-(black-box speed: week crop, bf16 with a float32 sparse product, checkpointing option), `sol` → T102 (LWO assembly
-of Hybrid-GNN runs).
-**Done today:** OOPS! rescan (no critical pitfall; Gate R2 criterion 2 ✅, `bd07357`); T101 tuning report (`7a38bd8`);
-R4 run plan draft `docs/v5_runs.md` (`62ca21e`: full ≈ 3,070 seed fits ≈ 85 units vs lean ≈ 800 ≈ 22–26 units; three
-decisions for Assil); twin runner: `--slice` and one shared pool `twin_v2_all` (uncommitted until test_twin_v2 passes).
-**Next:** pull the tuning → `docs/hgnn_tuning_v5.md` (`src.analysis.hgnn_tuning_report`), plan v3 §9 and the step note;
-push the twin: `push-cpu dg --dataset v5 --steps twin_v2_all --env TWIN_V2_SETTINGS=results/v5 --env
-TWIN_V2_PARALLEL=24 --budget 7` (70 worlds of 9 fits; base cell first, ≈ 3.6 h; all ≈ 5.4 h, ≈ 18–19 units); then
-`src.analysis.twin_v2_report` and Gate R3.
+**Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; up since 11:22 UTC): **twin v2** (`twin_v2_all`: the 30 base
+worlds, then the 40 slice worlds, one forked child per world, 24 at a time) since **12:13 UTC**, from commit `98b67c5`
+(bundle kept as `results/_colab_cli/dg/twin_v2_bundle_2026-12-03c.zip`); expected ≈ 5.2 h (base cell ≈ 3.5 h),
+≈ 18 units. **If this session ends:** `.venv/bin/python -m scripts.colab_cli pull dg` (resumable: finished worlds are
+kept; a re-push of `twin_v2_all` to `dg` skips them), then `stop dg`. Then `PFE_DATASET=v5 .venv/bin/python -m
+src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4 in `docs/gate_r3_checklist.md`.
+Workers: `neon` → T103 (ladder options, CQ15 row, free canal sign in `hybrid_gnn.py`), `sol` → T105 (R4.1 baseline
+readiness doc).
+**Done today:** the re-tune (winners A 0.591, B 0.632, C 0.641, D 0.640; 0 of 96 blown up; `docs/hgnn_tuning_v5.md`);
+OOPS! (no critical pitfall, Gate R2 criterion 2 ✅); T100 black-box speed (crop default, bf16 option, checkpointing
+option); T101 tuning report; T102 LWO assembly for Hybrid-GNN runs; T104 rung 1's pre-record fill; R4 plan draft
+`docs/v5_runs.md` (decision for Assil); the queue reads the v5 runner; locked R4 framework in `run_v5_cpu.sh`; plan v3 §9
+item 3 (ladder settings). **Twin incidents:** 24 separate processes ran the 47 GB runtime out of memory (≈ 2 GB each
+before any fit) → one forked pool sharing the inputs; then every job failed on `sign_ref None` from best.json → resolved
+in `_extract_setting_dict`. **Next:** Assil's R4 scope decision; black-box L4 re-timing (`hstgnn_profile`, ≈ 0.3 units)
+and its cost estimate; T106 (R5.1) brief.
 
 ## Previous START HERE (state at the end of the session of 2026-11-28, ≈ 23:10 local time)
 

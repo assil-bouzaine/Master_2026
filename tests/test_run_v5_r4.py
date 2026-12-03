@@ -27,6 +27,8 @@ from scripts import p4_queue as Q
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = {
+    "A": {"epochs": 579, "epochs_b": 268, "lr": 0.009, "lam_shape": 0.08, "lam_gain": 0.001, "lam_delta": 0.026},
+    "B": {"epochs": 1352, "epochs_b": 285, "lr": 0.016, "lam_shape": 0.05, "lam_gain": 0.0006, "lam_delta": 0.032},
     "C": {"epochs": 435, "epochs_b": 347, "lr": 0.0123456789, "lam_shape": 0.2, "lam_gain": 0.004, "lam_delta": 0.03},
     "D": {"epochs": 486, "epochs_b": 296, "lr": 0.0098765432, "lam_shape": 0.1, "lam_gain": 0.002, "lam_delta": 0.05},
 }
@@ -61,7 +63,7 @@ def test_locked_and_refused():
         fake.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(marker))}\n")
         fake.chmod(0o755)
         result = run({"PY": str(fake), "P5_DRYRUN": "1", "P5_CONFIRMED": "1"}, "twin_v2")
-        assert result.returncode == 1 and "accepts only p5_ steps" in result.stderr, result.stderr
+        assert result.returncode == 1 and "accepts only R4 blocks" in result.stderr, result.stderr
         assert not marker.exists()
     print("  1-2. locked without P5_CONFIRMED; a dry run refuses non-R4 steps before starting anything")
 
@@ -101,6 +103,66 @@ def test_m2_dry_run():
     print(f"  3. p5_M2 dry run: {counts['fits']} fits, {counts['assemblies']} assemblies, tuned settings per arm")
 
 
+def test_lean_matrix_counts():
+    """Every lean block dry-runs to the planned fits (docs/v5_runs.md §3, plan v3 §9 item 4)."""
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        for arm in SETTINGS:
+            write_best(root, arm)
+        results = ROOT / "results" / "v5"
+        choice = results / "p5_M4_choice.json"
+        existed = choice.exists()
+        env = {"PY": sys.executable, "P5_DRYRUN": "1", "P5_CONFIRMED": "1", "P5_SETTINGS": str(root)}
+        expected = {  # block: (fit tasks, assemblies, seed fits)
+            "p5_M1": (22, 2, 220), "p5_M2": (22, 2, 220), "p5_M4a": (4, 0, 40), "p5_K_ref": (2, 0, 20),
+            "p5_M3": (16, 0, 80), "p5_M5": (4, 0, 40), "p5_M6": (3, 0, 30), "p5_L": (5, 0, 50)}
+        total = 0
+        for block, (fits, assemblies, seed_fits) in expected.items():
+            result = run(env, block)
+            assert result.returncode == 0, (block, result.stdout + result.stderr)
+            plan = Q.build_plan_from_lines(block, commands(result.stdout))
+            counts = plan.summary()
+            assert (counts["fits"], counts["assemblies"]) == (fits, assemblies), (block, counts)
+            n = 0
+            for task in plan.tasks:
+                if task.kind != "fit":
+                    continue
+                argv = task.argv
+                at = argv.index("--seeds")
+                end = next((i for i in range(at + 1, len(argv)) if argv[i].startswith("--")), len(argv))
+                n += end - at - 1
+                if argv[2] == "src.models.hybrid_gnn":
+                    arm = argv[argv.index("--arm") + 1]
+                    tuned = SETTINGS["D" if arm.startswith(("E_", "F_")) else arm]
+                    assert float(argv[argv.index("--epochs") + 1]) == tuned["epochs"], argv
+            assert n == seed_fits, (block, n)
+            total += seed_fits
+        # M4b needs the choice of p5_M4_select; without it the block stops.
+        if not existed:
+            result = run(env, "p5_M4b")
+            assert result.returncode == 1 and "p5_M4_select" in result.stderr, result.stderr
+            choice.write_text('{"chosen": 10}', encoding="utf-8")
+        try:
+            result = run(env, "p5_M4b")
+            assert result.returncode == 0, result.stdout + result.stderr
+            plan = Q.build_plan_from_lines("p5_M4b", commands(result.stdout))
+            counts = plan.summary()
+            assert (counts["fits"], counts["assemblies"]) == (2 * 6 + 4, 2), counts
+        finally:
+            if not existed:
+                choice.unlink()
+        # Ladder: rung 1 is v4's response model with the pre-record fill; rung 2 switches every v5 piece off.
+        result = run(env, "p5_L")
+        lines = commands(result.stdout)
+        rung1 = [line for line in lines if "src.models.response" in line]
+        assert len(rung1) == 1 and "--pre-record mean" in rung1[0] and "--mode pooled --lam 0.01" in rung1[0]
+        rung2 = next(line for line in lines if "p5_L2_r1" in line)
+        for flag in ("--encoder none", "--imputed-pumping asis", "--recharge-channels local", "--canal-series plain",
+                     "--recharge-model linear", "--kernels single", "--lam-gain 0.1"):
+            assert flag in rung2, (flag, rung2)
+    print(f"  5. lean blocks: planned fits match (M4b after its selection); {total + 160} seed fits in all")
+
+
 def test_tuned_settings_required():
     with TemporaryDirectory() as directory:
         root = Path(directory)
@@ -117,5 +179,6 @@ def test_tuned_settings_required():
 if __name__ == "__main__":
     test_locked_and_refused()
     test_m2_dry_run()
+    test_lean_matrix_counts()
     test_tuned_settings_required()
     print("test_run_v5_r4: all checks passed; nothing fitted")

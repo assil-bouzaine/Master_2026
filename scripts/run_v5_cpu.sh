@@ -117,7 +117,7 @@ p5_regimes() {
   local name=$1 regimes=$2 reconstruction=$3 fold rc=0
   shift 3
   local -a seeds
-  read -r -a seeds <<< "${P5_SEEDS:-0 1 2 3 4 5 6 7 8 9}"
+  read -r -a seeds <<< "${P5_BLOCK_SEEDS:-${P5_SEEDS:-0 1 2 3 4 5 6 7 8 9}}"
   local -a fit=("$PY" -m src.models.hybrid_gnn --pumping-reconstruction "$reconstruction" --seeds "${seeds[@]}" "$@")
   p5_command "${fit[@]}" --regime R1 --run "$name" || rc=1
   if [[ $regimes != r1 ]]; then
@@ -135,26 +135,114 @@ p5_regimes() {
   return "$rc"
 }
 
+p5_soft_choice() {
+  # The RQ2 soft strength chosen by v4's rule on the R1 validation runs of p5_M4a (plan v3 §9 item 4).
+  "$PY" - <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path("results/v5/p5_M4_choice.json")
+if not path.exists():
+    sys.exit("p5_M4b needs the soft strength chosen after p5_M4a (step p5_M4_select writes results/v5/p5_M4_choice.json)")
+print(json.loads(path.read_text(encoding="utf-8"))["chosen"])
+PY
+}
+
 p5_step() (
-  # Runs one R4 block in this shell (P5_DRYRUN=1: prints its commands). The blocks are defined once Assil has
-  # chosen the scope (docs/v5_runs.md §6); until then only the framework exists.
+  # Runs one R4 block (P5_DRYRUN=1: prints its commands). The lean matrix of docs/v5_runs.md (plan v3 §9 item 4):
+  # M1, M2, M4a, M4b on Colab (primary families); K_ref, M3, M5, M6, L on Kaggle CPU (their own references).
   if [[ ${P5_CONFIRMED:-0} != 1 ]]; then
     echo "R4 is locked until Gate R3 and Assil's scope decision (docs/v5_runs.md)"
     return 0
   fi
-  local block=$1
-  local -a tuned_c tuned_d
+  local block=$1 recon lam d best
+  local -a tuned_a tuned_b tuned_c tuned_d soft_grid none_flags
+  read -r -a soft_grid <<< "${P5_SOFT_GRID:-1 10 100}"
+  none_flags=(--signs none --sign-ref gate3)
   case $block in
-    p5_M2)    # RQ1 structure, D vs C (plan v3 §5): recon. 1 in every regime; recon. 2 and 3 in R1 (lean plan)
+    p5_M1)    # RQ1 facts, B vs A: recon. 1 in every regime; recon. 2 and 3 in R1
+      p5_load_tuned tuned_a A || return 1
+      p5_load_tuned tuned_b B || return 1
+      p5_regimes p5_M1_A_r1 all 1 --arm A "${tuned_a[@]}" || return 1
+      p5_regimes p5_M1_B_r1 all 1 --arm B "${tuned_b[@]}" || return 1
+      for recon in 2 3; do
+        p5_regimes "p5_M1_A_r$recon" r1 "$recon" --arm A "${tuned_a[@]}" || return 1
+        p5_regimes "p5_M1_B_r$recon" r1 "$recon" --arm B "${tuned_b[@]}" || return 1
+      done
+      ;;
+    p5_M2)    # RQ1 structure, D vs C: recon. 1 in every regime; recon. 2 and 3 in R1
       p5_load_tuned tuned_c C || return 1
       p5_load_tuned tuned_d D || return 1
       p5_regimes p5_M2_C_r1 all 1 --arm C "${tuned_c[@]}" || return 1
       p5_regimes p5_M2_D_r1 all 1 --arm D "${tuned_d[@]}" || return 1
-      local recon
       for recon in 2 3; do
         p5_regimes "p5_M2_C_r$recon" r1 "$recon" --arm C "${tuned_c[@]}" || return 1
         p5_regimes "p5_M2_D_r$recon" r1 "$recon" --arm D "${tuned_d[@]}" || return 1
       done
+      ;;
+    p5_M4a)   # RQ2, first phase: none and the soft strengths in R1 (the hard side is M2's D)
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_M4_D_none_r1 r1 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" || return 1
+      for lam in "${soft_grid[@]}"; do
+        p5_regimes "p5_M4_D_soft${lam}_r1" r1 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" --soft "$lam" || return 1
+      done
+      ;;
+    p5_M4b)   # RQ2, second phase: none and the chosen soft strength in R2; recon. 2 and 3 in R1
+      p5_load_tuned tuned_d D || return 1
+      best=$(p5_soft_choice) || return 1
+      p5_regimes p5_M4_D_none_r1 r1r2 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" || return 1
+      p5_regimes "p5_M4_D_soft${best}_r1" r1r2 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" --soft "$best" || return 1
+      for recon in 2 3; do
+        p5_regimes "p5_M4_D_none_r$recon" r1 "$recon" --arm D "${tuned_d[@]}" "${none_flags[@]}" || return 1
+        p5_regimes "p5_M4_D_soft${best}_r$recon" r1 "$recon" --arm D "${tuned_d[@]}" "${none_flags[@]}" \
+          --soft "$best" || return 1
+      done
+      ;;
+    p5_K_ref) # Kaggle's own references for M3, M5, M6 and the ladder: D and C in R1 (no contrast crosses machines)
+      p5_load_tuned tuned_c C || return 1
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_K_C_r1 r1 1 --arm C "${tuned_c[@]}" || return 1
+      p5_regimes p5_K_D_r1 r1 1 --arm D "${tuned_d[@]}" || return 1
+      ;;
+    p5_M3)    # Is D's gain semantic, local or dense? Control graphs with D's settings, R1, 5 seeds per graph
+      p5_load_tuned tuned_d D || return 1
+      for d in 0 1 2 3 4; do
+        P5_BLOCK_SEEDS="0 1 2 3 4" p5_regimes "p5_M3_Edeg${d}_r1" r1 1 --arm "E_degree:$d" "${tuned_d[@]}" || return 1
+        P5_BLOCK_SEEDS="0 1 2 3 4" p5_regimes "p5_M3_Edist${d}_r1" r1 1 --arm "E_distance:$d" "${tuned_d[@]}" || return 1
+        P5_BLOCK_SEEDS="0 1 2 3 4" p5_regimes "p5_M3_Frand${d}_r1" r1 1 --arm "F_random:$d" "${tuned_d[@]}" || return 1
+      done
+      P5_BLOCK_SEEDS="0 1 2 3 4" p5_regimes p5_M3_Fcomp_r1 r1 1 --arm F_complete "${tuned_d[@]}" || return 1
+      ;;
+    p5_M5)    # Pump-link policies: C and D with the confident-only and all-links exports, R1
+      p5_load_tuned tuned_c C || return 1
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_M5_C_conf_r1 r1 1 --arm C --policy confident-only "${tuned_c[@]}" || return 1
+      p5_regimes p5_M5_D_conf_r1 r1 1 --arm D --policy confident-only "${tuned_d[@]}" || return 1
+      p5_regimes p5_M5_C_all_r1 r1 1 --arm C --policy all-links "${tuned_c[@]}" || return 1
+      p5_regimes p5_M5_D_all_r1 r1 1 --arm D --policy all-links "${tuned_d[@]}" || return 1
+      ;;
+    p5_M6)    # Sensitivity rows on D, R1: Gate 3's free canal sign, the CQ15 irrigated share, the bounded residual
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_M6_D_canalfree_r1 r1 1 --arm D "${tuned_d[@]}" --canal-sign free || return 1
+      p5_regimes p5_M6_D_irrig_r1 r1 1 --arm D "${tuned_d[@]}" --irrigated-share || return 1
+      p5_regimes p5_M6_D_residual_r1 r1 1 --arm D "${tuned_d[@]}" --residual bounded || return 1
+      ;;
+    p5_L)     # The ablation ladder (plan v3 §4, §9 item 3), R1, arm D's edges; rung 6 = p5_K_D_r1, rung 7 = M6's residual
+      p5_load_tuned tuned_d D || return 1
+      local lam_shape
+      lam_shape=$("$PY" -c 'import sys; f = sys.argv[1:]; print(f[f.index("--lam-shape") + 1])' "${tuned_d[@]}") || return 1
+      local -a seeds
+      read -r -a seeds <<< "${P5_SEEDS:-0 1 2 3 4 5 6 7 8 9}"
+      # rung 1: v4's response model with its frozen protocol on v5 data, pumping before its record unknown
+      p5_command "$PY" -m src.models.response --arm D --mode pooled --lam 0.01 --recharge linear --conv fft \
+        --signs gate3 --pre-record mean --seeds "${seeds[@]}" --run p5_L1_r1 || return 1
+      local -a v4like=(--encoder none --imputed-pumping asis --lam-gain "$lam_shape")
+      p5_regimes p5_L2_r1 r1 1 --arm D "${tuned_d[@]}" "${v4like[@]}" --recharge-channels local --canal-series plain \
+        --recharge-model linear --kernels single || return 1
+      p5_regimes p5_L3_r1 r1 1 --arm D "${tuned_d[@]}" "${v4like[@]}" --recharge-model linear --kernels single || return 1
+      p5_regimes p5_L4_r1 r1 1 --arm D "${tuned_d[@]}" "${v4like[@]}" || return 1
+      p5_regimes p5_L5_r1 r1 1 --arm D "${tuned_d[@]}" --encoder none || return 1
       ;;
     *) echo "unknown R4 block $block"; return 1 ;;
   esac
@@ -165,9 +253,9 @@ if [[ -n ${STATUS_FILE:-} ]]; then
   : > "$STATUS_FILE" || exit 1
 fi
 for step in $STEPS; do
-  if [[ ${P5_DRYRUN:-0} == 1 && $step != p5_* ]]; then
+  if [[ ${P5_DRYRUN:-0} == 1 && ( $step != p5_* || $step == p5_queue || $step == p5_M4_select ) ]]; then
     # A dry run must never start a fit: only the R4 blocks print their commands.
-    echo "P5_DRYRUN=1 accepts only p5_ steps, not $step" >&2
+    echo "P5_DRYRUN=1 accepts only R4 blocks (p5_ steps other than p5_queue and p5_M4_select), not $step" >&2
     exit 1
   fi
   echo "== $step"
@@ -192,6 +280,15 @@ PY
     twin_v2_all) twin_v2_run --run "${TWIN_V2_RUN:-twin_v2}" --worlds "${TWIN_V2_START:-0}-${TWIN_V2_END:-29}" \
                    --add-slices "${TWIN_V2_SLICES_RUN:-twin_v2_slices}" \
                    --slice-worlds "${TWIN_V2_SLICES_START:-0}-${TWIN_V2_SLICES_END:-9}" ;;
+    p5_queue)
+      # The R4 blocks named in P5_QUEUE_STEPS, run in parallel by the fit queue (one thread per fit).
+      if [[ ${P5_CONFIRMED:-0} != 1 ]]; then
+        echo "R4 is locked until Gate R3 and Assil's scope decision (docs/v5_runs.md)"
+      else
+        PFE_ALLOW_TRAIN=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 $PY -m scripts.p4_queue run           --steps "${P5_QUEUE_STEPS:?P5_QUEUE_STEPS names the R4 blocks}" --jobs "${P5_PARALLEL:-4}"           ${P5_SHARD:+--shard "$P5_SHARD"}
+      fi ;;
+    p5_M4_select)
+      PFE_DATASET=v5 $PY -m src.analysis.rq2_soft_select ;;
     p5_*) p5_step "$step" ;;
     *) echo "unknown step $step"; false ;;
   esac || {

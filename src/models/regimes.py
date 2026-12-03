@@ -26,6 +26,9 @@ from src.models.features import build_panel
 N_FOLDS = 5
 FRACTIONS = R3_STARTS
 DEFAULT_SEEDS = [0, 1, 2, 3, 4]   # the default --seeds of src.models.lstm and stgnn
+# The v4 response and LSTM folds differ only in fold/fingerprint. The other three
+# are run bookkeeping allowed by the assembly contract; model settings must agree.
+FOLD_CONFIG_ALLOWED_DIFFERENCES = {"fold", "run", "fingerprint", "seeds", "train_start"}
 
 
 EXTRA = []
@@ -61,10 +64,29 @@ def fold_seed_files(run, k, want):
     return files
 
 
-def assemble_lwo(run, seeds=None):
+def _check_fold_configs(run):
+    """Refuse mixed settings before writing predictions. Old runs may have no configs."""
+    paths = [RESULTS / run / f"fold_{k}" / "config.json" for k in range(N_FOLDS)]
+    missing = [path.parent.name for path in paths if not path.is_file()]
+    if missing:
+        print(f"{run}: skipping fold config guard; missing config.json in {', '.join(missing)}")
+        return
+    configs = [json.loads(path.read_text()) for path in paths]
+    keys = set().union(*(set(config) for config in configs)) - FOLD_CONFIG_ALLOWED_DIFFERENCES
+    absent = object()  # A missing setting is different from an explicitly null setting.
+    differing = sorted(key for key in keys
+                       if any(config.get(key, absent) != configs[0].get(key, absent)
+                              for config in configs[1:]))
+    if differing:
+        raise ValueError(f"{run}: fold configs differ in keys: {', '.join(differing)}")
+
+
+def assemble_lwo(run, seeds=None, *, sd_floor=None):
     """Held-out predictions of every fold -> one predictions.parquet, then score it. Every
     fold must hold exactly the expected seeds: a partly finished fold is not an ensemble
-    (third review, docs/review_codex_2026-10-24.md §7). Response seeds use their floored scale."""
+    (third review, docs/review_codex_2026-10-24.md §7). An explicit sd_floor restores
+    Hybrid-GNN seeds to heads (docs/v5_runs.md §5.5); None keeps the v4 name rule."""
+    _check_fold_configs(run)
     folds = json.loads((DS / "splits.json").read_text())["leave_wells_out"]["fold_of_well"]
     P = build_panel()
     musd = P.drop_duplicates("code_bss").set_index("code_bss")[["mu", "sd"]]
@@ -78,7 +100,9 @@ def assemble_lwo(run, seeds=None):
                      .assign(n_seeds=len(seeds)))
     z = pd.concat(parts).join(musd, on="code_bss")
     sd = z["sd"]
-    if Path(run).parts[0].startswith(("resp_", "p4_")):
+    if sd_floor is not None:
+        sd = sd.clip(lower=sd_floor)
+    elif Path(run).parts[0].startswith(("resp_", "p4_")):
         from src.models.response import SD_FLOOR
 
         sd = sd.clip(lower=SD_FLOOR)

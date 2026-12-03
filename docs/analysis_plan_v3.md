@@ -298,3 +298,20 @@ Decided by Assil on 2026-11-28, evening (AskUserQuestion, recommendation first; 
    units for C and D's 24-trial budgets, before any 10-seed fit. Its session was lost on Colab during the wait
    (the two trials with it). Next: measure where the time goes, try mixed precision and smaller settings, and
    bring Assil a full cost estimate before it restarts; §6 is unchanged until then.
+
+Written on 2026-12-03 (Claude, before any ladder fit; §4 does not fix these details):
+
+3. **The ablation ladder's settings and inputs.**
+   - Rungs 2–7 route arm D's edges with **arm D's tuned settings** (epochs, learning rate, λs), 10 seeds each. Without
+     the graph encoder (rungs 2–5) the per-well deviations δ train from the first epoch, with D's λ_δ, for D's stage-A +
+     stage-B epochs in all (v4's pooled idea: there is no stage A without an encoder, or the wells of a group would be
+     identical). Rungs 2–4 use one penalty (λ_gain = D's λ_shape), as v4's pooled mode; rung 5 adds the tuned λ_gain
+     (split regularisation). Options in `hybrid_gnn.py` whose defaults are the main model (task T103).
+   - Rung 1 is v4's response model with v4's frozen protocol (pooled, λ 0.01, early stopping on validation, 10 starts,
+     FFT convolution, arm D's routing on the v5 export). On v5 data its pumping and canal weeks **before their record
+     are unknown** (the well's training mean, §3 point 6), not zero (`response.py --pre-record mean`, task T104); v4's
+     own runs keep their zeros (frozen). Measured on 2026-12-03: without this, `pump_gw`, `pump_un` and `canal` are
+     exactly 0 for every week of 1990–2002 (then 0.138, 0.255 and 0.034 in 2003–04, scaled units), and the 312-week
+     kernel would carry that false step into the training years, so the rung 1 → 2 step would measure an input
+     artefact instead of centring and sd gains.
+   - Reason: one tuning per rung would cost 24 trials each, and the ladder is descriptive (§4).

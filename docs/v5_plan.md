@@ -101,10 +101,10 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 ### R4 — v5 real-data runs (Colab v5e1 + Kaggle CPU in parallel; Colab L4 / Camber L4 for GPU)
 | Step | Task | Owner | Status |
 |---|---|---|---|
-| 4.1 | Baselines on v5 (Pastas reference, LSTM, ST-GNN, Hetero-STGNN C/D, Chronos-2), same machine per contrast | C | ⬜ |
-| 4.2 | Ablation ladder 1–7, 10 seeds each | C | ⬜ |
-| 4.3 | Full matrix: arms A–F × R1/R2/R3/refit; RQ2 none/soft/hard; reconstructions 1–3; pump policies; CQ15 ablation | C | ⬜ |
-| 4.4 | `arms_report` on v5 + v4 vs v5 table; Gate R4 | C, S (figures) | ⬜ |
+| 4.1 | Baselines on v5 (Pastas reference, LSTM, ST-GNN, Hetero-STGNN C/D, Chronos-2), same machine per contrast | C | 🔄 readiness audit ✅ (T105, `docs/r4_baselines_v5.md`: every input builds on v5; the shared panel's 1990–2002 pumping/canal zeros to fix, T109; settings copies and CPU steps, T107); black box: speed-ups ✅ (T100), L4 re-timing and cost estimate ⬜ |
+| 4.2 | Ablation ladder 1–7, 10 seeds each | C | 🔄 settings fixed (plan v3 §9 item 3); rung 1's pre-record fill ✅ (T104); rungs 2–5 options (T103) 🔄; block `p5_L` ✅ |
+| 4.3 | Full matrix: arms A–F × R1/R2/R3/refit; RQ2 none/soft/hard; reconstructions 1–3; pump policies; CQ15 ablation | C | 🔄 **lean matrix decided by Assil 2026-12-03** (`docs/v5_runs.md`, plan v3 §9 item 4: ≈ 860 seed fits; primary on Colab, the rest on Kaggle); blocks `p5_M1`–`p5_M6`, `p5_K_ref`, `p5_L` and the queue ✅ (dry-run tested); Kaggle v5 (T108) ⬜; locked until Gate R3 |
+| 4.4 | `arms_report` on v5 + v4 vs v5 table; Gate R4 | C, S (figures) | 🔄 `p5_` runs, v5 contrasts and the RQ2 soft choice (T106) 🔄 |
 
 ### R5 — explanations and XAI benchmark (SO4, CQ10)
 | Step | Task | Owner | Status |

@@ -551,3 +551,36 @@ journals. Single-seed scores are not the selection: the re-selection decides.
 stopped at its first bf16 variant: the graph convolution's sparse matrix product has no BFloat16 kernel on CUDA, so
 mixed precision needs a float32 island around it. The crop alone brings the 24-trial budgets of C and D from about
 35 h to about 23 h on an L4; the rest of the estimate waits for the bf16 and no-checkpointing timings.
+
+## 2026-12-03 — the re-tune finished in parallel, OOPS!, the twin's runner, the R4 plan
+
+### What was done (morning)
+- **The re-tune resumed in parallel** (commit `9b924a8`). The tuner used to refit a stopped run's interrupted trials
+  and the six re-selection fits one after the other in its launcher process (about 1.6 h for arm B with 20 of 24 CPUs
+  idle). Now they go to the same pool of worker processes as the trials (each prepares its data once). The journal,
+  the budget, the cache and the choice are the same; the study's identity (the model's parser defaults) did not
+  change, so the stopped journals resumed. Colab `dg` (TPU v5e1, 3.43 units/h) from 11:22 UTC.
+- **OOPS! rescan** of lulcw 0.13.0 (Gate R2 criterion 2, deferred on 2026-11-28 while the service answered 503): no
+  critical pitfall; two new findings with verdicts (`configs/oops_verdicts.csv`): P30 on two reused classes (not ours)
+  and P32, two lulcw classes sharing an English label with SAREF4WATR (accepted: close matches in the ledger).
+- **The twin's runner** (`70a81b0`): a slice world used to fit its four slices one after the other (36 fits, ≈ 7 h on
+  10 of 24 CPUs); now every (cell, world) is its own one-thread process in one pool, the base cell (Gate R3) first.
+- **What a v5 fit costs** (from the re-tune's journals): 0.65–0.90 s per epoch with 24 fits side by side, so 10–17 min
+  per seed fit, about 20 times v4's. **R4 run plan** `docs/v5_runs.md`: a v4-like matrix is ≈ 3,070 seed fits
+  (≈ 85 units); a lean one ≈ 800 (≈ 22–26 units). Decision for Assil.
+- **Ladder rung 1 on v5 data**: v4's frozen response model gets pumping and canal = 0 for every week of 1990–2002
+  (the record starts in 2003); its 312-week kernel would carry that false step into training. Plan v3 §9 item 3: rung
+  1 treats those weeks as unknown (the well's training mean), as Hybrid-GNN v2 does (task T104).
+- R4 code that needs no scope decision: the leave-wells-out assembly of Hybrid-GNN runs (T102), the queue reads the
+  v5 runner (`7a77d4d`), the locked R4 framework in `run_v5_cpu.sh` with its first block (`e4e8c73`), the tuning report
+  (T101), the Gate R3 checklist (`docs/gate_r3_checklist.md`).
+
+### Why it matters
+The twin decides Gate R3, and the twin needs the tuned settings, so the tuning was the critical path; running its
+leftovers in parallel saved about an hour of runtime. The cost per fit decides how much of the R4 matrix is
+affordable: the full v4-like design would use most of the remaining units, so the scope is Assil's choice.
+
+### What to keep in mind
+- A fit's time on a loaded 24-vCPU runtime (0.65–0.9 s per epoch) is about twice the smoke run's (0.4 s on an idle
+  one): plan costs with the loaded number.
+- A dry run must never start a fit: the v5 runner refuses any non-R4 step under `P5_DRYRUN=1`.

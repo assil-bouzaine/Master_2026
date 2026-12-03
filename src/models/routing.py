@@ -29,6 +29,8 @@ within 3 km with weight 1, the canal for every well) reproduce the panel's colum
 Pumping robustness (analysis plan §8 and §10): reconstruction 1 is the current profile, 2 keeps
 drinking water flat, and 3 uses crop-calendar irrigation with seasonal drinking water. The same
 weekly reconstruction supplies both facility pumping and the canal proxy for every routed arm.
+For plan v3 §3.6 and ladder rung 1, `pre_record="nan"` marks the weeks before each
+volume record as unknown. The default keeps the frozen v4 inputs unchanged.
 """
 import json
 
@@ -157,8 +159,22 @@ def facility_volumes(weeks, facilities=None, reconstruction=1, declared_only=Fal
             .reindex(index=pd.DatetimeIndex(weeks), columns=list(facilities)).fillna(0.0) / 1e3)
 
 
+def volume_record_starts(pw=None, canal=None, reconstruction=1):
+    """First pumping and canal weeks, before reindexing can turn absence into zero.
+
+    Pumping uses the full table's earliest week, exactly as Hybrid-GNN's
+    `routed_v5_inputs` does. The canal may start later than pumping.
+    """
+    if pw is None:
+        pw = pumping_table(reconstruction)
+    if canal is None:
+        canal = canal_series(pw)
+    return pd.Timestamp(pw["week"].min()), pd.Timestamp(canal.index.min())
+
+
 def routed_inputs(arm=None, policy="main", edges=None, codes=None, weeks=None, recharge="recharge",
-                  volumes=None, reconstruction=1, river_rule="declared", *, include_drainc=False):
+                  volumes=None, reconstruction=1, river_rule="declared", *, include_drainc=False,
+                  pre_record="zero"):
     """Inputs of the wells `codes` on `weeks` (default: the dataset's wells and the panel's
     weeks) routed by the edges of `arm` (or by an explicit `edges` table with the export's
     columns). `recharge` names the relation used for the weather ("recharge", or
@@ -167,7 +183,11 @@ def routed_inputs(arm=None, policy="main", edges=None, codes=None, weeks=None, r
     `reconstruction` selects the pumping and canal table for every arm, including baseline
     inputs and graph controls. `river_rule` selects the gap rule
     of the river series (src.models.features.river_series): "declared" (analysis plan §7b; every
-    real-data arm), "legacy" only for the twin, which pins the series of its first worlds."""
+    real-data arm), "legacy" only for the twin, which pins the series of its first worlds.
+    `pre_record="nan"` leaves pumping and canal unknown before their records; gaps
+    inside a record stay zero. The default preserves the frozen v4 arrays."""
+    if pre_record not in ("zero", "nan"):
+        raise ValueError("pre_record must be 'zero' or 'nan'")
     splits = json.loads((DATASET_DIR / "splits.json").read_text())
     wells = pd.read_parquet(DATASET_DIR / "wells.parquet")
     forcing = pd.read_parquet(DATASET_DIR / "forcing_weekly.parquet")
@@ -202,9 +222,15 @@ def routed_inputs(arm=None, policy="main", edges=None, codes=None, weeks=None, r
     fac = sorted(pe["src"].unique())
     table = facility_volumes(weeks, fac, reconstruction) if volumes is None else volumes
     vol = table.reindex(index=weeks, columns=fac).fillna(0.0).to_numpy().T      # (facilities, T)
+    canal_record = canal_series(pw, pts)
+    if pre_record == "nan":
+        pumping_start, canal_start = volume_record_starts(pw, canal_record)
+        vol[:, weeks < pumping_start] = np.nan
     for name, rel in (("pump_gw", "pumping"), ("pump_un", "pumping_unattributed")):
         Wp = _matrix(edges, rel, codes, fac)
         out[name] = Wp @ vol
+        if pre_record == "nan":
+            out[name][:, weeks < pumping_start] = np.nan
         out["has_" + rel] = Wp.sum(1) > 0
     # rivers: weighted mean of log(1 + discharge) over the river-edge gauges
     riv = river_series(weeks, splits["train"][1], rule=river_rule)
@@ -215,10 +241,12 @@ def routed_inputs(arm=None, policy="main", edges=None, codes=None, weeks=None, r
     out["river"] = (np.divide(Wr, tot, out=np.zeros_like(Wr), where=tot > 0)
                     @ riv[gauges].to_numpy(dtype=float).T) if gauges else np.zeros((len(codes), len(weeks)))
     # canal: the plain's canal volume (Mm3/week) for the wells with a canal edge
-    canal = canal_series(pw, pts).reindex(weeks).fillna(0.0).to_numpy() / 1e6
+    canal = canal_record.reindex(weeks).fillna(0.0).to_numpy() / 1e6
     has = np.isin(codes, edges.loc[edges["relation"] == "canal", "dst"].unique())
     out["has_canal"] = has
     out["canal"] = has[:, None] * canal[None, :]
+    if pre_record == "nan":
+        out["canal"][:, weeks < canal_start] = np.nan
     return out
 
 

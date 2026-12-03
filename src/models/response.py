@@ -37,6 +37,9 @@ doi:10.1111/gwat.12925), but written in PyTorch and fitted for every well at onc
   each with its own response and a non-positive gain. The permanent part only varies between
   years, which is the variation pumping effects may be claimed from (analysis plan §8).
 - --pumping-reconstruction 1 | 2 | 3 selects the weekly pumping profile with --arm; the panel path is unchanged.
+- --pre-record mean fills pumping and canal weeks before their records with each well's training
+  mean, for routed and panel inputs (plan v3 §3.6 and §4, ladder rung 1 on v5). The default zero
+  preserves the frozen v4 inputs and fingerprints.
 - --gain-units sd (follow-up of 2026-11-10): the gains are in units of each well's training sd
   instead of metres, so that pooled or shared gains mean "the same share of the well's own
   swing" (heads swing by centimetres at some wells and by metres at others; sharing gains in
@@ -470,8 +473,15 @@ def panel_arrays(P, kernel_weeks=KERNEL_WEEKS, routed=None, *, recharge="linear"
     for y in np.unique(wk.year):
         in_year = wk.year == y
         winter = in_year & np.isin(wk.month, WINTER_MONTHS)
-        pp[:, in_year] = np.nanmean(raw["pump_gw"][:, winter if winter.any() else in_year],
-                                    axis=1, keepdims=True)
+        values = raw["pump_gw"][:, winter if winter.any() else in_year]
+        known = ~np.isnan(values).all(axis=1)
+        if known.all():
+            winter_mean = np.nanmean(values, axis=1, keepdims=True)
+        else:
+            winter_mean = np.full((N, 1), np.nan)
+            # Pre-record years have no winter values. Keep them unknown without an empty-mean warning.
+            winter_mean[known] = np.nanmean(values[known], axis=1, keepdims=True)
+        pp[:, in_year] = winter_mean
     raw["pump_pp"], raw["pump_sp"] = pp, np.clip(raw["pump_gw"] - pp, 0.0, None)
     for c, v in raw.items():
         mean = np.nanmean(np.where(train, v, np.nan), axis=1, keepdims=True)
@@ -665,6 +675,9 @@ def build_parser():
     ap.add_argument("--recharge", choices=["linear", "pe", "drainc"], default="linear",
                     help="Use rain - f * ETP with linear (default), SIM2 effective rainfall "
                          "with pe, or SIM2 soil drainage with drainc (B7).")
+    ap.add_argument("--pre-record", choices=["zero", "mean"], default="zero",
+                    help="before pumping and canal records: zero (frozen v4), or the well's "
+                         "training mean (plan v3 §3.6, ladder rung 1)")
     ap.add_argument("--pumping", choices=["sum", "split"], default="sum",
                     help="split: a permanent and a seasonal pumping stress (sensitivity)")
     ap.add_argument("--arm", type=_arm_name, default=None,
@@ -778,6 +791,11 @@ def _canonicalize_args(args, error=None):
         fail("--pumping-reconstruction needs --arm; the panel path is unchanged")
     if reconstruction == 1:      # the default leaves the fingerprints of earlier runs unchanged
         del args.pumping_reconstruction
+    pre_record = getattr(args, "pre_record", "zero")
+    if pre_record not in ("zero", "mean"):
+        fail("--pre-record must be zero or mean")
+    if pre_record == "zero" and hasattr(args, "pre_record"):
+        del args.pre_record
     statics, static_control, static_net = args.statics, args.static_control, args.static_net
     static_l2 = (args.static_l2 if args.static_l2 is not None
                  else args.lam if args.mode == "pooled" else 0.0)
@@ -824,6 +842,7 @@ def _canonicalize_args(args, error=None):
             "gain_units": gain_units, "fixed_steps": fixed_steps, "arm": arm, "policy": policy,
             "only": only, "recharge_relation": recharge_relation,
             "relation_override": relation_override, "reconstruction": reconstruction,
+            "pre_record": pre_record,
             "statics": statics, "static_control": static_control, "static_net": static_net,
             "static_l2": static_l2, "message": message}
 
@@ -855,6 +874,8 @@ def prepare(args, *, error=None, verbose=True):
     if arm is not None:
         from src.models.routing import coverage, routed_inputs
         route_options = {"reconstruction": opt["reconstruction"]}
+        if opt["pre_record"] == "mean":
+            route_options["pre_record"] = "nan"
         if opt["relation_override"]:
             route_options["recharge"] = opt["recharge_relation"]
         if config_args.recharge == "drainc":
@@ -869,6 +890,12 @@ def prepare(args, *, error=None, verbose=True):
         if verbose:
             print(f"arm {arm} ({policy}): wells with each relation {{{', '.join(f'{k} {v['wells']}' for k, v in cov.items())}}} "
                   f"of {sum(keep)}", flush=True)
+    elif opt["pre_record"] == "mean":
+        from src.models.routing import volume_record_starts
+        pumping_start, canal_start = volume_record_starts()
+        P = P.copy()
+        P.loc[P["week"] < pumping_start, "pump_gw"] = np.nan
+        P.loc[P["week"] < canal_start, "canal"] = np.nan
     data = panel_arrays(P, config_args.kernel_weeks, routed, recharge=config_args.recharge)
     river_c = None
     if sign_ref == "gate3":
@@ -1006,6 +1033,10 @@ def main():
     out = RESULTS / run / (f"fold_{args.fold}" if args.fold is not None else "")
     out.mkdir(parents=True, exist_ok=True)
     fp = write_config(out, args, prep["inputs"], prep["fp_extra"] or None)
+    config_path = out / "config.json"
+    config = json.loads(config_path.read_text())
+    config["pre_record"] = prep["pre_record"]
+    config_path.write_text(json.dumps(config, indent=1))
     write_schema(out, prep["schema"])
     train_mask, keep = regime_masks(data["split"], data["weeks"], data["codes"], args.fold,
                                     args.train_start, refit=args.refit_from is not None)

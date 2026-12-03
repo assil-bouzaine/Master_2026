@@ -337,3 +337,15 @@ Decided by Assil on 2026-12-03 (AskUserQuestion, recommendation first; before an
    before any run: the first wording said 3 seeds per λ_s, too few for the band); the pump-link policies and the sensitivity rows run in
    R1. The primary families (M1, M2, M4) run on one Colab runtime type; the rest on Kaggle CPU with their own R1
    references of D and C, so no contrast crosses machine types.
+
+Written on 2026-12-03 (Claude, before any v5 baseline run):
+
+5. **The baselines' inputs follow §3 point 6's rule for unknown pumping.** The shared feature panel (LightGBM, LSTM,
+   EA-LSTM, the distance ST-GNN, Chronos-2's covariates) and Taccari's exogenous nodes held exact zeros for every
+   1990–2002 week of pumping and canal on v5 (the records start on 2003-01-05; found by the readiness audit,
+   `docs/r4_baselines_v5.md`). On v5 those weeks are unknown and filled with each well's (or node's) training-window mean
+   before any rolling mean (`src/models/features.py`, `src/models/taccari.py`; task T109), as Hybrid-GNN v2 and ladder rung 1
+   do; v4's inputs stay frozen. Pastas keeps its own rule (the mean of its first three record years), stated with its
+   results. The legacy baselines keep their frozen v3/v4 settings (copied by `scripts/v5_from_v4.py`) and the plain-wide
+   canal; Chronos-2's fine-tuning sees v5's longer pre-2005 history. These are reported as the baselines' definitions on
+   v5, not as identical inputs to the main model.

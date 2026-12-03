@@ -45,11 +45,11 @@ Blocks keep v4's questions (plan v3 §5) with new names (M for the matrix, L for
 | M1 | RQ1, facts (B vs A) | A, B | 9 regimes × 3 recon. → 540 | recon. 1: 9 regimes; recon. 2, 3: R1 only → **220** |
 | M2 | RQ1, structure (D vs C) | C, D | 9 regimes × 3 recon. → 540 | as M1 → **220** |
 | M3 | is a gain semantic, local or dense? | E_degree, E_distance, F_random (5 draws each), F_complete | 16 graphs × R1 + R2 × 10 seeds → 960 | 16 graphs × R1 × **5 seeds** (draws replicate) → **80** |
-| M4 | RQ2, sign constraints (soft, none vs hard) | D: none; soft λ_s ∈ {1, 10, 100} | 4 settings × R1 + R2 × 3 recon. → 720 | λ_s chosen first on validation (R1, 3 seeds each: 9 fits; v4's rule: the strongest soft λ within one same-arm band of the best validation score); then none + that soft × R1 + R2 (120) + recon. 2, 3 on R1 (40) → **169** |
+| M4 | RQ2, sign constraints (soft, none vs hard) | D: none; soft λ_s ∈ {1, 10, 100} | 4 settings × R1 + R2 × 3 recon. → 720 | none and the three soft strengths in R1 (10 seeds each: 40), λ_s chosen on validation by v4's rule (the strongest within one same-arm band of the best); then none and that soft setting in R2 (100) + recon. 2, 3 on R1 (40) → **180** |
 | M5 | pump-link policy | C, D × `confident-only`, `all-links` | R1 + R2 → 240 | R1 → **40** |
 | M6 | sensitivities | D: canal sign free (Gate 3's rule); D + CQ15 irrigated share (the with/without row, §1); D + bounded residual (= ladder rung 7) | R1 → 30 | R1 → **30** |
 | L | the ladder, rungs 1–5 (§4; rung 6 = M2's D, rung 7 = M6's residual) | rung 1 = v4's `response.py` on v5 data (cheap); rungs 2–5 = Hybrid-GNN v2 with features off | R1 → 40 + rung 1 | R1 → **40** + rung 1 |
-| | | | **≈ 3,070** | **≈ 800** |
+| | | | **≈ 3,070** | **≈ 810** |
 
 What the lean matrix gives up, and why it is acceptable:
 - **Reconstructions 2 and 3 only in R1.** The rule "a conclusion must hold under all three" (CLAUDE.md §3) is about

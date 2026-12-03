@@ -6,7 +6,7 @@ Last update: 2026-11-28 (the Roussillon part passes; criterion 2 deferred by Ass
 | # | Criterion (review's wording, shortened) | Evidence | Status |
 |---|---|---|---|
 | 1 | ROBOT HermiT consistency: 0 errors | `python -m tests.test_ontology` gates 5 and 7 (ELK and HermiT consistent, ROBOT report 0 ERROR), ontology 0.13.0, 2026-11-28 | ✅ |
-| 2 | OOPS!: 0 critical pitfalls | `python -m src.kg.oops_scan` → `docs/oops_report.md`; last scan 2026-11-16 (lulcw 0.7.1: no critical pitfall); the service answered HTTP 503 seven times on 2026-11-27 and 28 | ⏸ deferred by Assil (2026-11-28): rescan when the service is back |
+| 2 | OOPS!: 0 critical pitfalls | `python -m src.kg.oops_scan` → `docs/oops_report.md`; rescan of **2026-12-03** on lulcw 0.13.0 (6,180 triples sent; raw answer `data/raw/oops/2026-12-03/`): **no critical pitfall**; 8 pitfalls and suggestions, each with a verdict (`configs/oops_verdicts.csv`; new since 2026-11-16: P30 on two reused classes, not ours; P32, two lulcw classes sharing an English label with SAREF4WATR, accepted: closeMatch in the ledger); the service had answered HTTP 503 seven times on 2026-11-27 and 28 | ✅ 2026-12-03 (deferred by Assil on 2026-11-28 until the service was back) |
 | 3 | Entailment ledger: 100 % pass | `tests.test_ontology` gate 8 (2026-11-28, ontology 0.13.0): every asserted correspondence in the alignment modules, no rejected one asserted, required subsumptions hold, no forbidden one | ✅ |
 | 4 | SHACL: 0 violations on the Roussillon v5 graph | release 2026-11-28T13:39:45Z (`src.kg.apply_rules`: `shacl_conforms_no_violation: true`; 789,020 facts + 288,075 derived triples); test_kg, test_kg_rules, test_release pass (2026-11-28) | ✅ |
 | 5 | SHACL: 0 violations on the Manouba graph | the Manouba graph does not exist yet: it needs the aquifer's extent (Ferchichi et al. 2017 or Saidi et al. 2017, to download); proposal in `docs/notes/step16_v5.md` (R2.4, Manouba) | ⛔ |
@@ -42,3 +42,4 @@ changes the Roussillon graph or model that R3 uses.
   last scan (2026-11-16, lulcw 0.7.1: no critical pitfall) and today's reasoner, ledger and SHACL gates. The rescan of
   the current ontology runs as soon as the service answers; a critical pitfall found then is fixed in the ontology
   (axioms only: the export is derived by the SPARQL rules from the facts) and reported with its effect, if any.
+  **Done 2026-12-03:** the service answered again; the rescan of lulcw 0.13.0 found no critical pitfall, so nothing changes in the ontology, the release or the export (`docs/oops_report.md`).

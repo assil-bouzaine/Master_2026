@@ -35,6 +35,14 @@ To compare the explanations of the structured Hybrid-GNN v2 against its black-bo
    2024, arXiv:2406.15156), deletion AUC vs random baseline, and randomisation similarities for
    both models into one DataFrame, writing CSV and plain-text tables under
    ``results/<dataset>/xai_bench_<start>_<end>/``.
+   - **Shared groups vs ``pumping_indirect``:** the black box splits facility pumping per target
+     well into ``pumping_attributed``, ``pumping_unattributed``, and ``pumping_indirect``
+     (``blackbox.facility_groups_for_well``). Because the hybrid's pumping channels are direct
+     only, ``pumping_indirect`` has no hybrid counterpart. The benchmark compares both models
+     strictly on the report groups they share (``recharge``, ``pumping_attributed``,
+     ``pumping_unattributed``, ``canal``, ``river``) across fidelity+/−, group-level deletion
+     curves, and randomisation checks, and lists ``pumping_indirect`` (stated IG and intervened
+     shift in metres) separately.
 """
 from __future__ import annotations
 
@@ -83,6 +91,8 @@ BENCHMARK_COLUMNS: tuple[str, ...] = (
     "rewired_spearman_abs",
     "rewired_sign_agreement",
     "rewired_mean_abs_change_m",
+    "pumping_indirect_stated_m",
+    "pumping_indirect_intervened_m",
 )
 
 
@@ -298,6 +308,7 @@ def hybrid_deletion_curves(
     seed: int = 0,
     loaded: dict | None = None,
     decomp: dict | None = None,
+    groups: Iterable[str] | None = None,
 ) -> dict[str, dict]:
     """Deletion curves per well for a hybrid run (ranking = exact contributions; intervene = faithfulness)."""
     if loaded is None:
@@ -324,7 +335,15 @@ def hybrid_deletion_curves(
         )
 
     groups_df = C.load_groups()
-    interv_groups = FF.active_report_groups(loaded["net_names"], groups_df=groups_df)
+    all_interv = FF.active_report_groups(loaded["net_names"], groups_df=groups_df)
+    if groups is None:
+        interv_groups = all_interv
+    else:
+        req = list(dict.fromkeys(str(g) for g in groups))
+        bad = [g for g in req if g not in all_interv]
+        if bad:
+            raise ValueError(f"Unknown or inactive hybrid report group(s): {bad} (allowed: {all_interv})")
+        interv_groups = req
     k_weeks = int(loaded["prep"]["model_kwargs"]["kernel_weeks"])
     X_ref = C.reference_inputs(data["X"], data["weeks"], k_weeks, tr_win)
 
@@ -413,13 +432,22 @@ def blackbox_deletion_curves(
     n_random: int = DEFAULT_N_RANDOM,
     seed: int = 0,
     group_map: Mapping[tuple[str, str], str] = BB.BLACKBOX_DRIVER_GROUPS,
+    groups: Iterable[str] | None = None,
 ) -> dict[str, dict]:
     """Deletion curves per well for a black-box model (``level='group'`` or ``level='node'``)."""
     if level not in ("group", "node"):
         raise ValueError(f"level must be 'group' or 'node', got {level!r}")
     x_dyn = data["x_dyn"]
     cols_map = BB.infer_dynamic_cols(x_dyn, dyn_cols)
-    interv_groups = BB.active_blackbox_groups(cols_map, include_residual=False, group_map=group_map)
+    all_interv = BB.active_blackbox_groups(cols_map, include_residual=False, group_map=group_map)
+    if groups is None:
+        interv_groups = all_interv
+    else:
+        req = list(dict.fromkeys(str(g) for g in groups))
+        bad = [g for g in req if g not in all_interv]
+        if bad:
+            raise ValueError(f"Unknown or non-intervenable black-box group(s): {bad} (allowed: {all_interv})")
+        interv_groups = req
 
     if x_ref is None:
         if train_window is None:
@@ -664,6 +692,7 @@ def compare_attributions(
     *,
     value_col: str = "attr_m",
     exclude_residual: bool = True,
+    groups: Iterable[str] | None = None,
 ) -> dict:
     """Compare two ``(code_bss, report_group)`` attribution tables (Adebayo et al. 2018).
 
@@ -676,6 +705,10 @@ def compare_attributions(
     if exclude_residual:
         a_df = a_df[a_df["report_group"] != "residual"]
         b_df = b_df[b_df["report_group"] != "residual"]
+    if groups is not None:
+        keep = set(str(g) for g in groups)
+        a_df = a_df[a_df["report_group"].isin(keep)]
+        b_df = b_df[b_df["report_group"].isin(keep)]
 
     merged = a_df.merge(
         b_df,
@@ -785,6 +818,7 @@ def hybrid_randomisation_check(
     prep: dict | None = None,
     rewired_prep: dict | None = None,
     loaded: dict | None = None,
+    groups: Iterable[str] | None = None,
 ) -> dict:
     """Adebayo randomisation sanity check for Hybrid-GNN v2 (shuffling/reiniting ``net.encoder``).
 
@@ -813,7 +847,9 @@ def hybrid_randomisation_check(
     rand_df = _hybrid_average_forcing_group_attrs(
         rand_models, data, graph_data, X_ref, target, selected_wells, is_v5=is_v5, groups_df=groups_df
     )
-    sim_rand = compare_attributions(trained_df, rand_df, value_col="attr_m", exclude_residual=True)
+    sim_rand = compare_attributions(
+        trained_df, rand_df, value_col="attr_m", exclude_residual=True, groups=groups
+    )
 
     sim_rewired = None
     if rewired_run is not None:
@@ -833,11 +869,14 @@ def hybrid_randomisation_check(
             is_v5=rew_loaded["is_v5"],
             groups_df=groups_df,
         )
-        sim_rewired = compare_attributions(trained_df, rew_df, value_col="attr_m", exclude_residual=True)
+        sim_rewired = compare_attributions(
+            trained_df, rew_df, value_col="attr_m", exclude_residual=True, groups=groups
+        )
 
     return {
         "mode": mode,
         "target_modules": tuple(target_modules) if target_modules is not None else None,
+        "groups": tuple(groups) if groups is not None else None,
         "trained": trained_df,
         "randomised": rand_df,
         "trained_vs_randomised": sim_rand,
@@ -868,6 +907,7 @@ def blackbox_randomisation_check(
     dataset: str = DATASET,
     dataset_dir: str | Path | None = None,
     group_map: Mapping[tuple[str, str], str] = BB.BLACKBOX_DRIVER_GROUPS,
+    groups: Iterable[str] | None = None,
 ) -> dict:
     """Adebayo randomisation sanity check for the black-box ``HeteroSTGNN`` (full parameter randomisation)."""
     x_dyn = data["x_dyn"]
@@ -909,7 +949,9 @@ def blackbox_randomisation_check(
         for s in selected_seeds
     }
     rand_df = _mean_ig(rand_models)
-    sim_rand = compare_attributions(trained_df, rand_df, value_col="attr_m", exclude_residual=True)
+    sim_rand = compare_attributions(
+        trained_df, rand_df, value_col="attr_m", exclude_residual=True, groups=groups
+    )
 
     sim_rewired = None
     if rewired_run is not None:
@@ -945,10 +987,13 @@ def blackbox_randomisation_check(
             .mean()
             .reset_index()
         )
-        sim_rewired = compare_attributions(trained_df, rew_df, value_col="attr_m", exclude_residual=True)
+        sim_rewired = compare_attributions(
+            trained_df, rew_df, value_col="attr_m", exclude_residual=True, groups=groups
+        )
 
     return {
         "mode": mode,
+        "groups": tuple(groups) if groups is not None else None,
         "trained": trained_df,
         "randomised": rand_df,
         "trained_vs_randomised": sim_rand,
@@ -1019,7 +1064,20 @@ def benchmark(
     tr_arg_h = (str(h_tr[0].date()), str(h_tr[1].date()))
     tr_arg_bb = (str(bb_tr[0].date()), str(bb_tr[1].date()))
 
-    # --- Hybrid metrics ---
+    # Compare the two models strictly on the intervenable report groups they share
+    # (pumping_indirect has no hybrid counterpart and is reported separately).
+    groups_df = C.load_groups()
+    h_interv_groups = FF.active_report_groups(h_loaded["net_names"], groups_df=groups_df)
+    bb_cols_map = BB.infer_dynamic_cols(bb_loaded["data"]["x_dyn"])
+    bb_all_interv = BB.active_blackbox_groups(bb_cols_map, include_residual=False)
+    shared_groups = [g for g in h_interv_groups if g in set(bb_all_interv)]
+    if not shared_groups:
+        raise ValueError(
+            f"No shared intervenable report groups between hybrid ({h_interv_groups}) "
+            f"and black box ({bb_all_interv})"
+        )
+
+    # --- Hybrid metrics (on shared groups) ---
     h_fid = FF.fidelity(
         h_dir,
         target=target,
@@ -1042,6 +1100,7 @@ def benchmark(
         n_random=n_random,
         seed=seed,
         loaded=h_loaded,
+        groups=shared_groups,
     )
     h_target_mods = ("encoder",) if getattr(next(iter(h_loaded["seed_models"].values())), "encoder", None) is not None else None
     h_shuf = hybrid_randomisation_check(
@@ -1058,6 +1117,7 @@ def benchmark(
         train_window=tr_arg_h,
         rewired_prep=rewired_hybrid_prep,
         loaded=h_loaded,
+        groups=shared_groups,
     )
     h_reinit = hybrid_randomisation_check(
         h_dir,
@@ -1071,9 +1131,10 @@ def benchmark(
         dataset_dir=dataset_dir,
         train_window=tr_arg_h,
         loaded=h_loaded,
+        groups=shared_groups,
     )
 
-    # --- Black-box metrics ---
+    # --- Black-box metrics (shared groups + separate pumping_indirect) ---
     bb_x_ref = BB.reference_inputs(bb_loaded["data"]["x_dyn"], bb_loaded["data"]["weeks"], bb_tr)
     bb_fid = BB.fidelity_blackbox_models(
         bb_loaded["seed_models"],
@@ -1086,7 +1147,36 @@ def benchmark(
         method=method,
         device=device,
         crop_weeks=crop_weeks,
+        groups=shared_groups,
     )
+    # Report black-box-only pumping_indirect separately (IG stated_m and node-subset intervention).
+    ind_stated_by_well: dict[str, float] = {c: float("nan") for c in selected_wells}
+    ind_interv_by_well: dict[str, float] = {c: float("nan") for c in selected_wells}
+    if "pumping_indirect" in bb_all_interv:
+        brg = bb_fid["by_report_group"]
+        ind_sub = brg[brg["report_group"] == "pumping_indirect"].set_index("code_bss")
+        for code in selected_wells:
+            if code in ind_sub.index:
+                ind_stated_by_well[code] = float(ind_sub.loc[code, "stated_m"])
+        ind_per_seed = []
+        for s in bb_loaded["seeds"]:
+            d_ind = BB.intervene_blackbox(
+                bb_loaded["seed_models"][s],
+                bb_loaded["data"],
+                bb_loaded["graph_data"],
+                "pumping_indirect",
+                target,
+                x_ref=bb_x_ref,
+                wells=selected_wells,
+                dyn_cols=bb_cols_map,
+                device=device,
+                crop_weeks=crop_weeks,
+            )
+            ind_per_seed.append(-d_ind)
+        ind_mean = pd.concat(ind_per_seed, axis=1).mean(axis=1)
+        for code in selected_wells:
+            ind_interv_by_well[code] = float(ind_mean.loc[code])
+
     bb_del_grp = blackbox_deletion_curves(
         bb_loaded["seed_models"],
         bb_loaded["data"],
@@ -1100,6 +1190,7 @@ def benchmark(
         crop_weeks=crop_weeks,
         n_random=n_random,
         seed=seed,
+        groups=shared_groups,
     )
     bb_del_node = blackbox_deletion_curves(
         bb_loaded["seed_models"],
@@ -1136,6 +1227,7 @@ def benchmark(
         dataset=dataset,
         dataset_dir=dataset_dir,
         train_window=tr_arg_bb,
+        groups=shared_groups,
     )
     bb_reinit = blackbox_randomisation_check(
         bb_loaded["seed_models"],
@@ -1154,6 +1246,7 @@ def benchmark(
         dataset=dataset,
         dataset_dir=dataset_dir,
         train_window=tr_arg_bb,
+        groups=shared_groups,
     )
 
     def _sim_fields(sim: dict | None, prefix: str) -> dict:
@@ -1193,6 +1286,8 @@ def benchmark(
                 **_sim_fields(h_shuf["trained_vs_randomised"], "shuffle"),
                 **_sim_fields(h_reinit["trained_vs_randomised"], "reinit"),
                 **_sim_fields(h_shuf["trained_vs_rewired"], "rewired"),
+                "pumping_indirect_stated_m": float("nan"),
+                "pumping_indirect_intervened_m": float("nan"),
             }
         )
 
@@ -1220,14 +1315,24 @@ def benchmark(
                 **_sim_fields(bb_shuf["trained_vs_randomised"], "shuffle"),
                 **_sim_fields(bb_reinit["trained_vs_randomised"], "reinit"),
                 **_sim_fields(bb_shuf["trained_vs_rewired"], "rewired"),
+                "pumping_indirect_stated_m": ind_stated_by_well[code],
+                "pumping_indirect_intervened_m": ind_interv_by_well[code],
             }
         )
 
-    return pd.DataFrame(rows, columns=list(BENCHMARK_COLUMNS))
+    out = pd.DataFrame(rows, columns=list(BENCHMARK_COLUMNS))
+    out.attrs["shared_groups"] = tuple(shared_groups)
+    return out
 
 
 def format_benchmark(df: pd.DataFrame) -> str:
-    """Format the comparison DataFrame as a readable plain-text table."""
+    """Format the comparison DataFrame as a readable plain-text table (shared groups + pumping_indirect)."""
+    shared = df.attrs.get("shared_groups")
+    header = (
+        f"Shared-group comparison ({', '.join(shared)}):"
+        if shared
+        else "Shared-group comparison (report groups shared by hybrid and black box):"
+    )
     view = df[
         [
             "model",
@@ -1244,7 +1349,27 @@ def format_benchmark(df: pd.DataFrame) -> str:
             "shuffle_mean_abs_change_m",
         ]
     ].copy()
-    return view.to_string(index=False, float_format=lambda x: f"{x:.4f}")
+    lines = [header, view.to_string(index=False, float_format=lambda x: f"{x:.4f}")]
+
+    if {"pumping_indirect_stated_m", "pumping_indirect_intervened_m"}.issubset(df.columns):
+        bb_ind = df[df["model"] == "blackbox"][
+            ["run", "code_bss", "pumping_indirect_stated_m", "pumping_indirect_intervened_m"]
+        ].copy()
+        if not bb_ind.empty:
+            bb_ind["pumping_indirect_diff_m"] = (
+                bb_ind["pumping_indirect_stated_m"] - bb_ind["pumping_indirect_intervened_m"]
+            )
+            lines.extend(
+                [
+                    "",
+                    (
+                        "Black-box-only group — pumping_indirect "
+                        f"({BB.PUMPING_INDIRECT_LABELS['label_en']}; no hybrid counterpart):"
+                    ),
+                    bb_ind.to_string(index=False, float_format=lambda x: f"{x:.4f}"),
+                ]
+            )
+    return "\n".join(lines)
 
 
 def build_parser() -> argparse.ArgumentParser:

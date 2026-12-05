@@ -1,10 +1,11 @@
-"""Unit tests for the model-agnostic XAI benchmark (src/explain/xai_bench.py, R5.3, T111).
+"""Unit tests for the model-agnostic XAI benchmark (src/explain/xai_bench.py, R5.3, T111/T113).
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_xai_bench
 
 Checks:
 1. Deletion curves on the linear test model:
-   - deleting in exact-contribution order equals cumulative sums divided by total to 1e-10;
+   - deleting in exact-contribution order (both all 6 black-box groups with the 3-way pumping
+     split and the 5 groups shared with the hybrid) equals cumulative sums divided by total to 1e-10;
    - near-zero total anomaly guard records NaN and ``reason='near_zero_total_anomaly'``;
    - 20-order random baseline is bit-for-bit reproducible with the seed.
 2. ``randomise(net, mode='shuffle'|'reinit', seed)``:
@@ -15,15 +16,16 @@ Checks:
      module's own initialiser and is reproducible with ``seed``.
 3. ``compare_attributions`` on a hand-made example:
    - exact hand-computed Spearman rank correlation of ``|attribution|``, sign agreement, and
-     mean absolute change in metres; constant-vector NaN guard.
+     mean absolute change in metres; constant-vector NaN guard; optional group filtering.
 4. Hybrid adapter on a synthetic Hybrid-GNN v2 run (importing ``_synthetic_heterodata`` and
    ``_periodic_v5_inputs`` directly from ``tests.test_result_graph`` without copying):
    - exact group deletion curve matches cumulative contributions / total;
    - ``hybrid_randomisation_check`` shuffles/reinits ``net.encoder`` and changes contributions,
      and compares trained D against a second rewired run E.
 5. Full ``benchmark()`` table and CLI on paired synthetic hybrid + black-box runs:
-   - exact schema ``BENCHMARK_COLUMNS`` with finite fidelity+/−, group & node deletion AUCs,
-     random baselines, and shuffle/reinit/rewired similarities;
+   - exact schema ``BENCHMARK_COLUMNS`` comparing the two models on their 5 shared report groups
+     and listing black-box-only ``pumping_indirect`` separately (``NaN`` for hybrid, finite for
+     black box, and rendered as a separate section in ``benchmark.txt``);
    - CLI writes ``benchmark.csv`` + ``benchmark.txt``;
    - refuses with a clear message when the black-box run folder is missing.
 """
@@ -69,8 +71,11 @@ def test_deletion_curve_linear_exact_and_reproducible():
     lin.eval()
 
     _, sd_0 = BB._well_stats_for(data, 0)
-    _, exact_grp = _exact_linear_attributions(lin, data["x_dyn"], x_ref, 0, t_idx, sd_0)
+    _, exact_grp = _exact_linear_attributions(
+        lin, data["x_dyn"], x_ref, 0, t_idx, sd_0, graph_data=fix["graph_data"]
+    )
     interv_groups = BB.active_blackbox_groups(S.DYNAMIC_CHANNELS, include_residual=False)
+    assert set(BB.PUMPING_REPORT_GROUPS).issubset(set(interv_groups))
     ranking = sorted(interv_groups, key=lambda g: (-abs(exact_grp[g]), g))
 
     curves1 = XB.blackbox_deletion_curves(
@@ -109,6 +114,29 @@ def test_deletion_curve_linear_exact_and_reproducible():
     np.testing.assert_allclose(c1["frac_removed"], expected_frac, atol=1e-10)
     expected_auc = float(np.trapezoid(expected_frac, np.linspace(0.0, 1.0, len(ranking) + 1)))
     assert math.isclose(c1["auc"], expected_auc, abs_tol=1e-10)
+
+    # Also verify exact deletion curve restricted to the 5 shared groups (excluding pumping_indirect).
+    shared_groups = [g for g in interv_groups if g != "pumping_indirect"]
+    shared_rank = sorted(shared_groups, key=lambda g: (-abs(exact_grp[g]), g))
+    c_shared = XB.blackbox_deletion_curves(
+        {0: lin},
+        data,
+        fix["graph_data"],
+        target,
+        wells=["W0"],
+        x_ref=x_ref,
+        level="group",
+        n_steps=4,
+        crop_weeks=False,
+        n_random=10,
+        seed=123,
+        groups=shared_groups,
+    )["W0"]
+    assert c_shared["ranking"] == shared_rank
+    sc = np.array([exact_grp[g] for g in shared_rank], dtype=np.float64)
+    np.testing.assert_allclose(
+        c_shared["frac_removed"], np.concatenate([[0.0], np.cumsum(sc) / sc.sum()]), atol=1e-10
+    )
 
     # Random-order baseline is bit-for-bit reproducible with the seed.
     assert len(c1["random_aucs"]) == 20
@@ -588,14 +616,25 @@ def test_hybrid_adapter_and_full_benchmark():
         assert tuple(df.columns) == XB.BENCHMARK_COLUMNS
         assert len(df) == 4  # 2 models x 2 wells
         assert set(df["model"]) == {"hybrid", "blackbox"}
+        shared = df.attrs.get("shared_groups")
+        assert shared == ("recharge", "pumping_attributed", "pumping_unattributed", "canal", "river"), shared
         h_rows = df[df["model"] == "hybrid"]
         b_rows = df[df["model"] == "blackbox"]
         assert (h_rows["superposition_max_err_m"] <= 1e-5).all()
         assert np.isfinite(h_rows["fidelity_plus_m"]).all() and np.isfinite(h_rows["deletion_auc"]).all()
         assert h_rows["node_deletion_auc"].isna().all()
+        assert h_rows["pumping_indirect_stated_m"].isna().all()
+        assert h_rows["pumping_indirect_intervened_m"].isna().all()
+        assert set(b_rows["top_group"]).issubset(set(shared))
         assert np.isfinite(b_rows["fidelity_plus_m"]).all() and np.isfinite(b_rows["deletion_auc"]).all()
         assert np.isfinite(b_rows["node_deletion_auc"]).all()
         assert np.isfinite(b_rows["shuffle_mean_abs_change_m"]).all()
+        assert np.isfinite(b_rows["pumping_indirect_stated_m"]).all()
+        assert np.isfinite(b_rows["pumping_indirect_intervened_m"]).all()
+        bench_text = XB.format_benchmark(df)
+        assert "Shared-group comparison" in bench_text
+        assert "Black-box-only group — pumping_indirect" in bench_text
+        assert BB.PUMPING_INDIRECT_LABELS["label_en"] in bench_text
 
         # CLI writes CSV + plain-text table and refuses missing run via SystemExit.
         out_dir = root / "bench_out"

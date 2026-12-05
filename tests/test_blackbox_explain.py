@@ -1,25 +1,38 @@
-"""Unit and real-graph plumbing tests for black-box Hetero-STGNN explanations (R5.3, T111).
+"""Unit and real-graph plumbing tests for black-box Hetero-STGNN explanations (R5.3, T111/T113).
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_blackbox_explain
 
 Checks:
 1. Linear test model with the ``HeteroSTGNN`` interface:
-   - IG equals ``(input - reference) * weight`` exactly (per node and per report group);
+   - IG equals ``(input - reference) * weight`` exactly (per node and per report group,
+     splitting facility pumping per target well into ``pumping_attributed``,
+     ``pumping_unattributed``, and ``pumping_indirect``);
    - exact completeness (``< 1e-6 m``) and exact causality (0.0 after target window end);
    - exact linear fidelity+/− and zero superposition error;
    - strictly ISO-week-periodic calendar input equals its own reference and receives exact 0.0 IG.
-2. Toy ``HeteroSTGNN`` on the synthetic 6-well fixture (5 toy training epochs, validation window):
+2. Dedicated pumping-split toy graph (one attributed, one unattributed, one 2-hop indirect-only,
+   and one disconnected facility with no path at all):
+   - on the linear test model, the three pumping group sums equal the exact contributions of
+     their facilities, add up to the old single pumping total, and match node-subset interventions;
+   - on a toy 2-layer ``HeteroSTGNN``, the disconnected facility gets exact 0.0 attribution and
+     0.0 intervention shift while the indirect-only facility enters ``pumping_indirect``;
+   - ``facility_groups_for_well`` refuses a facility with both direct edge types to the same well.
+3. Toy ``HeteroSTGNN`` on the synthetic 6-well fixture (5 toy training epochs, validation window):
    - IG completeness relative error ``< 1e-2`` at ``n_steps=64`` (both gausslegendre and
-     riemann_trapezoid);
+     riemann_middle);
    - exact causality (every week strictly after window end has attribution ``0.0``);
    - ``HeteroSTGNNEdgeMaskWrapper`` matches unmasked output to ``< 1e-6 m`` at ``+inf`` masks
      and matches deterministic ``relation_occlusion`` to ``< 1e-6 m`` at ``-inf`` masks;
    - GNNExplainer produces finite 2-hop edge masks in ``[0, 1]`` and exact 0 outside 2-hop;
    - fidelity+/− matches both ``|h_keep - h_orig|`` and ``|total_anom - anom_keep_only|``;
    - CLI writes parquet + JSON on a toy black-box run and refuses a non-black-box run folder.
-3. Real v5 graph from ``hetero_stgnn.prepare()`` (arm D, untrained seeded model, one core well,
-   validation window ``2020-06-01:2020-09-30``, ``n_steps=4``, GNNExplainer ``epochs=5``):
-   - every real v5 dynamic column is mapped exactly once in ``BLACKBOX_DRIVER_GROUPS``;
+4. Real v5 graph from ``hetero_stgnn.prepare()`` (arms C and D, untrained seeded model, one core
+   well ``10964X0119/NYLS-1``, validation window ``2020-06-01:2020-09-30``, ``n_steps=4``,
+   GNNExplainer ``epochs=5``):
+   - every real v5 dynamic column is mapped exactly once in ``BLACKBOX_DRIVER_GROUPS`` (with
+     facility columns mapped to the neutral ``"pumping"`` marker);
+   - prints facility counts per pumping kind for ``10964X0119/NYLS-1`` in arms C and D (C has
+     no ``pumping_unattributed`` edges, so its unattributed count is 0);
    - finite outputs, valid shapes, completeness error and per-step IG CPU run time printed.
 """
 from __future__ import annotations
@@ -37,6 +50,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+from torch_geometric.data import HeteroData
 
 from src.config import ROOT
 from src.explain import blackbox as BB
@@ -95,6 +109,7 @@ def _exact_linear_attributions(
     well_idx: int,
     t_idx: np.ndarray,
     sd_safe_w: float,
+    graph_data=None,
 ) -> tuple[dict[str, np.ndarray], dict[str, float]]:
     """Closed-form ``(x - x_ref) * d(target_m)/dx`` for ``LinearCausalTestModel``."""
     n_t = len(t_idx)
@@ -110,6 +125,12 @@ def _exact_linear_attributions(
             c += 0.4
         time_w[tau] = c / n_t
 
+    fac_groups = (
+        BB.facility_groups_for_well(graph_data, well_idx)
+        if graph_data is not None and "facility" in model.node_types
+        else None
+    )
+
     per_nt: dict[str, np.ndarray] = {}
     by_group: dict[str, float] = {}
     for nt in model.node_types:
@@ -119,8 +140,17 @@ def _exact_linear_attributions(
         per_nt[nt] = attr
         cols = S.DYNAMIC_CHANNELS[nt]
         for j, col in enumerate(cols):
-            rg = BB.BLACKBOX_DRIVER_GROUPS[(nt, col)]
-            by_group[rg] = by_group.get(rg, 0.0) + float(attr[:, :, j].sum())
+            marker = BB.BLACKBOX_DRIVER_GROUPS[(nt, col)]
+            if marker == BB.PUMPING_MARKER:
+                if fac_groups is None:
+                    raise ValueError("graph_data is required to split facility pumping in _exact_linear_attributions")
+                for pg in BB.PUMPING_REPORT_GROUPS:
+                    by_group.setdefault(pg, 0.0)
+                per_fac = attr[:, :, j].sum(axis=1)
+                for fi, fval in enumerate(per_fac):
+                    by_group[fac_groups[fi]] += float(fval)
+            else:
+                by_group[marker] = by_group.get(marker, 0.0) + float(attr[:, :, j].sum())
     return per_nt, by_group
 
 
@@ -170,7 +200,9 @@ def test_linear_model_exactness_and_calendar_zero():
     by_n = ig_res["by_node"].set_index(["code_bss", "node_type", "node_idx"])["attr_m"]
     for wi, code in enumerate(["W0", "W1"]):
         _, sd_w = BB._well_stats_for(data, wi)
-        exact_nt, exact_grp = _exact_linear_attributions(lin, x_dyn, x_ref, wi, t_idx, sd_w)
+        exact_nt, exact_grp = _exact_linear_attributions(
+            lin, x_dyn, x_ref, wi, t_idx, sd_w, graph_data=fix["graph_data"]
+        )
         for rg, exp_val in exact_grp.items():
             got = float(by_g.loc[(code, rg)])
             max_group_err = max(max_group_err, abs(got - exp_val))
@@ -215,6 +247,188 @@ def test_linear_model_exactness_and_calendar_zero():
         f"  1. linear test model & calendar reference: max group IG err={max_group_err:.2e} m, "
         f"max node IG err={max_node_err:.2e} m, calendar diff={cal_diff:.2e}, "
         f"post-window max=0.0, superposition={fid['superposition']['max_abs_err_m']:.2e} m"
+    )
+
+
+def _pumping_split_toy_graph() -> HeteroData:
+    """Toy graph with 2 wells (W0, W1) and 4 facilities for target well W0:
+    - F0: direct ``pumping`` edge to W0 (``pumping_attributed``);
+    - F1: direct ``pumping_unattributed`` edge to W0 (``pumping_unattributed``);
+    - F2: indirect only via 2-hop path ``F2 --pumping--> W1 --well_link--> W0`` (``pumping_indirect``);
+    - F3: no path at all to W0 or W1 (``pumping_indirect``, 0.0 contribution in any GNN).
+    """
+    gd = HeteroData()
+    gd["well"].x = torch.tensor([[1.0, 0.2], [0.5, 0.8]], dtype=torch.float32)
+    gd["well"].node_codes = ["W0", "W1"]
+    gd["facility"].x = torch.tensor([[0.1], [0.2], [0.3], [0.4]], dtype=torch.float32)
+    gd["facility"].node_codes = ["F0", "F1", "F2", "F3"]
+    gd["weather_cell"].x = torch.tensor([[0.5]], dtype=torch.float32)
+    gd["weather_cell"].node_codes = ["C0"]
+    gd["gauge"].x = torch.tensor([[0.7]], dtype=torch.float32)
+    gd["gauge"].node_codes = ["G0"]
+    gd["canal"].x = torch.tensor([[0.9]], dtype=torch.float32)
+    gd["canal"].node_codes = ["CAN0"]
+
+    def add_bi(st: str, rel: str, dt: str, src: list[int], dst: list[int], w: list[float]):
+        ei = torch.tensor([src, dst], dtype=torch.long)
+        ea = torch.tensor(w, dtype=torch.float32).unsqueeze(-1)
+        gd[st, rel, dt].edge_index = ei
+        gd[st, rel, dt].edge_attr = ea
+        gd[dt, f"rev_{rel}", st].edge_index = torch.tensor([dst, src], dtype=torch.long)
+        gd[dt, f"rev_{rel}", st].edge_attr = ea.clone()
+
+    # F0 -> W0 (attributed), F2 -> W1 (indirect for W0 via W1 -> W0). F3 has no edges.
+    add_bi("facility", "pumping", "well", [0, 2], [0, 1], [0.9, 0.8])
+    # F1 -> W0 (unattributed).
+    add_bi("facility", "pumping_unattributed", "well", [1], [0], [0.6])
+    # W1 -> W0 links F2 to W0 in 2 hops.
+    add_bi("well", "well_link", "well", [1], [0], [0.7])
+    add_bi("weather_cell", "recharge", "well", [0, 0], [0, 1], [1.0, 1.0])
+    add_bi("gauge", "river", "well", [0, 0], [0, 1], [1.0, 1.0])
+    add_bi("canal", "canal", "well", [0], [0], [1.0])
+    return gd
+
+
+def test_pumping_split_toy_graph_and_overlap_refusal():
+    """Toy graph with attributed, unattributed, indirect-only, and disconnected facilities + overlap refusal."""
+    # Column table uses neutral marker "pumping" for facilities; pumping_indirect has EN/FR labels.
+    assert BB.BLACKBOX_DRIVER_GROUPS[("facility", "volume")] == BB.PUMPING_MARKER
+    assert BB.BLACKBOX_DRIVER_GROUPS[("facility", "imputed")] == BB.PUMPING_MARKER
+    for key in ("report_group", "label_en", "label_fr", "to_en", "to_fr"):
+        assert BB.PUMPING_INDIRECT_LABELS.get(key), f"Missing {key} in PUMPING_INDIRECT_LABELS"
+
+    gd = _pumping_split_toy_graph()
+    fac_groups_w0 = BB.facility_groups_for_well(gd, 0)
+    assert fac_groups_w0 == {
+        0: "pumping_attributed",
+        1: "pumping_unattributed",
+        2: "pumping_indirect",
+        3: "pumping_indirect",
+    }, fac_groups_w0
+
+    # Verify W1 has a different split (F2 is attributed to W1, while F0, F1, F3 are indirect for W1).
+    fac_groups_w1 = BB.facility_groups_for_well(gd, 1)
+    assert fac_groups_w1 == {
+        0: "pumping_indirect",
+        1: "pumping_indirect",
+        2: "pumping_attributed",
+        3: "pumping_indirect",
+    }, fac_groups_w1
+
+    # Build 104-week synthetic dynamic inputs (52 train + 52 validation).
+    rng = np.random.default_rng(777)
+    weeks = pd.date_range("2010-01-03", periods=104, freq="W-SUN")
+    tr_win = (weeks[0], weeks[51])
+    target = (str(weeks[60].date()), str(weeks[71].date()))
+    t_idx = np.where((weeks >= target[0]) & (weeks <= target[1]))[0]
+
+    x_dyn = {
+        "weather_cell": rng.normal(0.0, 1.0, (1, len(weeks), 3)).astype(np.float32),
+        "facility": rng.normal(0.0, 1.0, (4, len(weeks), 2)).astype(np.float32),
+        "gauge": rng.normal(0.0, 1.0, (1, len(weeks), 2)).astype(np.float32),
+        "canal": rng.normal(0.0, 1.0, (1, len(weeks), 1)).astype(np.float32),
+        "well": rng.normal(0.0, 1.0, (2, len(weeks), 2)).astype(np.float32),
+    }
+    x_ref = BB.reference_inputs(x_dyn, weeks, tr_win)
+    data = {
+        "codes": ["W0", "W1"],
+        "weeks": weeks.to_numpy(),
+        "x_dyn": x_dyn,
+        "mu": np.array([15.0, 22.0], dtype=np.float64),
+        "sd": np.array([1.2, 0.9], dtype=np.float64),
+    }
+
+    # 2a. Linear test model: three pumping group sums equal exact contributions of their facilities
+    #     and sum to the old single pumping total; node-subset interventions match exactly.
+    shapes = {nt: (arr.shape[0], arr.shape[2]) for nt, arr in x_dyn.items()}
+    lin = LinearCausalTestModel(2, shapes, seed=29).double()
+    lin.eval()
+
+    ig_lin = BB.integrated_gradients(
+        lin, data, gd, target, wells=["W0"], x_ref=x_ref, n_steps=4, crop_weeks=False
+    )
+    _, sd_0 = BB._well_stats_for(data, 0)
+    exact_nt, exact_grp = _exact_linear_attributions(lin, x_dyn, x_ref, 0, t_idx, sd_0, graph_data=gd)
+    exact_fac = exact_nt["facility"].sum(axis=(1, 2))  # shape (4,)
+    old_single_total = float(exact_fac.sum())
+
+    bg = ig_lin["by_group"].set_index("report_group")["attr_m"]
+    assert math.isclose(float(bg["pumping_attributed"]), float(exact_fac[0]), abs_tol=1e-10)
+    assert math.isclose(float(bg["pumping_unattributed"]), float(exact_fac[1]), abs_tol=1e-10)
+    assert math.isclose(float(bg["pumping_indirect"]), float(exact_fac[2] + exact_fac[3]), abs_tol=1e-10)
+    split_sum = float(bg["pumping_attributed"] + bg["pumping_unattributed"] + bg["pumping_indirect"])
+    assert math.isclose(split_sum, old_single_total, abs_tol=1e-10)
+
+    # Check per-node labels and that group interventions match node-subset interventions.
+    bn_fac = ig_lin["by_node"][ig_lin["by_node"]["node_type"] == "facility"].set_index("node_idx")
+    for fi, exp_g in fac_groups_w0.items():
+        assert bn_fac.loc[fi, "report_group"] == exp_g
+        assert math.isclose(float(bn_fac.loc[fi, "attr_m"]), float(exact_fac[fi]), abs_tol=1e-10)
+
+    for pg, fac_idxs in (
+        ("pumping_attributed", [0]),
+        ("pumping_unattributed", [1]),
+        ("pumping_indirect", [2, 3]),
+    ):
+        d_grp = float(BB.intervene_blackbox(lin, data, gd, pg, target, x_ref=x_ref, wells=["W0"], crop_weeks=False).loc["W0"])
+        d_nod = float(
+            BB.intervene_blackbox_nodes(
+                lin, data, gd, [("facility", i) for i in fac_idxs], target, x_ref=x_ref, wells=["W0"], crop_weeks=False
+            ).loc["W0"]
+        )
+        assert math.isclose(d_grp, d_nod, abs_tol=1e-10)
+        assert math.isclose(-d_grp, exact_grp[pg], abs_tol=1e-10)
+
+    # Neutral marker "pumping" must be refused for direct intervention.
+    try:
+        BB.intervene_blackbox(lin, data, gd, "pumping", target, x_ref=x_ref, wells=["W0"])
+        raise AssertionError("intervene_blackbox should refuse neutral marker 'pumping'")
+    except ValueError as exc:
+        assert "pumping" in str(exc)
+
+    # 2b. Toy 2-layer HeteroSTGNN: disconnected F3 gets exact 0.0 IG and 0.0 intervention shift,
+    #     while 2-hop indirect F2 enters pumping_indirect (so pumping_indirect == attr(F2)).
+    torch.manual_seed(5)
+    stgnn = S.HeteroSTGNN.from_heterodata(
+        gd,
+        dynamic_dims={nt: int(arr.shape[-1]) for nt, arr in x_dyn.items()},
+        hidden=8,
+        receptive_field=16,
+        dropout=0.0,
+        n_spatial_layers=2,
+    )
+    stgnn.eval()
+    ig_gnn = BB.integrated_gradients(
+        stgnn, data, gd, target, wells=["W0"], x_ref=x_ref, n_steps=4, crop_weeks="window"
+    )
+    gnn_fac = ig_gnn["by_node"][ig_gnn["by_node"]["node_type"] == "facility"].set_index("node_idx")["attr_m"]
+    gnn_bg = ig_gnn["by_group"].set_index("report_group")["attr_m"]
+    assert abs(float(gnn_fac.loc[3])) == 0.0, f"disconnected facility F3 had non-zero IG: {gnn_fac.loc[3]}"
+    d_f3 = float(
+        BB.intervene_blackbox_nodes(
+            stgnn, data, gd, [("facility", 3)], target, x_ref=x_ref, wells=["W0"], crop_weeks="window"
+        ).loc["W0"]
+    )
+    assert abs(d_f3) == 0.0, f"disconnected facility F3 had non-zero intervention shift: {d_f3}"
+    assert math.isclose(float(gnn_bg["pumping_indirect"]), float(gnn_fac.loc[2]), abs_tol=1e-12)
+
+    # 2c. Overlap refusal: adding a pumping_unattributed edge for F0 -> W0 (already attributed) must fail.
+    gd_bad = gd.clone()
+    et_u = ("facility", "pumping_unattributed", "well")
+    gd_bad[et_u].edge_index = torch.tensor([[1, 0], [0, 0]], dtype=torch.long)
+    gd_bad[et_u].edge_attr = torch.tensor([[0.6], [0.5]], dtype=torch.float32)
+    try:
+        BB.facility_groups_for_well(gd_bad, 0)
+        raise AssertionError("facility_groups_for_well should refuse facility with both direct edge types")
+    except ValueError as exc:
+        msg = str(exc)
+        assert "F0" in msg and "W0" in msg, msg
+
+    print(
+        f"  2. pumping-split toy graph: linear attributed={bg['pumping_attributed']:.4f}, "
+        f"unattributed={bg['pumping_unattributed']:.4f}, indirect={bg['pumping_indirect']:.4f} "
+        f"(sum={split_sum:.4f} == old total {old_single_total:.4f}); "
+        f"GNN disconnected F3=0.0, indirect F2={gnn_fac.loc[2]:.4f}; overlap refused ok"
     )
 
 
@@ -410,14 +624,14 @@ def test_toy_hetero_stgnn_ig_occlusion_gnnexplainer_fidelity_and_cli():
             assert "hetero_stgnn" in str(exc)
 
     print(
-        f"  2. toy HeteroSTGNN (5 epochs): IG 64-step rel completeness={max_rel:.2e} (<1e-2), "
+        f"  3. toy HeteroSTGNN (5 epochs): IG 64-step rel completeness={max_rel:.2e} (<1e-2), "
         f"post-window=0.0, +inf err={ones_err:.2e}, -inf vs occlusion err={max_zero_err:.2e}, "
         f"superposition={fid['superposition']['max_abs_err_m']:.4f} m, GNNExplainer + CLI ok"
     )
 
 
 def test_real_v5_graph_plumbing_and_timing():
-    """Real v5 graph from prepare() (arm D, untrained seeded model, validation window, n_steps=4, epochs=5)."""
+    """Real v5 graph (arms C and D, untrained seeded model, validation window, n_steps=4, epochs=5)."""
     t_prep0 = time.perf_counter()
     args = S.build_parser().parse_args(["--arm", "D", "--hidden", "16", "--receptive-field", "52", "--dropout", "0.0"])
     prep = S.prepare(args, verbose=False)
@@ -427,15 +641,39 @@ def test_real_v5_graph_plumbing_and_timing():
     gd = prep["graph_data"]
     dyn_cols = prep["schema"]["dynamic_cols"]
 
-    # Every dynamic column of the real v5 inputs must be mapped exactly once in BLACKBOX_DRIVER_GROUPS.
+    # Every dynamic column of the real v5 inputs must be mapped exactly once in BLACKBOX_DRIVER_GROUPS
+    # (with facility columns mapped to the neutral "pumping" marker).
     resolved = BB.validate_driver_group_mapping(dyn_cols)
     real_pairs = {(nt, col) for nt, cols in dyn_cols.items() for col in cols}
     assert set(resolved.keys()) == real_pairs
     assert set(BB.BLACKBOX_DRIVER_GROUPS.keys()) == real_pairs
+    assert resolved[("facility", "volume")] == BB.PUMPING_MARKER
+    assert resolved[("facility", "imputed")] == BB.PUMPING_MARKER
 
     torch.manual_seed(0)
     net = S.HeteroSTGNN.from_heterodata(gd, **prep["model_kwargs"])
     net.eval()
+
+    # Check facility pumping split counts for 10964X0119/NYLS-1 in arms D and C.
+    w_idx_d = list(data["codes"]).index(REAL_WELL)
+    g_w_idx_d = BB._well_graph_index(net, gd, data, w_idx_d)
+    fac_by_grp_d = BB.facility_indices_by_group(gd, g_w_idx_d)
+    n_fac_d = int(gd["facility"].x.shape[0])
+    counts_d = {g: len(fac_by_grp_d[g]) for g in BB.PUMPING_REPORT_GROUPS}
+    assert sum(counts_d.values()) == n_fac_d
+    assert counts_d["pumping_attributed"] > 0
+    assert counts_d["pumping_unattributed"] > 0
+    assert counts_d["pumping_indirect"] > 0
+
+    gd_c, gidx_c, _ = S._build_graph_for_arm("C")
+    assert ("facility", "pumping_unattributed", "well") not in gd_c.edge_types
+    g_w_idx_c = gidx_c["well"][REAL_WELL]
+    fac_by_grp_c = BB.facility_indices_by_group(gd_c, g_w_idx_c)
+    n_fac_c = int(gd_c["facility"].x.shape[0])
+    counts_c = {g: len(fac_by_grp_c[g]) for g in BB.PUMPING_REPORT_GROUPS}
+    assert sum(counts_c.values()) == n_fac_c
+    assert counts_c["pumping_unattributed"] == 0, counts_c
+    assert counts_c["pumping_attributed"] > 0 and counts_c["pumping_indirect"] > 0
 
     tr_win = (pd.Timestamp("2005-01-01"), pd.Timestamp("2019-12-31"))
     x_ref = BB.reference_inputs(data["x_dyn"], data["weeks"], tr_win)
@@ -476,6 +714,23 @@ def test_real_v5_graph_plumbing_and_timing():
 
     assert np.isfinite(ig_fn["by_group"]["attr_m"]).all()
     assert np.isfinite(ig_fn["by_node"]["attr_m"]).all()
+    assert set(BB.PUMPING_REPORT_GROUPS).issubset(set(ig_fn["by_group"]["report_group"]))
+    # Per-node facility sums equal the three pumping group totals identically.
+    fac_node_sums = (
+        ig_win["by_node"][ig_win["by_node"]["node_type"] == "facility"]
+        .groupby("report_group")["attr_m"]
+        .sum()
+    )
+    win_bg = ig_win["by_group"].set_index("report_group")["attr_m"]
+    for pg in BB.PUMPING_REPORT_GROUPS:
+        assert math.isclose(float(win_bg.loc[pg]), float(fac_node_sums.loc[pg]), abs_tol=1e-10)
+        d_pg = float(
+            BB.intervene_blackbox(
+                net, data, gd, pg, VAL_WINDOW_REAL, x_ref=x_ref, wells=[REAL_WELL], dyn_cols=dyn_cols, crop_weeks="window"
+            ).loc[REAL_WELL]
+        )
+        assert np.isfinite(d_pg)
+
     assert float(ig_fn["summary"]["post_window_max_abs"].iloc[0]) == 0.0
     crop_diff = float(
         np.abs(
@@ -511,8 +766,13 @@ def test_real_v5_graph_plumbing_and_timing():
 
     s_row = ig_fn["summary"].iloc[0]
     print(
-        f"  3. real v5 graph ({REAL_WELL}, {VAL_WINDOW_REAL}, d=16, rf=52, prep={t_prep:.1f}s): "
+        f"  4. real v5 graph ({REAL_WELL}, {VAL_WINDOW_REAL}, d=16, rf=52, prep={t_prep:.1f}s): "
         f"{len(real_pairs)} dynamic cols mapped; "
+        f"facilities arm D (n={n_fac_d}): attributed={counts_d['pumping_attributed']}, "
+        f"unattributed={counts_d['pumping_unattributed']}, indirect={counts_d['pumping_indirect']}; "
+        f"arm C (n={n_fac_c}, no pumping_unattributed edges -> all direct links are 'pumping'): "
+        f"attributed={counts_c['pumping_attributed']}, unattributed={counts_c['pumping_unattributed']}, "
+        f"indirect={counts_c['pumping_indirect']}; "
         f"IG n_steps=4 first_needed={t_ig_fn:.2f}s ({t_ig_fn / 4:.2f}s/step), "
         f"window={t_ig_win:.2f}s ({t_ig_win / 4:.2f}s/step), crop_diff={crop_diff:.2e} m, "
         f"rel_completeness={s_row['rel_completeness_err']:.2e}, post_window=0.0; "
@@ -523,6 +783,7 @@ def test_real_v5_graph_plumbing_and_timing():
 def main():
     started = time.perf_counter()
     test_linear_model_exactness_and_calendar_zero()
+    test_pumping_split_toy_graph_and_overlap_refusal()
     test_toy_hetero_stgnn_ig_occlusion_gnnexplainer_fidelity_and_cli()
     test_real_v5_graph_plumbing_and_timing()
     print(f"\ntest_blackbox_explain: all checks passed ({time.perf_counter() - started:.1f}s)")

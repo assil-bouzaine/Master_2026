@@ -13,20 +13,26 @@ input-space interventions.
 
 This module implements:
 1. **Driver-group mapping** (``BLACKBOX_DRIVER_GROUPS``): maps every ``(node_type, dynamic_col)``
-   pair of ``HeteroSTGNN`` to a report group in ``configs/explain_groups.csv`` so the black box
-   and the hybrid are reported in the same words.
+   pair of ``HeteroSTGNN`` to a report group in ``configs/explain_groups.csv`` — except the
+   ``facility`` columns (``volume``, ``imputed``), which map to the neutral marker ``"pumping"``
+   (split per target well by ``facility_groups_for_well``).
    - **Static node features are not a driver group:** they are fixed properties (depth, aquifer
      class, climatological means) that do not vary over time, so they stay fixed in both
      Integrated Gradients and input-space interventions.
-   - **How unattributed pumping enters the black box:** ``HeteroSTGNN`` has a single ``facility``
-     node type with dynamic columns ``("volume", "imputed")``; there is no separate dynamic
-     input for unattributed pumping. Unattributed pumping enters purely through the graph edge
-     relation ``("facility", "pumping_unattributed", "well")`` (and its ``rev_`` twin), and the
-     same facility node can have an attributed ``pumping`` edge to one well and a
-     ``pumping_unattributed`` edge to another. At the input-column level, ``facility`` dynamic
-     inputs therefore map to ``pumping_attributed`` (representing all facility pumping inputs),
-     while **relation occlusion** and **GNNExplainer** separate ``pumping`` from
-     ``pumping_unattributed`` at the relation level.
+   - **How pumping is split per target well:** ``HeteroSTGNN`` has a single ``facility`` node
+     type with dynamic columns ``("volume", "imputed")``; attribution is a property of the edge
+     to each target well, not of the facility node alone. For a given target well,
+     ``facility_groups_for_well(graph_data, target_well_index)`` assigns every facility node to
+     exactly one of three report groups:
+     - ``pumping_attributed``: direct ``("facility", "pumping", "well")`` edge to the target well;
+     - ``pumping_unattributed``: direct ``("facility", "pumping_unattributed", "well")`` edge to
+       the target well;
+     - ``pumping_indirect``: no direct pumping edge to the target well (can only act indirectly
+       through other nodes within the 2-hop computation graph; facilities with no path contribute
+       exact zero). This third group has no counterpart in the hybrid (whose pumping channels are
+       direct only) and carries its own plain English and French labels in
+       ``PUMPING_INDIRECT_LABELS``.
+     A facility having both direct edge types to the same well is refused with ``ValueError``.
 2. **Average-forcing reference** (``reference_inputs``): for every dynamic node, column, and ISO
    week of the year (week 53 merged into week 52), the training-window mean in the black box's
    standardised units, matching ``src.explain.contributions.reference_inputs``.
@@ -92,17 +98,50 @@ from src.models import hetero_stgnn as S
 # Driver-group mapping and constants
 # ---------------------------------------------------------------------------
 
+# Neutral column-level marker for facility pumping columns: split per target well into
+# PUMPING_REPORT_GROUPS by facility_groups_for_well().
+PUMPING_MARKER = "pumping"
+PUMPING_REPORT_GROUPS: tuple[str, str, str] = (
+    "pumping_attributed",
+    "pumping_unattributed",
+    "pumping_indirect",
+)
+
+# Plain English and French labels for the black-box-only indirect pumping group (the hybrid's
+# pumping channels are direct only, so this group is kept here rather than in
+# configs/explain_groups.csv).
+PUMPING_INDIRECT_LABELS: dict[str, str] = {
+    "report_group": "pumping_indirect",
+    "driver_group": "lulcw:SummerDemand",
+    "label_en": (
+        "groundwater pumping at facilities with no direct pumping link to the well "
+        "(indirect graph pathways only)"
+    ),
+    "label_fr": (
+        "prélèvements d'eau souterraine sur des ouvrages sans lien direct vers le piézomètre "
+        "(voies indirectes du graphe uniquement)"
+    ),
+    "to_en": (
+        "to groundwater pumping at facilities with no direct pumping link to the well "
+        "(indirect graph pathways only)"
+    ),
+    "to_fr": (
+        "aux prélèvements d'eau souterraine sur des ouvrages sans lien direct vers le piézomètre "
+        "(voies indirectes du graphe uniquement)"
+    ),
+}
+
 # Maps every (node_type, dynamic_column) of HeteroSTGNN to one report_group of
-# configs/explain_groups.csv. Static node features do not vary over time and are not a driver
-# group. Unattributed pumping shares the `facility` node type and enters via edge relation
-# `pumping_unattributed`, so at the input-column level all facility columns map to
-# `pumping_attributed` (while relation occlusion and GNNExplainer split the two relations).
+# configs/explain_groups.csv, except the `facility` columns which map to the neutral marker
+# `"pumping"` ("split per target well" into pumping_attributed, pumping_unattributed, and
+# pumping_indirect via facility_groups_for_well()). Static node features do not vary over time
+# and are not a driver group.
 BLACKBOX_DRIVER_GROUPS: dict[tuple[str, str], str] = {
     ("weather_cell", "rain"): "recharge",
     ("weather_cell", "ETP"): "recharge",
     ("weather_cell", "PE"): "recharge",
-    ("facility", "volume"): "pumping_attributed",
-    ("facility", "imputed"): "pumping_attributed",
+    ("facility", "volume"): PUMPING_MARKER,   # split per target well
+    ("facility", "imputed"): PUMPING_MARKER,  # split per target well
     ("gauge", "log1p_q"): "river",
     ("gauge", "missing"): "river",
     ("canal", "volume"): "canal",
@@ -208,9 +247,10 @@ def validate_driver_group_mapping(
     group_map: Mapping[tuple[str, str], str] = BLACKBOX_DRIVER_GROUPS,
     groups_path: str | Path = GROUPS_PATH,
 ) -> dict[tuple[str, str], str]:
-    """Verify every ``(node_type, col)`` in ``dyn_cols`` maps once to a valid ``explain_groups.csv`` group."""
+    """Verify every ``(node_type, col)`` in ``dyn_cols`` maps once to a valid report group or ``'pumping'``."""
     groups_df = load_groups(groups_path)
     valid_groups = set(groups_df["report_group"])
+    valid_markers = valid_groups | {PUMPING_MARKER}
     resolved: dict[tuple[str, str], str] = {}
     for nt, cols in dyn_cols.items():
         seen_cols: set[str] = set()
@@ -222,9 +262,14 @@ def validate_driver_group_mapping(
             if key not in group_map:
                 raise ValueError(f"Dynamic input {key!r} is missing from BLACKBOX_DRIVER_GROUPS")
             rg = str(group_map[key])
-            if rg not in valid_groups:
+            if rg not in valid_markers:
                 raise ValueError(
-                    f"BLACKBOX_DRIVER_GROUPS[{key!r}] = {rg!r} is not a report_group in {groups_path}"
+                    f"BLACKBOX_DRIVER_GROUPS[{key!r}] = {rg!r} is not a report_group in "
+                    f"{groups_path} or the neutral marker {PUMPING_MARKER!r}"
+                )
+            if rg == PUMPING_MARKER and str(nt) != "facility":
+                raise ValueError(
+                    f"Neutral marker {PUMPING_MARKER!r} is only valid for 'facility' columns, got {key!r}"
                 )
             resolved[key] = rg
     return resolved
@@ -234,16 +279,155 @@ def active_blackbox_groups(
     dyn_cols: Mapping[str, Iterable[str]],
     *,
     include_residual: bool = False,
+    include_indirect: bool = True,
     group_map: Mapping[tuple[str, str], str] = BLACKBOX_DRIVER_GROUPS,
     groups_path: str | Path = GROUPS_PATH,
 ) -> list[str]:
-    """Active report groups in ``configs/explain_groups.csv`` order."""
+    """Active report groups in ``configs/explain_groups.csv`` order (expanding ``'pumping'`` per well)."""
     resolved = validate_driver_group_mapping(dyn_cols, group_map=group_map, groups_path=groups_path)
     present = set(resolved.values())
+    if PUMPING_MARKER in present:
+        present.discard(PUMPING_MARKER)
+        present.add("pumping_attributed")
+        present.add("pumping_unattributed")
+        if include_indirect:
+            present.add("pumping_indirect")
     if not include_residual:
         present.discard("residual")
     groups_df = load_groups(groups_path)
-    return [rg for rg in dict.fromkeys(groups_df["report_group"]) if rg in present]
+    ordered: list[str] = []
+    for rg in dict.fromkeys(groups_df["report_group"]):
+        if rg in present:
+            ordered.append(rg)
+        if rg == "pumping_unattributed" and include_indirect and "pumping_indirect" in present:
+            ordered.append("pumping_indirect")
+    if include_indirect and "pumping_indirect" in present and "pumping_indirect" not in ordered:
+        ordered.append("pumping_indirect")
+    return ordered
+
+
+def facility_groups_for_well(
+    graph_data,
+    target_well_index: int,
+    *,
+    facility_type: str = "facility",
+    well_type: str = "well",
+) -> dict[int, str]:
+    """Assign every facility node, for one target well, to its exact pumping report group.
+
+    For ``target_well_index`` (index in ``graph_data[well_type]``), every facility node
+    ``0 .. N_facility - 1`` is mapped to exactly one of:
+    - ``"pumping_attributed"``: has a direct ``(facility_type, "pumping", well_type)`` edge to
+      the target well;
+    - ``"pumping_unattributed"``: has a direct ``(facility_type, "pumping_unattributed", well_type)``
+      edge to the target well;
+    - ``"pumping_indirect"``: has no direct pumping edge to the target well (can only act
+      indirectly through other nodes in the computation graph, or not at all).
+
+    Refuses with ``ValueError`` if any facility has both direct edge types to the same well.
+    """
+    if graph_data is None:
+        raise ValueError("graph_data is required to split facility pumping per target well")
+    if well_type not in graph_data.node_types:
+        raise ValueError(f"Node type {well_type!r} not found in graph_data")
+    well_store = graph_data[well_type]
+    n_wells = (
+        int(well_store.x.shape[0])
+        if hasattr(well_store, "x") and well_store.x is not None
+        else int(well_store.num_nodes)
+    )
+    well_i = int(target_well_index)
+    if well_i < 0 or well_i >= n_wells:
+        raise ValueError(f"target_well_index {well_i} out of range for {n_wells} graph wells")
+
+    if facility_type not in graph_data.node_types:
+        return {}
+    fac_store = graph_data[facility_type]
+    n_fac = (
+        int(fac_store.x.shape[0])
+        if hasattr(fac_store, "x") and fac_store.x is not None
+        else int(fac_store.num_nodes)
+    )
+
+    et_attr = (facility_type, "pumping", well_type)
+    et_unattr = (facility_type, "pumping_unattributed", well_type)
+
+    attr_facs: set[int] = set()
+    if et_attr in graph_data.edge_types:
+        ei = graph_data[et_attr].edge_index.detach().cpu().numpy()
+        if ei.shape[1] > 0:
+            hit = ei[1] == well_i
+            attr_facs.update(int(u) for u in ei[0, hit])
+
+    unattr_facs: set[int] = set()
+    if et_unattr in graph_data.edge_types:
+        ei = graph_data[et_unattr].edge_index.detach().cpu().numpy()
+        if ei.shape[1] > 0:
+            hit = ei[1] == well_i
+            unattr_facs.update(int(u) for u in ei[0, hit])
+
+    bad_idx = sorted(i for i in (attr_facs | unattr_facs) if i < 0 or i >= n_fac)
+    if bad_idx:
+        raise ValueError(f"Facility edge index out of range [0, {n_fac}): {bad_idx[:10]}")
+
+    overlap = sorted(attr_facs & unattr_facs)
+    if overlap:
+        well_codes = getattr(well_store, "node_codes", None)
+        well_label = str(well_codes[well_i]) if well_codes is not None and well_i < len(well_codes) else str(well_i)
+        fac_codes = getattr(fac_store, "node_codes", None)
+        fac_labels = [
+            str(fac_codes[i]) if fac_codes is not None and i < len(fac_codes) else str(i)
+            for i in overlap[:10]
+        ]
+        suffix = f" (+{len(overlap) - 10} more)" if len(overlap) > 10 else ""
+        raise ValueError(
+            f"Facility node(s) have both direct 'pumping' and 'pumping_unattributed' edges to "
+            f"well {well_label!r} (index {well_i}): {fac_labels}{suffix}"
+        )
+
+    out: dict[int, str] = {}
+    for i in range(n_fac):
+        if i in attr_facs:
+            out[i] = "pumping_attributed"
+        elif i in unattr_facs:
+            out[i] = "pumping_unattributed"
+        else:
+            out[i] = "pumping_indirect"
+    return out
+
+
+def facility_indices_by_group(
+    graph_data,
+    target_well_index: int,
+    *,
+    facility_type: str = "facility",
+    well_type: str = "well",
+) -> dict[str, list[int]]:
+    """Invert ``facility_groups_for_well`` into ``group -> sorted list of facility node indices``."""
+    fac_map = facility_groups_for_well(
+        graph_data, target_well_index, facility_type=facility_type, well_type=well_type
+    )
+    by_grp: dict[str, list[int]] = {g: [] for g in PUMPING_REPORT_GROUPS}
+    for fac_i, grp in fac_map.items():
+        by_grp[grp].append(int(fac_i))
+    return by_grp
+
+
+def _well_graph_index(net: nn.Module | None, graph_data, data: Mapping, well_idx: int) -> int:
+    """Map model well index ``well_idx`` (in ``data['codes']``) to ``graph_data['well']`` index."""
+    wgi = getattr(net, "well_graph_idx", None) if net is not None else None
+    if wgi is not None:
+        return int(wgi[well_idx].item()) if isinstance(wgi, torch.Tensor) else int(wgi[well_idx])
+    well_type = str(getattr(net, "well_type", "well")) if net is not None else "well"
+    if graph_data is not None and well_type in graph_data.node_types:
+        codes = getattr(graph_data[well_type], "node_codes", None)
+        if codes is not None and "codes" in data:
+            target_code = str(data["codes"][well_idx])
+            codes_str = [str(c) for c in codes]
+            if target_code not in codes_str:
+                raise ValueError(f"Well {target_code!r} not found in graph_data[{well_type!r}].node_codes")
+            return codes_str.index(target_code)
+    return int(well_idx)
 
 
 def columns_for_group(
@@ -252,11 +436,16 @@ def columns_for_group(
     *,
     group_map: Mapping[tuple[str, str], str] = BLACKBOX_DRIVER_GROUPS,
 ) -> list[tuple[str, int]]:
-    """Return ``(node_type, col_idx)`` pairs mapped to report group ``group``."""
+    """Return ``(node_type, col_idx)`` pairs mapped to ``group`` (or ``'pumping'`` for pumping groups).
+
+    For any pumping report group in ``PUMPING_REPORT_GROUPS``, these are the facility columns
+    whose nodes are split per target well by ``facility_groups_for_well()``.
+    """
     pairs: list[tuple[str, int]] = []
     for nt, cols in dyn_cols.items():
         for j, col in enumerate(cols):
-            if group_map.get((str(nt), str(col))) == group:
+            mapped = group_map.get((str(nt), str(col)))
+            if mapped == group or (group in PUMPING_REPORT_GROUPS and mapped == PUMPING_MARKER):
                 pairs.append((str(nt), j))
     return pairs
 
@@ -506,6 +695,10 @@ def integrated_gradients(
         for nt in nt_order
     }
 
+    needs_facility_split = PUMPING_MARKER in resolved_map.values()
+    if needs_facility_split and graph_data is None:
+        raise ValueError("graph_data is required to split facility pumping per target well")
+
     group_rows: list[dict] = []
     node_rows: list[dict] = []
     summary_rows: list[dict] = []
@@ -513,6 +706,8 @@ def integrated_gradients(
 
     for code in selected_wells:
         w_idx = code_to_idx[code]
+        g_w_idx = _well_graph_index(net, graph_data, data, w_idx)
+        fac_groups = facility_groups_for_well(graph_data, g_w_idx) if needs_facility_split else None
         mu_w, sd_safe_w = _well_stats_for(data, w_idx)
         wrapper = _WellWindowTargetWrapper(
             net, gd_dev, nt_order, w_idx, t_idx_t, mu_w, sd_safe_w
@@ -548,28 +743,51 @@ def integrated_gradients(
             if has_post_weeks and arr.size > 0:
                 post_max = max(post_max, float(np.abs(arr[:, t_end_rel + 1 :, :]).max()))
 
-            # Group columns of this node type by report group.
+            # Group columns of this node type by report group or neutral pumping marker.
             cols = cols_map[nt]
-            by_rg_cols: dict[str, list[int]] = {}
+            by_marker_cols: dict[str, list[int]] = {}
             for j, col in enumerate(cols):
-                rg = resolved_map[(nt, col)]
-                by_rg_cols.setdefault(rg, []).append(j)
-                group_totals[rg] += float(arr[:, :, j].sum())
+                marker = resolved_map[(nt, col)]
+                by_marker_cols.setdefault(marker, []).append(j)
 
             ncodes = node_codes_by_nt[nt]
-            for rg, col_idxs in by_rg_cols.items():
+            for marker, col_idxs in by_marker_cols.items():
                 per_node = arr[:, :, col_idxs].sum(axis=(1, 2))  # (N_nt,)
-                for n_i, val in enumerate(per_node):
-                    node_rows.append(
-                        {
-                            "code_bss": code,
-                            "node_type": nt,
-                            "node_idx": int(n_i),
-                            "node_code": ncodes[n_i],
-                            "report_group": rg,
-                            "attr_m": float(val),
-                        }
-                    )
+                if marker == PUMPING_MARKER:
+                    assert fac_groups is not None
+                    if len(fac_groups) != len(per_node):
+                        raise ValueError(
+                            f"Facility count mismatch: x_dyn['{nt}'] has {len(per_node)} nodes, "
+                            f"graph_data has {len(fac_groups)}"
+                        )
+                    for n_i, val in enumerate(per_node):
+                        rg = fac_groups[n_i]
+                        fval = float(val)
+                        group_totals[rg] += fval
+                        node_rows.append(
+                            {
+                                "code_bss": code,
+                                "node_type": nt,
+                                "node_idx": int(n_i),
+                                "node_code": ncodes[n_i],
+                                "report_group": rg,
+                                "attr_m": fval,
+                            }
+                        )
+                else:
+                    for n_i, val in enumerate(per_node):
+                        fval = float(val)
+                        group_totals[marker] += fval
+                        node_rows.append(
+                            {
+                                "code_bss": code,
+                                "node_type": nt,
+                                "node_idx": int(n_i),
+                                "node_code": ncodes[n_i],
+                                "report_group": marker,
+                                "attr_m": fval,
+                            }
+                        )
 
         for rg in all_groups:
             group_rows.append({"code_bss": code, "report_group": rg, "attr_m": float(group_totals[rg])})
@@ -1078,48 +1296,193 @@ def intervene_blackbox(
     """Set ``groups_to_replace`` dynamic inputs to ``x_ref`` over ``[0, target_end]`` and return
     the per-well head shift ``mean(h_intervened) - mean(h_orig)`` (metres).
 
-    Matches ``src.explain.faithfulness.intervene_model``'s sign convention and refuses
-    ``"residual"`` (calendar terms are not a physical forcing intervention).
+    Matches ``src.explain.faithfulness.intervene_model``'s sign convention, refuses ``"residual"``
+    (calendar terms are not a physical forcing intervention) and ``"pumping"`` (neutral marker),
+    and splits pumping groups (``pumping_attributed``, ``pumping_unattributed``,
+    ``pumping_indirect``) per target well via ``facility_groups_for_well()`` and
+    ``intervene_blackbox_nodes()``.
     """
     items = [groups_to_replace] if isinstance(groups_to_replace, str) else list(groups_to_replace)
     if "residual" in items:
         raise ValueError("residual (calendar terms) cannot be intervened on as a driver group")
+    if PUMPING_MARKER in items:
+        raise ValueError(
+            f"{PUMPING_MARKER!r} is a column-level marker split per target well; "
+            f"use one or more of {PUMPING_REPORT_GROUPS}"
+        )
 
     x_dyn = data["x_dyn"]
     cols_map = infer_dynamic_cols(x_dyn, dyn_cols)
     t_idx, _ = _target_week_indices(data["weeks"], target)
     t_end = int(t_idx[-1])
+    codes = list(data["codes"])
+    selected_wells = _filter_wells(codes, wells)
+    code_to_idx = {c: i for i, c in enumerate(codes)}
+
+    if not items:
+        return pd.Series(0.0, index=pd.Index(selected_wells, name="code_bss"), name="delta_head_m")
 
     if x_ref is None:
         if train_window is None:
             raise ValueError("Provide either x_ref or train_window")
         x_ref = reference_inputs(x_dyn, data["weeks"], train_window)
 
-    replace_pairs: list[tuple[str, int]] = []
+    uses_split = any(
+        group_map.get((str(nt), str(col))) == PUMPING_MARKER
+        for nt, cols in cols_map.items()
+        for col in cols
+    )
+    pump_groups: set[str] = set()
+    non_pump_pairs: list[tuple[str, int]] = []
     for g in items:
         pairs = columns_for_group(g, cols_map, group_map=group_map)
         if not pairs:
             raise ValueError(f"Unknown or inactive black-box report group: {g!r}")
-        replace_pairs.extend(pairs)
+        if uses_split and g in PUMPING_REPORT_GROUPS:
+            pump_groups.add(g)
+        else:
+            non_pump_pairs.extend(pairs)
 
-    x_mod = dict(x_dyn)
-    copied: set[str] = set()
-    for nt, j in replace_pairs:
-        if nt not in copied:
-            arr = x_dyn[nt]
-            x_mod[nt] = arr.detach().cpu().numpy().copy() if isinstance(arr, torch.Tensor) else np.array(arr, copy=True)
-            copied.add(nt)
-        x_mod[nt][:, : t_end + 1, j] = x_ref[nt][:, : t_end + 1, j]
+    non_pump_by_nt: dict[str, set[int]] = {}
+    for nt, j in non_pump_pairs:
+        non_pump_by_nt.setdefault(nt, set()).add(j)
+    all_full_nt = all(len(j_set) == len(cols_map[nt]) for nt, j_set in non_pump_by_nt.items())
+
+    if not pump_groups:
+        if all_full_nt:
+            nodes = [
+                (nt, i)
+                for nt in non_pump_by_nt
+                for i in range(int(x_dyn[nt].shape[0]))
+            ]
+            return intervene_blackbox_nodes(
+                net,
+                data,
+                graph_data,
+                nodes,
+                target,
+                x_ref=x_ref,
+                wells=selected_wells,
+                base_mean=base_mean,
+                device=device,
+                crop_weeks=crop_weeks,
+            )
+        x_mod = dict(x_dyn)
+        copied: set[str] = set()
+        for nt, j in non_pump_pairs:
+            if nt not in copied:
+                arr = x_dyn[nt]
+                x_mod[nt] = (
+                    arr.detach().cpu().numpy().copy()
+                    if isinstance(arr, torch.Tensor)
+                    else np.array(arr, copy=True)
+                )
+                copied.add(nt)
+            x_mod[nt][:, : t_end + 1, j] = x_ref[nt][:, : t_end + 1, j]
+        if base_mean is None:
+            base_mean = _predict_window_means_m(
+                net, x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
+            )
+        mod_mean = _predict_window_means_m(
+            net, x_mod, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
+        )
+        delta = pd.Series(mod_mean - base_mean, index=pd.Index(codes, name="code_bss"), name="delta_head_m")
+        return delta.loc[selected_wells]
+
+    # Pumping groups depend on each target well's direct edges in graph_data.
+    if graph_data is None:
+        raise ValueError("graph_data is required to intervene on pumping groups per target well")
+
+    fac_pump_cols = sorted(
+        {
+            j
+            for j, col in enumerate(cols_map.get("facility", ()))
+            if group_map.get(("facility", str(col))) == PUMPING_MARKER
+        }
+    )
+    fac_full_cols = len(fac_pump_cols) == len(cols_map.get("facility", ()))
+
+    subsets_to_wells: dict[tuple[int, ...], list[str]] = {}
+    for code in selected_wells:
+        w_idx = code_to_idx[code]
+        g_w_idx = _well_graph_index(net, graph_data, data, w_idx)
+        fac_map = facility_groups_for_well(graph_data, g_w_idx)
+        fac_subset = tuple(sorted(i for i, grp in fac_map.items() if grp in pump_groups))
+        subsets_to_wells.setdefault(fac_subset, []).append(code)
 
     if base_mean is None:
-        base_mean = _predict_window_means_m(net, x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks)
-    mod_mean = _predict_window_means_m(net, x_mod, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks)
+        has_nonempty = bool(non_pump_by_nt) or any(bool(sub) for sub in subsets_to_wells)
+        if has_nonempty:
+            base_mean = _predict_window_means_m(
+                net, x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
+            )
 
-    delta = pd.Series(mod_mean - base_mean, index=pd.Index(data["codes"], name="code_bss"), name="delta_head_m")
-    if wells is not None:
-        selected = _filter_wells(data["codes"], wells)
-        delta = delta.loc[selected]
-    return delta
+    non_pump_nodes = (
+        [(nt, i) for nt in non_pump_by_nt for i in range(int(x_dyn[nt].shape[0]))]
+        if all_full_nt
+        else []
+    )
+
+    out_vals: dict[str, float] = {}
+    for fac_subset, grp_wells in subsets_to_wells.items():
+        if all_full_nt and fac_full_cols:
+            nodes = non_pump_nodes + [("facility", i) for i in fac_subset]
+            d_sub = intervene_blackbox_nodes(
+                net,
+                data,
+                graph_data,
+                nodes,
+                target,
+                x_ref=x_ref,
+                wells=grp_wells,
+                base_mean=base_mean,
+                device=device,
+                crop_weeks=crop_weeks,
+            )
+            for code in grp_wells:
+                out_vals[code] = float(d_sub.loc[code])
+        else:
+            if not non_pump_pairs and not fac_subset:
+                for code in grp_wells:
+                    out_vals[code] = 0.0
+                continue
+            x_mod = dict(x_dyn)
+            copied = set()
+            for nt, j in non_pump_pairs:
+                if nt not in copied:
+                    arr = x_dyn[nt]
+                    x_mod[nt] = (
+                        arr.detach().cpu().numpy().copy()
+                        if isinstance(arr, torch.Tensor)
+                        else np.array(arr, copy=True)
+                    )
+                    copied.add(nt)
+                x_mod[nt][:, : t_end + 1, j] = x_ref[nt][:, : t_end + 1, j]
+            if fac_subset:
+                if "facility" not in copied:
+                    arr = x_dyn["facility"]
+                    x_mod["facility"] = (
+                        arr.detach().cpu().numpy().copy()
+                        if isinstance(arr, torch.Tensor)
+                        else np.array(arr, copy=True)
+                    )
+                    copied.add("facility")
+                idx_arr = list(fac_subset)
+                for j in fac_pump_cols:
+                    x_mod["facility"][idx_arr, : t_end + 1, j] = x_ref["facility"][idx_arr, : t_end + 1, j]
+            mod_mean = _predict_window_means_m(
+                net, x_mod, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
+            )
+            assert base_mean is not None
+            for code in grp_wells:
+                wi = code_to_idx[code]
+                out_vals[code] = float(mod_mean[wi] - base_mean[wi])
+
+    return pd.Series(
+        [out_vals[c] for c in selected_wells],
+        index=pd.Index(selected_wells, name="code_bss"),
+        name="delta_head_m",
+    )
 
 
 def intervene_blackbox_nodes(
@@ -1142,6 +1505,10 @@ def intervene_blackbox_nodes(
     x_dyn = data["x_dyn"]
     t_idx, _ = _target_week_indices(data["weeks"], target)
     t_end = int(t_idx[-1])
+    nodes_list = [(str(nt), int(n_idx)) for nt, n_idx in nodes_to_replace]
+    selected = _filter_wells(data["codes"], wells) if wells is not None else list(data["codes"])
+    if not nodes_list:
+        return pd.Series(0.0, index=pd.Index(selected, name="code_bss"), name="delta_head_m")
 
     if x_ref is None:
         if train_window is None:
@@ -1150,14 +1517,14 @@ def intervene_blackbox_nodes(
 
     x_mod = dict(x_dyn)
     copied: set[str] = set()
-    for nt, n_idx in nodes_to_replace:
+    for nt, n_idx in nodes_list:
         if nt not in x_dyn:
             raise ValueError(f"Node type {nt!r} has no dynamic inputs")
         if nt not in copied:
             arr = x_dyn[nt]
             x_mod[nt] = arr.detach().cpu().numpy().copy() if isinstance(arr, torch.Tensor) else np.array(arr, copy=True)
             copied.add(nt)
-        x_mod[nt][int(n_idx), : t_end + 1, :] = x_ref[nt][int(n_idx), : t_end + 1, :]
+        x_mod[nt][n_idx, : t_end + 1, :] = x_ref[nt][n_idx, : t_end + 1, :]
 
     if base_mean is None:
         base_mean = _predict_window_means_m(net, x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks)
@@ -1165,7 +1532,6 @@ def intervene_blackbox_nodes(
 
     delta = pd.Series(mod_mean - base_mean, index=pd.Index(data["codes"], name="code_bss"), name="delta_head_m")
     if wells is not None:
-        selected = _filter_wells(data["codes"], wells)
         delta = delta.loc[selected]
     return delta
 
@@ -1188,6 +1554,7 @@ def fidelity_blackbox_models(
     group_map: Mapping[tuple[str, str], str] = BLACKBOX_DRIVER_GROUPS,
     groups_path: str | Path = GROUPS_PATH,
     ig_by_seed: Mapping[int, dict] | None = None,
+    groups: Iterable[str] | None = None,
 ) -> dict:
     """Compute IG vs input-space intervention fidelity+/− and superposition error across seeds.
 
@@ -1200,14 +1567,28 @@ def fidelity_blackbox_models(
     - ``fidelity_minus_m`` = ``|mean_seed(h_keep_only(top_group) - h_orig)|``
       = ``|total_anomaly - anomaly_with_only_top_group_kept|``;
     - ``superposition_max_err_m`` = ``max_seed |sum_g(delta_remove_g) - delta_remove_all|``.
+
+    Pass ``groups`` (e.g. the report groups shared with the hybrid) to restrict the fidelity+/−
+    interventions and ``top_group`` selection to a subset of active intervenable groups while
+    retaining all IG group sums in ``by_report_group``.
     """
     if not seed_models:
         raise ValueError("seed_models must be non-empty")
 
     x_dyn = data["x_dyn"]
     cols_map = infer_dynamic_cols(x_dyn, dyn_cols)
-    interv_groups = active_blackbox_groups(cols_map, include_residual=False, group_map=group_map, groups_path=groups_path)
+    all_interv = active_blackbox_groups(cols_map, include_residual=False, group_map=group_map, groups_path=groups_path)
     all_groups = active_blackbox_groups(cols_map, include_residual=True, group_map=group_map, groups_path=groups_path)
+    if groups is None:
+        interv_groups = all_interv
+    else:
+        req = list(dict.fromkeys(str(g) for g in groups))
+        bad = [g for g in req if g not in all_interv]
+        if bad:
+            raise ValueError(f"Unknown or non-intervenable black-box group(s): {bad} (allowed: {all_interv})")
+        if not req:
+            raise ValueError("groups must be non-empty when provided")
+        interv_groups = req
 
     if x_ref is None:
         if train_window is None:
@@ -1260,7 +1641,15 @@ def fidelity_blackbox_models(
         )
         .reset_index()
     )
-    tot_stated = ps_tot.groupby("code_bss", sort=True)["total_stated_m"].mean().reindex(selected_wells)
+    if groups is None:
+        tot_stated = ps_tot.groupby("code_bss", sort=True)["total_stated_m"].mean().reindex(selected_wells)
+    else:
+        tot_stated = (
+            stated_stats[stated_stats["report_group"].isin(interv_groups)]
+            .groupby("code_bss", sort=True)["stated_m"]
+            .sum()
+            .reindex(selected_wells)
+        )
 
     stated_interv = stated_stats[stated_stats["report_group"].isin(interv_groups)].copy()
     top_group_of: dict[str, str] = {}
@@ -1306,6 +1695,7 @@ def fidelity_blackbox_models(
 
         keep_deltas: dict[str, pd.Series] = {}
         for tg in sorted(set(top_group_of.values())):
+            tg_wells = [c for c in selected_wells if top_group_of[c] == tg]
             others = [g for g in interv_groups if g != tg]
             if others:
                 keep_deltas[tg] = intervene_blackbox(
@@ -1315,7 +1705,7 @@ def fidelity_blackbox_models(
                     others,
                     target,
                     x_ref=x_ref,
-                    wells=selected_wells,
+                    wells=tg_wells,
                     dyn_cols=cols_map,
                     base_mean=base_mean,
                     device=device,
@@ -1323,7 +1713,7 @@ def fidelity_blackbox_models(
                     group_map=group_map,
                 )
             else:
-                keep_deltas[tg] = pd.Series(0.0, index=pd.Index(selected_wells, name="code_bss"))
+                keep_deltas[tg] = pd.Series(0.0, index=pd.Index(tg_wells, name="code_bss"))
         keep_only_by_seed[s] = keep_deltas
 
         d_all = intervene_blackbox(
@@ -1669,6 +2059,7 @@ def format_report(result: dict) -> str:
         fid["by_report_group"][
             ["code_bss", "report_group", "stated_m", "intervened_m", "diff_m"]
         ].to_string(index=False),
+        f"Note: pumping_indirect = {PUMPING_INDIRECT_LABELS['label_en']} (black-box only; no hybrid counterpart).",
         "",
         "Per-well fidelity summary (metres; Azzolin et al., arXiv:2406.15156):",
         fid["by_well"][

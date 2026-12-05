@@ -33,7 +33,12 @@ date.
 
 ## ▶ START HERE (2026-12-05, ≈ 18:20 local)
 
-**Nothing runs** (no Colab session; workers' terminals closed). Since 2026-12-03:
+**Running:** twin v2 rerun on Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; balance 118.65 at the start), job
+`twin_v2_all` started 2026-12-05 17:37 UTC from HEAD (`a64493d` code; expected ≈ 5.2 h, ≈ 18 units). Watcher
+`colab-watch-dg` (systemd user unit, blocks sleep and lid suspend): pulls every 15 min, stops `dg` after the final
+pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watch-dg`). Then `PFE_DATASET=v5
+.venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
+to 0.8.1 (0.8.0 got HTTP 403 on ssh). Workers' terminals closed. Since 2026-12-03:
 - **Twin v2 results LOST.** The `dg` run finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 2026-12-03 16:50 UTC),
   then waited for the final pull; the session that was to pull it had ended, the local `colab exec` lost its
   connection at 17:56 UTC and Colab deleted the runtime (`results/_colab_cli/dg/exec.log`). ≈ 18 units spent for

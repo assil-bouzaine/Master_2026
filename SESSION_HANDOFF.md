@@ -38,7 +38,15 @@ date.
 `colab-watch-dg` (systemd user unit, blocks sleep and lid suspend): pulls every 15 min, stops `dg` after the final
 pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watch-dg`). Then `PFE_DATASET=v5
 .venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
-to 0.8.1 (0.8.0 got HTTP 403 on ssh). Workers' terminals closed. Since 2026-12-03:
+to 0.8.1 (0.8.0 got HTTP 403 on ssh); `colab_cli` now serialises every `colab` call (global lock, `ad3a742`).
+**Workers (from ≈ 18:40 UTC):** `neon` → T111 (R5.3: black-box explanations + XAI benchmark code; `src/explain/blackbox.py`,
+`src/explain/xai_bench.py`, tests only), `sol` → T112 (R6.1 part 1: dashboard skeleton, map tab, query console;
+`src/dashboard/`). captum 0.9.0, streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`). Review both reports when they arrive.
+**Kaggle v5:** wheel dataset `pfe-wheels-cp313-v5` uploaded (69 wheels, 468 MB); first real preflight `prepare_check`
+pushed ≈ 18:45 UTC (log `results/logs/kaggle_v5_2026-12-05/`); then `kaggle_cpu status/pull --dataset v5`.
+**Decided by Assil 2026-12-05:** the black-box tuning waits for Gate R3 (plan v3 §9 item 2b). **R4 launch sheet** ready:
+`docs/v5_runs.md` §7 (dry-run counts: Colab 620 fits ≈ 17 units, Kaggle 220 fits ≈ 10.5 h).
+Gate R3 checklist: criteria 1–3 ✅ (1 rerun after T103 recorded), 4 = the twin. Since 2026-12-03:
 - **Twin v2 results LOST.** The `dg` run finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 2026-12-03 16:50 UTC),
   then waited for the final pull; the session that was to pull it had ended, the local `colab exec` lost its
   connection at 17:56 UTC and Colab deleted the runtime (`results/_colab_cli/dg/exec.log`). ≈ 18 units spent for

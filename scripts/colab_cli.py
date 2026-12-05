@@ -17,8 +17,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -59,15 +60,38 @@ SECRET_VALUES = re.compile(r"://[^/\s]+:[^/\s]+@|\b(?:gh[pousr]_|github_pat_|hf_
                            r"|-----BEGIN .*PRIVATE KEY-----|^eyJ")
 
 
+GLOBAL_LOCK = STAGE / ".colab.lock"
+EXEC_GRACE_S = 5    # an exec client registers itself at start: keep other colab commands out meanwhile
+
+
+@contextmanager
+def colab_lock():
+    """One colab command at a time across sessions and processes (watchers included).
+
+    The CLI rewrites its sessions file; two commands at once once left a session nameless and
+    billing (2026-11-24). Each call waits for the previous one; the per-session lock of main() only
+    orders the steps of one session."""
+    GLOBAL_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with GLOBAL_LOCK.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def run_colab(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=60):
     """Return captured output, or the detached client for a long-running cell."""
     command = ["colab", *args]
     try:
-        if args[0] == "exec":
-            return subprocess.Popen(command, stdin=stdin, stdout=stdout, stderr=subprocess.STDOUT,
-                                    start_new_session=True)
-        result = subprocess.run(command, stdin=stdin, stdout=stdout, stderr=subprocess.PIPE,
-                                timeout=timeout)
+        with colab_lock():
+            if args[0] == "exec":
+                process = subprocess.Popen(command, stdin=stdin, stdout=stdout,
+                                           stderr=subprocess.STDOUT, start_new_session=True)
+                time.sleep(EXEC_GRACE_S)
+                return process
+            result = subprocess.run(command, stdin=stdin, stdout=stdout, stderr=subprocess.PIPE,
+                                    timeout=timeout)
     except FileNotFoundError:
         sys.exit("colab executable not found on PATH")
     except subprocess.TimeoutExpired:

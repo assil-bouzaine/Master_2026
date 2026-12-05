@@ -9,6 +9,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import tarfile
 import zipfile
 from contextlib import redirect_stdout
@@ -413,9 +414,31 @@ def test_wrapper(root):
     print("  5. The subprocess wrapper detaches exec with no stdin and captures both output streams.")
 
 
+def test_lock(root):
+    """The global colab lock is exclusive across processes and released after each command."""
+    code = ("import fcntl,sys\nf=open(sys.argv[1],'a')\n"
+            "try:\n fcntl.flock(f, fcntl.LOCK_EX|fcntl.LOCK_NB); print('acquired')\n"
+            "except BlockingIOError: print('blocked')")
+    real_run = subprocess.run     # kept: the patch below replaces subprocess.run for the wrapper
+    probe = lambda: real_run([sys.executable, "-c", code, str(cli.GLOBAL_LOCK)],
+                             capture_output=True, text=True).stdout.strip()
+    with cli.colab_lock():
+        assert probe() == "blocked"
+    assert probe() == "acquired"
+    with patch.object(cli.subprocess, "run", side_effect=lambda *a, **k: (
+            subprocess.CompletedProcess(a[0], 0, stdout=probe().encode(), stderr=b""))):
+        assert cli.run_colab(["usage"]) == b"blocked"      # held while the command runs
+    assert probe() == "acquired"
+    print("  8. One colab command at a time: the global lock blocks other processes while a command runs.")
+
+
 def main():
-    with TemporaryDirectory(prefix="test_colab_cli_") as folder, patch.object(cli, "STAGE", Path(folder) / "stage"):
+    with (TemporaryDirectory(prefix="test_colab_cli_") as folder,
+          patch.object(cli, "STAGE", Path(folder) / "stage"),
+          patch.object(cli, "GLOBAL_LOCK", Path(folder) / "stage" / ".colab.lock"),
+          patch.object(cli, "EXEC_GRACE_S", 0)):
         root = Path(folder)
+        test_lock(root)
         test_up()
         test_push_cpu(root / "cpu_vm")
         test_push_gpu(root / "gpu")

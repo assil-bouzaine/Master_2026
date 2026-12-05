@@ -21,7 +21,8 @@ Why this test exists (docs/v5_plan.md R5.1; docs/analysis_plan_v3.md §6; T110)
      (``ReferenceWindow``, 5% imputed), withheld small contribution (``NoNetChange``);
    - pySHACL validation against the full shapes file (0 violations);
    - ``cq10_explanation.rq`` and ``cq10_status.rq`` on fixture + ontology + new facts match the
-     pipeline's numbers;
+     pipeline's numbers; bounded/full context answers match on the fixture and persisted v5
+     smoke graph, with context-copy/query timings and sizes printed (R6 latency gate);
    - negative controls: citing an influence outside the run's export policy (``Possible`` under
      ``main``) is rejected by SHACL and excluded by ``cq10_explanation.rq``; confusing response
      polarity with contribution sign is rejected by SHACL.
@@ -43,7 +44,7 @@ import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -63,7 +64,7 @@ from src.explain import result_graph as RG
 from src.explain import statements as ST
 from src.kg.apply_rules import RULES, ontology_network, rule_records, run_rules
 from src.kg.build_kg import D, L
-from src.kg.cq import local
+from src.kg.cq import kg_store, local
 from src.models import hybrid_gnn as HG
 from src.models import response as R
 from src.models.lstm import save_seed, save_seed_model
@@ -512,6 +513,52 @@ def _hand_decomposition(well: str, target: tuple[str, str], rows: list[tuple[str
     }
 
 
+def _sorted_cq10_rows(rows):
+    """Compare every column, ignoring only GROUP_CONCAT's unspecified influence order."""
+    normalized = []
+    for row in rows:
+        row = dict(row)
+        if isinstance(row.get("citedInfluences"), str):
+            row["citedInfluences"] = " ".join(sorted(row["citedInfluences"].split()))
+        normalized.append(row)
+    return sorted(normalized, key=lambda row: json.dumps(row, sort_keys=True))
+
+
+def _check_bounded_cq10(graph, refs, report_data, store, label):
+    """Use the full copy as oracle, then remove policy facts from the bounded copy."""
+    base_size = len(store)
+    bounded = RG.query_cq10(graph, refs, base_store=store)
+    full = RG.query_cq10(graph, refs, base_store=store, context="full")
+    for key in ("explanation_rows", "status"):
+        b_rows = bounded[key] if key == "explanation_rows" else [bounded[key]]
+        f_rows = full[key] if key == "explanation_rows" else [full[key]]
+        assert _sorted_cq10_rows(b_rows) == _sorted_cq10_rows(f_rows), (label, key)
+    RG.verify_cq10_matches_pipeline(bounded, report_data, refs)
+    assert bounded["query_store_triples"] < full["query_store_triples"], label
+
+    copied = RG._build_query_store(graph, base_store=store)
+    selected = list(copied.quads_for_pattern(None, ox.NamedNode(str(L.selectedUnder)), None, None))
+    assert selected, label
+    for quad in selected:
+        copied.remove(quad)
+    missing_policy = RG.query_cq10(graph, refs, query_store=copied)
+    assert missing_policy["timings_ms"]["context_copy"] == 0.0
+    assert missing_policy["status"] == bounded["status"]
+    assert any((row["citedInfluenceCount"] or 0) > 0 for row in bounded["explanation_rows"]), label
+    assert all(not row["citedInfluences"] and not row["citedInfluenceCount"]
+               for row in missing_policy["explanation_rows"]), label
+    assert _sorted_cq10_rows(missing_policy["explanation_rows"]) != \
+        _sorted_cq10_rows(bounded["explanation_rows"]), label
+    assert len(store) == base_size
+
+    for mode, answer in (("bounded", bounded), ("full", full)):
+        timings = answer["timings_ms"]
+        print(f"     {label} {mode}: {answer['query_store_triples']} triples; "
+              f"context copy={timings['context_copy']:.1f} ms, queries={timings['queries']:.1f} ms, "
+              f"total={sum(timings.values()):.1f} ms")
+    return bounded
+
+
 def test_cq10_result_graph_fixture_and_negative_controls():
     """CQ10 result graph on fixture store: SHACL 0 violations, SPARQL matches pipeline, policy negative control."""
     t0 = time.perf_counter()
@@ -565,8 +612,32 @@ def test_cq10_result_graph_fixture_and_negative_controls():
     assert conforms_cq10 and violations(sh_cq10) == 0, sh_cq10
 
     # Query cq10_explanation.rq and cq10_status.rq on fixture + ontology + new facts.
-    cq_res = RG.query_cq10(res_g, refs, base_graph=base_g, include_ontology=True)
-    RG.verify_cq10_matches_pipeline(cq_res, report_data, refs)
+    base_before = set(fx_store)
+    cq_res = _check_bounded_cq10(res_g, refs, report_data, fx_store, "fixture partial")
+    assert set(fx_store) == base_before
+    # The rdflib entry point follows the same bounded/full contract.
+    for context in ("bounded", "full"):
+        graph_answer = RG.query_cq10(res_g, refs, base_graph=base_g, context=context)
+        assert _sorted_cq10_rows(graph_answer["explanation_rows"]) == \
+            _sorted_cq10_rows(cq_res["explanation_rows"])
+        assert graph_answer["status"] == cq_res["status"]
+
+    # One VALUES query copies all outgoing facts of referenced subjects/objects,
+    # including the well type checked by cq10_status; it does not follow another hop.
+    source = Mock(wraps=fx_store)
+    copied = RG._build_query_store(res_g, base_store=source, include_ontology=False)
+    source.query.assert_called_once()
+    assert "VALUES ?s" in source.query.call_args.args[0]
+    subjects = {node for s, _, o in res_g for node in (s, o) if isinstance(node, rdflib.URIRef)}
+    expected = res_g + rdflib.Graph()
+    for node in subjects:
+        for triple in base_g.triples((node, None, None)):
+            expected.add(triple)
+    expected_store = ox.Store()
+    expected_store.load(expected.serialize(format="nt").encode("utf-8"), ox.RdfFormat.N_TRIPLES)
+    assert set(copied) == set(expected_store)
+    assert ox.Quad(ox.NamedNode(str(fx["w1"])), ox.NamedNode(str(RDF.type)),
+                   ox.NamedNode(str(L.Piezometer))) in copied
     by_stress = {local(r["stress"]): r for r in cq_res["explanation_rows"]}
     assert local(by_stress["AttributedPumpingStress"]["statedDirection"]) == "RaisedHead"
     assert local(by_stress["RechargeStress"]["statedDirection"]) == "LoweredHead"
@@ -591,8 +662,7 @@ def test_cq10_result_graph_fixture_and_negative_controls():
     )
     ok_clean, _, sh_clean = RG.validate_result_graph(g_clean, context_graph=base_g, full_shapes=True, onto=net)
     assert ok_clean and violations(sh_clean) == 0, sh_clean
-    cq_clean = RG.query_cq10(g_clean, refs_clean, base_graph=base_g, include_ontology=True)
-    RG.verify_cq10_matches_pipeline(cq_clean, rep_clean, refs_clean)
+    cq_clean = _check_bounded_cq10(g_clean, refs_clean, rep_clean, fx_store, "fixture supported")
     assert cq_clean["status"]["status"] == "supported"
 
     # Negative control 1 (required): citing an influence outside the run's export policy is rejected by SHACL
@@ -704,8 +774,9 @@ def test_smoke_run_v5_validation_window_end_to_end():
     )
     ok_fe1, _, sh_fe1 = RG.validate_result_graph(g_fe1, store=store)
     assert ok_fe1 and violations(sh_fe1) == 0, sh_fe1
-    cq_fe1 = RG.query_cq10(g_fe1, refs_fe1, base_store=store)
-    RG.verify_cq10_matches_pipeline(cq_fe1, rep_fe1, refs_fe1)
+    cq_fe1 = _check_bounded_cq10(
+        g_fe1, refs_fe1, rep_fe1, kg_store("v5", persisted=True), "smoke FE1 persisted v5"
+    )
     rech_fe1 = next(r for r in cq_fe1["explanation_rows"] if local(r["stress"]) == "RechargeStress")
     assert int(rech_fe1["citedInfluenceCount"]) > 0
 

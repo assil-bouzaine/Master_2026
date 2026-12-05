@@ -44,7 +44,9 @@ import json
 import math
 from pathlib import Path
 import re
+from time import perf_counter
 from typing import Any
+from typing import Literal as TypingLiteral
 
 import numpy as np
 import pandas as pd
@@ -717,20 +719,56 @@ def _build_query_store(
     base_store: ox.Store | None = None,
     base_graph: rdflib.Graph | None = None,
     include_ontology: bool = True,
+    context: TypingLiteral["bounded", "full"] = "bounded",
 ) -> ox.Store:
-    """Build a fresh in-memory ``pyoxigraph.Store`` holding the base facts plus ``result_graph``.
+    """Copy one hop of referenced base facts for CQ10 (v5 plan R6 latency gate).
 
-    Never mutates ``base_store``. When ``include_ontology`` is True, also loads ``lulcw-xai.ttl``
-    so optional ``skos:notation`` and ``lulcw:stressDriverGroup`` columns in ``cq10_explanation.rq``
-    are populated.
+    Pattern by pattern, ``cq10_explanation.rq`` reads:
+    - Result facts: run type, identifier and policy; simulated-head type, run, well,
+      period, head, optional SGI value/class/reference end; contribution type, head,
+      stress, reference, magnitude, SD, sign agreement, optional reference dates and
+      imputed share; statement type, head, contribution, direction, status, optional
+      reasons and EN/FR texts. Its citation subquery also reads the result's head
+      type/run/well/period, run policy, and statement head/cited influences.
+    - ``lulcw-xai.ttl``: each stress's ``skos:notation`` and ``lulcw:stressDriverGroup``.
+    - Base facts: each cited influence's ``lulcw:targetEntity`` and ``lulcw:selectedUnder``.
+
+    ``cq10_status.rq`` reads result run type/period, head type/run/well/period/SGI
+    class, contribution type/head, and statement type/head/status. It ALSO reads
+    the base fact ``?W a lulcw:Piezometer`` to check applicability.
+
+    All base subjects above occur as IRIs in the result's subjects or objects.
+    One VALUES-bound query copies their outgoing triples; no second hop is needed.
+    ``full`` keeps the previous whole-base copy as a reference. Neither mode mutates
+    either base source. ``base_graph`` takes precedence when both are supplied.
+    The optional ontology load supplies the two stress columns without reasoning.
     """
+    if context not in ("bounded", "full"):
+        raise ValueError(f"Unknown CQ10 context {context!r}; use 'bounded' or 'full'")
     s = ox.Store()
+    nodes = {
+        node for subj, _, obj in result_graph for node in (subj, obj)
+        if isinstance(node, URIRef)
+    }
     if base_graph is not None:
-        s.load(base_graph.serialize(format="nt").encode("utf-8"), ox.RdfFormat.N_TRIPLES)
+        if context == "full":
+            copied = base_graph
+        else:
+            copied = rdflib.Graph()
+            for node in nodes:
+                for triple in base_graph.triples((node, None, None)):
+                    copied.add(triple)
+        s.load(copied.serialize(format="nt").encode("utf-8"), ox.RdfFormat.N_TRIPLES)
     elif base_store is not None:
-        # Copy the context referenced by the result graph + all asserted facts of the store
-        # without mutating the cached base_store.
-        s.extend(base_store)
+        if context == "full":
+            s.extend(base_store)
+        elif nodes:
+            values = " ".join(str(ox.NamedNode(str(node))) for node in sorted(nodes))
+            triples = base_store.query(
+                "CONSTRUCT { ?s ?p ?o } WHERE { "
+                f"VALUES ?s {{ {values} }} ?s ?p ?o }}"
+            )
+            s.extend(ox.Quad(t.subject, t.predicate, t.object) for t in triples)
     if include_ontology:
         xai_path = Path(SHAPES).resolve().parents[1] / "modules" / "lulcw-xai.ttl"
         if xai_path.is_file():
@@ -747,18 +785,29 @@ def query_cq10(
     base_graph: rdflib.Graph | None = None,
     query_store: ox.Store | None = None,
     include_ontology: bool = True,
+    context: TypingLiteral["bounded", "full"] = "bounded",
 ) -> dict[str, Any]:
-    """Run ``tests/cq/cq10_explanation.rq`` and ``tests/cq/cq10_status.rq`` on the combined store."""
+    """Run both CQ10 queries, reporting context-copy and query times in milliseconds.
+
+    Bounded context is the interactive default; full context is the reference.
+    Context-copy time includes ontology/result loading. A supplied ``query_store``
+    is used as-is, so its context-copy time is zero.
+    """
+    started = perf_counter()
     if query_store is None:
         s = _build_query_store(
             result_graph,
             base_store=base_store,
             base_graph=base_graph,
             include_ontology=include_ontology,
+            context=context,
         )
+        context_ms = (perf_counter() - started) * 1000
     else:
         s = query_store
+        context_ms = 0.0
 
+    started = perf_counter()
     params = {
         "run": refs["run"],
         "W": refs["well"],
@@ -767,7 +816,13 @@ def query_cq10(
     }
     explanation_rows = ask(s, "cq10_explanation", **params)
     status_row = one(s, "cq10_status", **params)
-    return {"explanation_rows": explanation_rows, "status": status_row}
+    query_ms = (perf_counter() - started) * 1000
+    return {
+        "explanation_rows": explanation_rows,
+        "status": status_row,
+        "timings_ms": {"context_copy": context_ms, "queries": query_ms},
+        "query_store_triples": len(s),
+    }
 
 
 def verify_cq10_matches_pipeline(

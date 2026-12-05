@@ -332,9 +332,20 @@ def test_explanations(store):
     app.selectbox(key="explain_run").set_value(str(run)).run()
     assert [w.value for w in app.tabs[1].warning] == [explain_tab.TEXT["en"]["smoke"]]
     began = perf_counter()
-    app.button(key="build_explanation").click().run()
+    with patch.object(result_graph, "_build_query_store", wraps=result_graph._build_query_store) as build_context, \
+         patch.object(result_graph, "query_cq10", wraps=result_graph.query_cq10) as query:
+        app.button(key="build_explanation").click().run()
+        query.assert_called_once()
+        # The tab leaves context selection at the public default, which must
+        # reach the builder as bounded (never the slow full-store reference).
+        assert "context" not in query.call_args.kwargs
+        build_context.assert_called_once()
+        assert build_context.call_args.kwargs["context"] == "bounded"
     seconds = perf_counter() - began
     assert_clean(app)
+    provenance, timings = app.session_state["explain_answer"][1]["provenance"]
+    assert timings == provenance["timings_ms"]
+    assert timings["context_copy"] > 0 and timings["queries"] > 0
     direct = report.build_report_data(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
     graph, refs, _ = result_graph.build_result_graph(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
     cq10 = result_graph.query_cq10(graph, refs, base_store=store)
@@ -373,7 +384,8 @@ def test_explanations(store):
             same_rows(next(t for t in tables if "cell_weight" in t.columns),
                       data.display_table(direct["records"]["recharge"]["cells"]))
             assert report.render_report(direct, lang=lang).strip() in markdown
-            assert any(" ms" in c.value for c in app.tabs[1].caption)
+            expected_caption = text["query_time"].format(**timings)
+            assert expected_caption in [c.value for c in app.tabs[1].caption]
             assert len(app.tabs[1].get("plotly_chart")) == 2
             assert len([e for e in app.tabs[1].expander if not e.proto.expanded]) == 2
         app.date_input(key="explain_start").set_value(date(2020, 6, 2)).run()
@@ -403,6 +415,9 @@ def test_explanations(store):
     assert not app.tabs[1].dataframe and len(app.tabs[0].dataframe) == 4
     print(f"  9. smoke button: {seconds:.2f} s; 5 contributions, statements/reasons/records, CQ10 rows/status "
           "and full report match direct pipeline in EN/FR; hydrograph, caching, stale inputs, spread and errors pass")
+    print(f"     CQ10 bounded: {provenance['query_store_triples']} triples; "
+          f"context copy={timings['context_copy']:.1f} ms, queries={timings['queries']:.1f} ms, "
+          f"total={sum(timings.values()):.1f} ms; displayed timings match in EN/FR")
 
 
 def main():

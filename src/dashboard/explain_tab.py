@@ -33,7 +33,7 @@ TEXT = {
         "gauges": "River gauges", "intakes": "Canal intake groups",
         "provenance": "CQ10 provenance", "markdown": "Full Markdown report",
         "time": "Explanation build: {value:.2f} s (cached for these selections).",
-        "query_time": "CQ10 query time: {value:.1f} ms (includes temporary query-store assembly).",
+        "query_time": "CQ10: context copy {context_copy:.1f} ms; queries {queries:.1f} ms.",
         "error": "Explanation failed", "date_error": "The end must be on or after the start.",
         "single": "One seed: seed spread is unavailable.",
     },
@@ -54,7 +54,7 @@ TEXT = {
         "gauges": "Stations hydrométriques", "intakes": "Groupes de prises de canaux",
         "provenance": "Provenance CQ10", "markdown": "Rapport Markdown complet",
         "time": "Construction de l’explication : {value:.2f} s (en cache pour cette sélection).",
-        "query_time": "Temps de requête CQ10 : {value:.1f} ms (assemblage du graphe temporaire inclus).",
+        "query_time": "CQ10 : copie du contexte {context_copy:.1f} ms ; requêtes {queries:.1f} ms.",
         "error": "Échec de l’explication", "date_error": "La fin doit suivre ou égaler le début.",
         "single": "Un seul départ : la dispersion entre départs est indisponible.",
     },
@@ -103,9 +103,8 @@ def cached_provenance(run, well, target, _store):
     """Build the same explanation's RDF and query it without changing the base KG."""
     validate_window(target)
     graph, refs, _ = result_graph.build_result_graph(run, well, target, dataset="v5", store=_store)
-    start = perf_counter()
     answer = result_graph.query_cq10(graph, refs, base_store=_store)
-    return answer, (perf_counter() - start) * 1000
+    return answer, answer["timings_ms"]
 
 
 def group_label(group, language):
@@ -242,8 +241,8 @@ def render(store, table, app_text, language, well_picker):
             if "provenance_error" in answer:
                 st.error(f"{text['error']}: {answer['provenance_error']}")
             else:
-                provenance, milliseconds = answer["provenance"]
-                st.caption(text["query_time"].format(value=milliseconds))
+                provenance, timings = answer["provenance"]
+                st.caption(text["query_time"].format(**timings))
                 st.dataframe(data.display_table(provenance["explanation_rows"]), hide_index=True,
                              key="explain_cq10")
                 st.dataframe(data.display_table([provenance["status"]]), hide_index=True,

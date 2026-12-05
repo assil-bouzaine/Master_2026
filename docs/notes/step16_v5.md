@@ -647,3 +647,21 @@ Assil (plan v3 §9 item 2).
   "attributed" (T113).
 - The black box is strictly causal with an exact receptive field: Integrated Gradients on the window
   `[t0 − rf + 1, t1]` equal those on the full record to 4e-11 m and run ≈ 13 times faster.
+
+### Gate R3's twin: the verdict (2026-12-05, base cell complete at 20:47 UTC; `docs/results_twin_v5.md`)
+- **Result.** In 30 made-up worlds whose true pumping effect is known, arm D (the knowledge graph's links) recovered the
+  pumping part of the head better than arm C (the distance links) in **all 30** (needed: at least 20; one-sided sign test
+  p = 9.3e-10). Median pumping-contribution error (in units of each well's head variability): C 0.335, **D 0.229**, the
+  oracle T (the true links) 0.218. D's answer also varies less between starts (seed spread 0.007, C 0.017). Settings: the
+  tuned ones of 2026-12-03 (not a pilot).
+- **Accuracy barely moves:** drought log RMSE ratio D/C −0.035 [−0.093, +0.037] (about 3.5 % lower error, interval
+  across 0); NSE C 0.45, D 0.49, T 0.52. **The −20 % pumping test:** all three arms get the direction right in every well
+  (the hard signs guarantee it), but the size is much closer with D (relative error C 0.83, D 0.55, T 0.35).
+- **Reading.** This is the "right for the right reasons" pattern: the graph's precise links change little in how well the
+  head is fitted, but a lot in whether the model attributes the head's movement to the right cause. It repeats v4's twin
+  finding (D better than C in 82 % of worlds under converged pooling) more strongly with Hybrid-GNN v2.
+- **What the twin cannot show.** Its truth graph is D's own links, perturbed (10 % false attributed links, 30 % of true
+  pumping carried by unattributed links), so it shows that the model can use a mostly right graph, not that D's graph is
+  right for the real aquifer. Whether the knowledge helps on real data is R4's question.
+- **Gate R3 passes** (criteria 1–4, `docs/gate_r3_checklist.md`). The descriptive slices (π 0.1, π 0.5, independent
+  timing, G) finish later tonight and go into the same report.

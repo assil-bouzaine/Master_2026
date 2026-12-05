@@ -664,4 +664,41 @@ Assil (plan v3 §9 item 2).
   pumping carried by unattributed links), so it shows that the model can use a mostly right graph, not that D's graph is
   right for the real aquifer. Whether the knowledge helps on real data is R4's question.
 - **Gate R3 passes** (criteria 1–4, `docs/gate_r3_checklist.md`). The descriptive slices (π 0.1, π 0.5, independent
-  timing, G) finish later tonight and go into the same report.
+  timing, G) are read in the next section.
+
+### The twin's slices (2026-12-05, complete at 22:04 UTC, pulled 22:10 UTC; `docs/results_twin_v5.md`, "Descriptive slices")
+Descriptive only: 10 worlds each, not part of Gate R3's sign test (plan v3 §7.1 point 3). Cells are medians over worlds
+(the report gives the intervals); the error is the pumping-contribution error of §7.1 point 5, in units of each well's
+head variability.
+
+| cell | D < C | error C | error D | error T (oracle) | log RMSE D/C | −20 % test, rel. error C / D / T |
+|---|---:|---:|---:|---:|---:|---|
+| base (π 0.3; 30 worlds, the criterion) | 30 of 30 | 0.335 | 0.229 | 0.218 | −0.035 [−0.093, +0.037] | 0.83 / 0.55 / 0.35 |
+| π 0.1 (weak pumping) | 10 of 10 | 0.203 | 0.153 | 0.151 | −0.024 [−0.036, +0.008] | 0.78 / 0.61 / 0.50 |
+| π 0.5 (strong pumping) | 10 of 10 | 0.436 | 0.273 | 0.251 | −0.015 [−0.095, +0.062] | 0.82 / 0.50 / 0.27 |
+| independent timing | 10 of 10 | 0.346 | 0.229 | 0.225 | −0.025 [−0.066, +0.022] | 0.79 / 0.54 / 0.33 |
+| G (the truth's recharge, river and canal edges are C's) | 9 of 10 | 0.382 | 0.358 | 0.360 | +0.008 [−0.043, +0.066] | 0.82 / 0.73 / 0.67 |
+
+- **Pumping strength.** D stays below C in every world and next to the oracle, and the gap grows with the pumping signal
+  (C − D: 0.050 at π 0.1, 0.106 at π 0.3, 0.163 at π 0.5). A stronger pumping signal raises every arm's error in these
+  units, so compare the arms within a row, not the rows.
+- **Independent timing** gives the base cell's numbers (D 0.229 in both; C 0.346 against 0.335). D's advantage does not
+  come from pumping following the climatic deficit within the year (the identifiability caveat of CLAUDE.md §3): C and D
+  see the same timing and differ only in which facilities are routed to which well, and that routing is what separates
+  them.
+- **Slice G is the limit.** When the truth's recharge, river and canal edges are C's, D's own edges for those mechanisms
+  are wrong. Its pumping margin almost vanishes (0.358 against 0.382, still 9 of 10 worlds), it fits the heads slightly
+  worse than C (NSE 0.43 against 0.46; log RMSE D/C +0.008), and every arm's −20 % error rises. The oracle T, which has
+  the true edges here, does no better than D (0.360). These runs do not separate two readings: pumping may be harder to
+  separate from a recharge built on C's edges whatever the routing, or T's settings (D's, tuned on D's edges, §7.1 point
+  4) may not suit C's recharge edges. Either way the claim stays conditional: D's right reasons need the graph to be right
+  about the other mechanisms too, and the twin cannot check that for the real aquifer.
+- **Realised pumping share** in G is 0.283, against about 0.21 elsewhere. The dial sets the pumping contribution's own
+  variance, and the realised share is taken of the summed clean signal, which depends on how the channels co-vary (here,
+  with a recharge built on C's edges).
+- Every arm gets the direction of the −20 % response right in every well of every slice (1.0), and the sign-violation
+  rate is 0 everywhere, as the hard signs require. D's seed spread stays at 0.007–0.010.
+- **For the paper:** the base cell carries the claim; the π slices are its dose–response, independent timing rules out
+  the timing confound, and G is the stated limit.
+- **Cost:** base and slices together ran on one TPU v5e1 runtime from 17:37 to 22:04 UTC. The watcher pulled at 22:10 and
+  stopped the session; the balance went from 118.65 to 102.93 units (≈ 15.7 used; ≈ 18 expected).

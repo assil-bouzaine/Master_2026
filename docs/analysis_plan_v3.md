@@ -307,6 +307,8 @@ Decided by Assil on 2026-11-28, evening (AskUserQuestion, recommendation first; 
    (the two trials with it). Next: measure where the time goes, try mixed precision and smaller settings, and
    bring Assil a full cost estimate before it restarts; §6 is unchanged until then.
 
+2b. **Decided by Assil on 2026-12-05** (cost estimate of item 2 delivered: about 12.5 L4-hours, about 34 units, for the full plan with widths 16/32/64; about 8.6 h, about 23 units, without width 64): **the black-box tuning waits for Gate R3** (the twin v2 verdict). The search space of §6 and T95 is unchanged; the choice between the full space and the reduced one is taken then, before any black-box trial.
+
 Written on 2026-12-03 (Claude, before any ladder fit; §4 does not fix these details):
 
 3. **The ablation ladder's settings and inputs.**

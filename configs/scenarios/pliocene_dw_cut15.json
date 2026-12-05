@@ -1,0 +1,45 @@
+{
+  "id": "pliocene_dw_cut15",
+  "title_en": "Pliocene drinking-water pumping cut by 15% within 5 km of NYLS-1 (summer 2020)",
+  "title_fr": "Réduction de 15 % des prélèvements d'eau potable du Pliocène à moins de 5 km de NYLS-1 (été 2020)",
+  "assumptions": {
+    "en": [
+      "Groundwater drinking-water abstraction at facilities attributed (confident or probable) to the Pliocene multilayer within 5 km of 10964X0119/NYLS-1 is multiplied by 0.85 during 2020-06-01 to 2020-09-30; all other weeks, facilities, weather, river, and canal inputs are unchanged.",
+      "Model parameters, graph structure, and fixed training-period centres stay identical to the baseline checkpoint; only the routed pumping series change.",
+      "Pumping effects in this model are identified from between-year and between-well variation under the dataset's seasonal drinking-water spread, not from a controlled field experiment.",
+      "Only wells connected to the selected facilities in the model's graph can move; unconnected wells have zero change by construction, not evidence of no physical effect."
+    ],
+    "fr": [
+      "Les prélèvements souterrains d'eau potable des ouvrages attribués (confiance élevée ou probable) au multicouche pliocène à moins de 5 km de 10964X0119/NYLS-1 sont multipliés par 0,85 du 2020-06-01 au 2020-09-30 ; toutes les autres semaines, ouvrages, forçages météorologiques, cours d'eau et canaux restent inchangés.",
+      "Les paramètres du modèle, la structure du graphe et les centres fixes de la période d'apprentissage restent identiques au modèle de référence ; seules les séries de prélèvements acheminées changent.",
+      "Les effets de prélèvement de ce modèle sont identifiés à partir de la variabilité interannuelle et inter-ouvrages sous le profil saisonnier d'eau potable du jeu de données, et non d'une expérience de terrain.",
+      "Seuls les piézomètres reliés aux ouvrages sélectionnés dans le graphe du modèle peuvent réagir ; les piézomètres non reliés ont une variation nulle par construction, et non la preuve d'une absence d'effet physique."
+    ]
+  },
+  "changes": [
+    {
+      "stress": "pumping",
+      "selector": {
+        "use": [
+          "drinking water"
+        ],
+        "unit_group": [
+          "Pliocene multilayer"
+        ],
+        "confidence": [
+          "confident",
+          "probable"
+        ],
+        "within_km_of_well": {
+          "well": "10964X0119/NYLS-1",
+          "radius_km": 5.0
+        }
+      },
+      "factor": 0.85,
+      "period": {
+        "start": "2020-06-01",
+        "end": "2020-09-30"
+      }
+    }
+  ]
+}

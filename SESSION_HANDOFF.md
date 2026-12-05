@@ -31,39 +31,50 @@ date.
 
 ---
 
-## ▶ START HERE (2026-12-05, ≈ 18:20 local)
+## ▶ START HERE (end of the session of 2026-12-05, ≈ 22:10 local)
 
-**Gate R3 PASSED (2026-12-05 ≈ 21:50 local):** twin v2 base cell, D below C in 30 of 30 worlds (p = 9.3e-10); `docs/results_twin_v5.md`, `docs/gate_r3_checklist.md`, step 16 note. The slices are still running on `dg` (watcher); when they finish, rerun `PFE_DATASET=v5 .venv/bin/python -m src.analysis.twin_v2_report` (both runs) and commit. **Decided by Assil ≈ 21:55 local:** R4 starts **tomorrow morning (2026-12-06)** with the launch sheet (`docs/v5_runs.md` §7: Colab TPU `r4a` for M1, M2, M4a with a watcher; Kaggle for K_ref, M3, M5, M6, L); the black box gets the **full search space** after R4's Colab part (plan v3 §9 item 2c). Nothing more runs tonight except the twin's slices.
+**State at the stop**
+- **Gate R3 PASSED** (2026-12-05): twin v2 base cell, D's pumping-contribution error below C's in **30 of 30** worlds
+  (one-sided sign test p = 9.3e-10; median error C 0.335, D 0.229, oracle T 0.218; seed spread D 0.007, C 0.017; drought
+  log RMSE D/C −0.035, interval across 0). `docs/results_twin_v5.md`, `docs/gate_r3_checklist.md`, step 16 note (last
+  section), explainer updated.
+- **Still running:** the twin's descriptive slices (40 worlds) on Colab `dg` (TPU v5e1, 3.43 units/h, up since 17:37 UTC;
+  expected end ≈ 22:45–23:15 UTC). The watcher `colab-watch-dg` (systemd user unit; blocks sleep and lid suspend) pulls
+  every 15 min, makes the final pull and **stops `dg` by itself**; it force-stops after 10 h (≈ 03:38 UTC). **The laptop
+  must stay on, plugged in and online until then.** Check: `systemctl --user status colab-watch-dg`,
+  `tail results/_colab_cli/dg/watch.log` (expect "final pull done" then "stop exit 0"). If the watcher died:
+  `.venv/bin/python -m scripts.colab_cli pull dg`, then `.venv/bin/python -m scripts.colab_cli stop dg`.
+- **Workers:** stopped at Assil's request after their tasks; T108–T119 all reviewed and committed; none open.
+- **Git:** pushed at ≈ 21:20 local (branch and tag `analysis-plan-v3`); the commits since (Gate R3, notes, explainer,
+  decisions, this file) are **local**: push when Assil says so.
 
-**Pushed ≈ 21:20 local at Assil's request:** branch `master_2026_fixes` (79 commits, up to `4f962f1`) and the tag `analysis-plan-v3`; authorship checked (assil-bouzaine only, no attribution lines, no data).
+**Next session, in order**
+1. Check the twin's end (above). Then `PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m
+   src.analysis.twin_v2_report` (no argument: both runs) → `docs/results_twin_v5.md` with the slices; add the slices'
+   reading to the step 16 note (descriptive only: π 0.1, π 0.5, independent timing, G); commit.
+2. **R4, the morning of 2026-12-06 (Assil's decision):** follow `docs/v5_runs.md` §7 exactly. Colab TPU `r4a`:
+   `push-cpu ... --steps p5_queue --env P5_CONFIRMED=1 'P5_QUEUE_STEPS=p5_M1 p5_M2 p5_M4a' P5_PARALLEL=24`, its own watcher;
+   then `rq2_soft_select` and M4b. Kaggle: `kaggle_cpu push --dataset v5 --steps p5_queue --budget 11 --env P5_CONFIRMED=1
+   --env 'P5_QUEUE_STEPS=p5_K_ref p5_M3 p5_M5 p5_M6 p5_L' --env P5_PARALLEL=4` (one `--env` per value). CPU baselines on
+   `r4a` after its queue; GPU baselines on an L4 `r4g` (`make_gpu_bundle.py`, the default `V5_STEPS`). Open the two
+   workers at the start (rules) only if there is work for them.
+3. **Black box:** full search space (plan v3 §9 item 2c) on an L4, after R4's Colab part (≈ 34 units).
+4. Then R5 on the real runs: explanations (T110), black-box XAI and benchmark (T111, T113), case studies, what-if (T114,
+   T118). Open the test windows (`TEST_WINDOWS_OPEN` in the dashboard, `--allow-test-period` in the what-if tools) only
+   after R4's runs are scored.
 
-**Running:** twin v2 rerun on Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; balance 118.65 at the start), job
-`twin_v2_all` started 2026-12-05 17:37 UTC from HEAD (`a64493d` code; expected ≈ 5.2 h, ≈ 18 units). Watcher
-`colab-watch-dg` (systemd user unit, blocks sleep and lid suspend): pulls every 15 min, stops `dg` after the final
-pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watch-dg`). Then `PFE_DATASET=v5
-.venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
-to 0.8.1 (0.8.0 got HTTP 403 on ssh); `colab_cli` now serialises every `colab` call (global lock, `ad3a742`).
-**Workers:** committed today after review: T111 (black-box XAI code), T112 (dashboard map + console), T113 (black-box
-pumping split), T115 (dashboard explanations tab). **Assil ≈ 20:00 UTC: after the running worker tasks finish, stop the workers (no new task) and keep waiting for the Colab twin.** **Workers stopped ≈ 21:10 UTC (Assil's instruction), after T114, T116, T117, T118, T119 were reviewed and committed** (what-if engine, CQ10 < 1 s, in-memory console store, CQ16 crop scenarios, offline backup); nothing open. Earlier: **Running at ≈ 19:30 UTC:** `neon` → T114 (what-if engine,
-`src/explain/whatif.py`, `configs/scenarios/`), `sol` → T116 (CQ10 provenance query < 1 s: bounded context copy in
-`result_graph.py`). Review both reports when they arrive (`results/_agents/reports/T114.md`, `T116.md`). captum 0.9.0,
-streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`).
-**Kaggle v5 ✅:** wheel dataset `pfe-wheels-cp313-v5` (69 wheels); preflight `prepare_check` passed (kernel version 2,
-19:03 UTC; version 1 failed on Kaggle dropping "+" from `torch-2.14.1+cpu`, fixed `d15d6b3`).
-**Decided by Assil 2026-12-05:** the black-box tuning waits for Gate R3 (plan v3 §9 item 2b). **R4 launch sheet** ready:
-`docs/v5_runs.md` §7 (dry-run counts: Colab 620 fits ≈ 17 units, Kaggle 220 fits ≈ 10.5 h).
-Gate R3 checklist: criteria 1–3 ✅ (1 rerun after T103 recorded), 4 = the twin. Since 2026-12-03:
-- **Twin v2 results LOST.** The `dg` run finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 2026-12-03 16:50 UTC),
-  then waited for the final pull; the session that was to pull it had ended, the local `colab exec` lost its
-  connection at 17:56 UTC and Colab deleted the runtime (`results/_colab_cli/dg/exec.log`). ≈ 18 units spent for
-  nothing. **To rerun** (same bundle `results/_colab_cli/dg/twin_v2_bundle_2026-12-03c.zip` or a fresh one from HEAD:
-  T108/T110 do not touch the twin), **with a watcher that outlives the Claude session** (`systemd-run --user`: poll
-  `status`, `pull` on end, then `stop`); laptop awake and plugged in. Waiting for Assil's go.
-- `prof` (black-box L4 profile) was pulled 2026-12-03 14:22 and stopped; its reading is in commit `11e387e`.
-- T108 (sol, Kaggle for v5) and T110 (neon, R5.1 explanations + CQ10 result graph) reviewed, tests rerun
-  (`results/logs/review_2026-12-05/`), committed `c7d9339`, `b2db359`. T110's open points (report, "Doubts"):
-  `average_forcing` mapped to `lulcw:TrainingSeasonalMean`; `startSdM` 0.0 on 1-seed runs; withheld statements get a
-  plain notice; window SGI = mean of monthly SGI; the 26 Nov smoke run predates T74 (C2-1 canal slot drift, 0.567 m).
+**Open points (small)**
+- `cq16_scenario.rq`'s `abstractionChangeM3` is the *potential* change (share × demand), not the applied one after
+  clipping or with an empty facility pathway: word it as potential or add the applied value (ontology/query gates).
+- CQ12 has no status query (the dashboard says so). The offline backup (`python -m src.dashboard.offline`, ignored by git)
+  should be opened once in a browser before the defence. T110's four doubts (session log below).
+
+**Compute:** Colab balance ≈ 100 units after the twin (118.65 at its start). Colab CLI 0.8.1; `colab_cli` serialises its
+`colab` calls (global lock); every long job gets `scripts/colab_watch.sh`. Kaggle v5 works (preflight passed; wheel
+dataset `pfe-wheels-cp313-v5`).
+
+**Waiting for Assil:** the Manouba papers (from the professor), the Track 1 pilot review, the AGROVOC labels, the
+dashboard's French question titles, the defence date.
 
 ## Earlier START HERE (session of 2026-12-03; checkpoint ≈ 14:15 local)
 
@@ -161,6 +172,39 @@ session is not stored anywhere (`sudo -k` run at the end).
 ---
 
 ## Session log
+
+### 2026-12-05 (Claude Opus 5.5, from ≈ 18:00 local; details as written during the session)
+**Gate R3 PASSED (2026-12-05 ≈ 21:50 local):** twin v2 base cell, D below C in 30 of 30 worlds (p = 9.3e-10); `docs/results_twin_v5.md`, `docs/gate_r3_checklist.md`, step 16 note. The slices are still running on `dg` (watcher); when they finish, rerun `PFE_DATASET=v5 .venv/bin/python -m src.analysis.twin_v2_report` (both runs) and commit. **Decided by Assil ≈ 21:55 local:** R4 starts **tomorrow morning (2026-12-06)** with the launch sheet (`docs/v5_runs.md` §7: Colab TPU `r4a` for M1, M2, M4a with a watcher; Kaggle for K_ref, M3, M5, M6, L); the black box gets the **full search space** after R4's Colab part (plan v3 §9 item 2c). Nothing more runs tonight except the twin's slices.
+
+**Pushed ≈ 21:20 local at Assil's request:** branch `master_2026_fixes` (79 commits, up to `4f962f1`) and the tag `analysis-plan-v3`; authorship checked (assil-bouzaine only, no attribution lines, no data).
+
+**Running:** twin v2 rerun on Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; balance 118.65 at the start), job
+`twin_v2_all` started 2026-12-05 17:37 UTC from HEAD (`a64493d` code; expected ≈ 5.2 h, ≈ 18 units). Watcher
+`colab-watch-dg` (systemd user unit, blocks sleep and lid suspend): pulls every 15 min, stops `dg` after the final
+pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watch-dg`). Then `PFE_DATASET=v5
+.venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
+to 0.8.1 (0.8.0 got HTTP 403 on ssh); `colab_cli` now serialises every `colab` call (global lock, `ad3a742`).
+**Workers:** committed today after review: T111 (black-box XAI code), T112 (dashboard map + console), T113 (black-box
+pumping split), T115 (dashboard explanations tab). **Assil ≈ 20:00 UTC: after the running worker tasks finish, stop the workers (no new task) and keep waiting for the Colab twin.** **Workers stopped ≈ 21:10 UTC (Assil's instruction), after T114, T116, T117, T118, T119 were reviewed and committed** (what-if engine, CQ10 < 1 s, in-memory console store, CQ16 crop scenarios, offline backup); nothing open. Earlier: **Running at ≈ 19:30 UTC:** `neon` → T114 (what-if engine,
+`src/explain/whatif.py`, `configs/scenarios/`), `sol` → T116 (CQ10 provenance query < 1 s: bounded context copy in
+`result_graph.py`). Review both reports when they arrive (`results/_agents/reports/T114.md`, `T116.md`). captum 0.9.0,
+streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`).
+**Kaggle v5 ✅:** wheel dataset `pfe-wheels-cp313-v5` (69 wheels); preflight `prepare_check` passed (kernel version 2,
+19:03 UTC; version 1 failed on Kaggle dropping "+" from `torch-2.14.1+cpu`, fixed `d15d6b3`).
+**Decided by Assil 2026-12-05:** the black-box tuning waits for Gate R3 (plan v3 §9 item 2b). **R4 launch sheet** ready:
+`docs/v5_runs.md` §7 (dry-run counts: Colab 620 fits ≈ 17 units, Kaggle 220 fits ≈ 10.5 h).
+Gate R3 checklist: criteria 1–3 ✅ (1 rerun after T103 recorded), 4 = the twin. Since 2026-12-03:
+- **Twin v2 results LOST.** The `dg` run finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 2026-12-03 16:50 UTC),
+  then waited for the final pull; the session that was to pull it had ended, the local `colab exec` lost its
+  connection at 17:56 UTC and Colab deleted the runtime (`results/_colab_cli/dg/exec.log`). ≈ 18 units spent for
+  nothing. **To rerun** (same bundle `results/_colab_cli/dg/twin_v2_bundle_2026-12-03c.zip` or a fresh one from HEAD:
+  T108/T110 do not touch the twin), **with a watcher that outlives the Claude session** (`systemd-run --user`: poll
+  `status`, `pull` on end, then `stop`); laptop awake and plugged in. Waiting for Assil's go.
+- `prof` (black-box L4 profile) was pulled 2026-12-03 14:22 and stopped; its reading is in commit `11e387e`.
+- T108 (sol, Kaggle for v5) and T110 (neon, R5.1 explanations + CQ10 result graph) reviewed, tests rerun
+  (`results/logs/review_2026-12-05/`), committed `c7d9339`, `b2db359`. T110's open points (report, "Doubts"):
+  `average_forcing` mapped to `lulcw:TrainingSeasonalMean`; `startSdM` 0.0 on 1-seed runs; withheld statements get a
+  plain notice; window SGI = mean of monthly SGI; the 26 Nov smoke run predates T74 (C2-1 canal slot drift, 0.567 m).
 
 ### 2026-11-28 (Claude Opus 5.5, from ≈ 12:50 local time)
 - Assil: "before we continue tell me what do u need from me in easy words and give me instructions one by one and in

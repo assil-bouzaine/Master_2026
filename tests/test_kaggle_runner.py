@@ -568,6 +568,25 @@ def test_v5_offline_install(root):
     print(" 13. v5 preflight imports the CPU modules offline and rejects a mismatched torch pin.")
 
 
+def test_wheel_name_restore(root):
+    """Kaggle drops "+" from uploaded file names; the kernel links the wheel back under its real name."""
+    inputs, links = root / "inputs", root / "links"
+    inputs.mkdir(parents=True)
+    names = ["torch-2.14.1cpu-cp313-cp313-manylinux_2_28_x86_64.whl", "torch_geometric-2.8.1-py3-none-any.whl",
+             "numpy-2.2.6-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+             "torch-2.14.1+cpu-cp313-cp313-manylinux_2_28_x86_64.whl"]
+    for name in names:
+        (inputs / name).write_bytes(name.encode())
+    out = remote.restore_local_versions([inputs / n for n in names], links)
+    assert [p.name for p in out] == ["torch-2.14.1+cpu-cp313-cp313-manylinux_2_28_x86_64.whl", names[1], names[2],
+                                     names[3]]
+    assert out[0].is_symlink() and out[0].read_bytes() == names[0].encode()
+    assert out[1] == inputs / names[1] and out[3] == inputs / names[3]     # untouched when nothing was lost
+    again = remote.restore_local_versions([inputs / names[0]], links)       # idempotent
+    assert again[0] == out[0] and again[0].read_bytes() == names[0].encode()
+    print(" 14. A wheel whose \"+\" Kaggle dropped (torch-2.14.1cpu) is linked back as torch-2.14.1+cpu for pip.")
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -587,4 +606,5 @@ if __name__ == "__main__":
         test_v5_resources(root / "v5_resources")
         test_v5_wheels(root / "v5_wheels")
         test_v5_offline_install(root / "v5_install")
+        test_wheel_name_restore(root / "wheel_names")
     print("test_kaggle_runner: all checks passed")

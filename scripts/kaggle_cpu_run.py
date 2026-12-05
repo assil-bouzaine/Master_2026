@@ -113,6 +113,28 @@ def read_pins():
                            .read_text(), flags=re.M))
 
 
+# Kaggle's dataset upload drops "+" from file names: torch-2.14.1+cpu-...whl arrives as torch-2.14.1cpu-...whl,
+# which pip refuses ("invalid version"; first v5 preflight, 2026-12-05). Link such wheels back under their real name.
+LOCAL_VERSION = re.compile(r"^(?P<dist>[^-]+)-(?P<base>\d+(?:\.\d+)*)(?P<label>cpu|cu\d+|rocm[\d.]+)-(?P<rest>.+\.whl)$")
+WHEEL_LINKS = Path(os.environ.get("PFE_WHEEL_LINKS", "/tmp/pfe_wheels"))
+
+
+def restore_local_versions(wheels, folder):
+    """Return the wheel paths, with any wheel whose local version label lost its "+" linked under its real name."""
+    out = []
+    for wheel in wheels:
+        m = LOCAL_VERSION.match(wheel.name)
+        if m is None:
+            out.append(wheel)
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        link = folder / f"{m['dist']}-{m['base']}+{m['label']}-{m['rest']}"
+        link.unlink(missing_ok=True)
+        link.symlink_to(wheel.resolve())
+        out.append(link)
+    return out
+
+
 def install():
     """Install into PINS from the attached wheels or from PyPI and check the versions."""
     online = os.environ.get("PIP_ONLINE") == "1"
@@ -131,6 +153,7 @@ def install():
         wheels = sorted({w.name: w for w in INPUT.rglob("*.whl")}.values())
         if not wheels:
             sys.exit(f"no wheels under {INPUT}: attach the dataset made by kaggle_cpu.py wheels")
+        wheels = restore_local_versions(wheels, WHEEL_LINKS)
         options = ["-q", "--no-index", "--no-deps", "--upgrade", "--target", str(PINS), *map(str, wheels)]
         installed = f"{len(wheels)} wheels"
     r = subprocess.run([sys.executable, "-m", "pip", "install", *options], capture_output=True, text=True)

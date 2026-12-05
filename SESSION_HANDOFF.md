@@ -40,7 +40,7 @@ pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watc
 .venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
 to 0.8.1 (0.8.0 got HTTP 403 on ssh); `colab_cli` now serialises every `colab` call (global lock, `ad3a742`).
 **Workers:** committed today after review: T111 (black-box XAI code), T112 (dashboard map + console), T113 (black-box
-pumping split), T115 (dashboard explanations tab). **Assil ≈ 20:00 UTC: after the running worker tasks finish, stop the workers (no new task) and keep waiting for the Colab twin.** **Running at ≈ 19:30 UTC:** `neon` → T114 (what-if engine,
+pumping split), T115 (dashboard explanations tab). **Assil ≈ 20:00 UTC: after the running worker tasks finish, stop the workers (no new task) and keep waiting for the Colab twin.** **Workers stopped ≈ 21:10 UTC (Assil's instruction), after T114, T116, T117, T118, T119 were reviewed and committed** (what-if engine, CQ10 < 1 s, in-memory console store, CQ16 crop scenarios, offline backup); nothing open. Earlier: **Running at ≈ 19:30 UTC:** `neon` → T114 (what-if engine,
 `src/explain/whatif.py`, `configs/scenarios/`), `sol` → T116 (CQ10 provenance query < 1 s: bounded context copy in
 `result_graph.py`). Review both reports when they arrive (`results/_agents/reports/T114.md`, `T116.md`). captum 0.9.0,
 streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`).

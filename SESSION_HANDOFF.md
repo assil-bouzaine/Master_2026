@@ -33,6 +33,8 @@ date.
 
 ## ▶ START HERE (2026-12-05, ≈ 18:20 local)
 
+**Gate R3 PASSED (2026-12-05 ≈ 21:50 local):** twin v2 base cell, D below C in 30 of 30 worlds (p = 9.3e-10); `docs/results_twin_v5.md`, `docs/gate_r3_checklist.md`, step 16 note. The slices are still running on `dg` (watcher); when they finish, rerun `PFE_DATASET=v5 .venv/bin/python -m src.analysis.twin_v2_report` (both runs) and commit. Next: Assil's go for R4 (`docs/v5_runs.md` §7) and his choice of the black box's search space.
+
 **Pushed ≈ 21:20 local at Assil's request:** branch `master_2026_fixes` (79 commits, up to `4f962f1`) and the tag `analysis-plan-v3`; authorship checked (assil-bouzaine only, no attribution lines, no data).
 
 **Running:** twin v2 rerun on Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; balance 118.65 at the start), job

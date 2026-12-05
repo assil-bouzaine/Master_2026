@@ -110,7 +110,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 | Step | Task | Owner | Status |
 |---|---|---|---|
 | 5.1 | `src/explain/result_graph.py`: runs, heads, contributions, statements as `lulcw-xai` RDF; CQ10 shapes | C, N | ✅ code (T110, committed `b2db359` 2026-12-05): the explanation pipeline reads Hybrid-GNN v2 runs (three recharge channels, basin canals, checkpoint replay), `result_graph.py` writes and validates a run's CQ10 facts; tested on synthetic runs and the 26 Nov smoke run (validation window only); real runs after R4 |
-| 5.2 | Case studies (NYLS-1 2024 vs average and vs 2023; 2023 drop; C2-1 canal) + what-if explanations | C | ⬜ |
+| 5.2 | Case studies (NYLS-1 2024 vs average and vs 2023; 2023 drop; C2-1 canal) + what-if explanations | C | 🔄 what-if engine ✅ code (T114, `e751c5b`: pumping and canal scenarios through the unchanged `prepare()`, exact per-channel split, validation windows until Gate R3); crop-change scenarios + CQ16 facts 🔄 (T118); case studies wait for R4's runs |
 | 5.3 | Integrated Gradients + GNNExplainer on the black box; fidelity+/−, deletion curves; Adebayo randomisation check | N, C | 🔄 code: T111 (neon, from 2026-12-05; `src/explain/blackbox.py`, `src/explain/xai_bench.py`; captum 0.9.0 pinned); tests only until R4's black-box runs exist |
 
 ### R6 — dashboard (SO5, CQ16)

@@ -116,7 +116,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 ### R6 — dashboard (SO5, CQ16)
 | Step | Task | Owner | Status |
 |---|---|---|---|
-| 6.1 | Streamlit, 4 tabs: map (Roussillon + Manouba), explanation explorer, CQ query console, what-if simulator | N, C | 🔄 part 1 ✅ (T112, `4764dec`): skeleton, map tab, query console; part 2 ✅ (T115): explanation explorer, test windows refused until Gate R3; tab 4 (what-if) waits for the engine (T114); **open for Gate R6:** the CQ10 provenance query copies the whole graph into a temporary store (≈ 17 s; the gate asks < 1 s) |
+| 6.1 | Streamlit, 4 tabs: map (Roussillon + Manouba), explanation explorer, CQ query console, what-if simulator | N, C | 🔄 part 1 ✅ (T112, `4764dec`): skeleton, map tab, query console; part 2 ✅ (T115): explanation explorer, test windows refused until Gate R3; tab 4 (what-if) waits for the engine (T114); CQ10 provenance < 1 s ✅ (T116, `4e661ea`: bounded context copy, 61 ms on the smoke run, identical rows to the full copy); **open for Gate R6:** a few console queries take 1.5–2.3 s on the disk store (in-memory store by default: T117) |
 | 6.2 | Offline HTML backup; explainer update (v4 → v5) | S, C | ⬜ |
 
 ### R7 — final technical lock

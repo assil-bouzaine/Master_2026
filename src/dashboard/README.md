@@ -187,3 +187,78 @@ reported because it may include one-off costs. Run this check without other
 heavy work. Store load time and Linux headless-app process peak RSS are
 printed too; RSS includes the test harness and imported pipeline libraries.
 The checks also open the disk option and compare its CQ10 answers with memory.
+
+## Offline defence backup (R6.2)
+
+Build the backup from the repository root with the installed environment:
+
+```sh
+PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m src.dashboard.offline
+```
+
+The default output is `reports/dashboard_offline/index.html`. Use
+`--out /path/to/index.html` to choose another destination. Copy that one file
+to the defence machine and open it directly in a browser. It needs no server,
+Python installation or network. Plotly is inlined once with
+`include_plotlyjs=True`; there are no external scripts, fonts, images or tiles.
+The English/Français selector switches embedded interface text, questions,
+chart labels and explanation statements. Result columns and evidence retain
+their source wording, as in the live app. French questions still need review.
+
+The map places all 65 wells on equal-aspect longitude/latitude axes. Its
+stored IPS colours, eight-week freshness rule and tooltip fields match tab 1.
+Grey outlines come from the validated graph's GeoSPARQL WKT geometries of
+elementary polygons where a unit is first in the BD LISA stack. Their embedded
+Lambert-93 CRS is transformed locally to WGS84. All polygon rings are retained;
+these outlines show mapped surface units, including confining units, rather
+than the full underground extent of an aquifer. The initial view covers the
+wells, with a small margin; zoom out to inspect more distant outcrops.
+
+Click a core-well point or use the list to jump to its section. Every core
+well has its five-year observed hydrograph and tab 1's CQ1 assignments/stack
+and CQ14 setting/status tables. Other wells retain their map tooltips.
+Charts below the map render as they enter view to keep opening the file fast.
+
+For NYLS-1 and C2-1 the frozen console contains every active card, with the
+same defaults and calls as tab 3: monitored unit from CQ1, year 2024, main
+policy, radius 5000 m, train window, restriction dates 2023-07-01 through
+2023-09-30, seasons 2017–2025 and the first sorted independent CQ13 pair.
+Every query has its measured build-time duration, complete answer table and
+returned status badges. CQ12 still has no status query; the file says so.
+Inactive CQ10/CQ16 console cards are omitted. CQ10 is included with the
+explanation. This is a snapshot; browser interactions do not rerun SPARQL.
+
+`src/dashboard/offline.py:EXPLANATIONS` lists saved runs, wells and windows
+to include. Its initial entry is `_smoke/hgnn_D`, NYLS-1,
+2020-06-01 through 2020-09-30, labelled **smoke run: structure only, numbers
+meaningless** in both languages. It uses the pipeline's contributions chart,
+full-precision contribution table, statements, all supplied driver records,
+full Markdown report and CQ10 answers/timings. No model is fitted. The live
+tab's validation-window guard applies here too; later R4/R5 cases must wait
+for the lead to open test windows after Gate R3.
+
+The header records dataset v5, the graph release time, the code commit and
+dirty flag, and the UTC build time. The code identifier uses the repository's
+`git_version` convention: dirty source includes a hash of its uncommitted
+changes. Embedded metadata also records release file hashes and outline
+provenance. Footer caveats preserve the live dashboard's limitations.
+Original query rows and report data are embedded as inert JSON for auditing;
+evidence IRIs are text, not links or resources. Rebuild after changing data,
+graph releases or run files. The builder prints the output size and elapsed
+time; the target is about three minutes.
+
+Run the offline and live regression checks separately, without a network:
+
+```sh
+PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_dashboard_offline
+PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_dashboard
+```
+
+The offline check blocks Python socket connections, parses the whole file
+with `html.parser`, rejects external resource references while allowing
+literal IRIs, and parses all Plotly JSON blocks with strict JSON numbers.
+It checks all map points, every core hydrograph/context table, all 80 query
+answers against direct `cq.ask` calls, the smoke explanation against
+`build_report_data`, and CQ10 against the result graph pipeline. It prints
+the single file's size and build time. This check does not execute browser
+JavaScript or claim a visual browser inspection.

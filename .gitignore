@@ -43,3 +43,6 @@ paper/*.toc
 paper/*.synctex.gz
 paper/*.xdv
 paper/*.pdf
+
+# Generated defence backup of the dashboard (src/dashboard/offline.py; ~16 MB, rebuilt on demand)
+reports/dashboard_offline/

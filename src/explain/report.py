@@ -56,6 +56,7 @@ from src.explain.contributions import (
     _run_dir,
     decompose,
     load_groups,
+    simulated_heads,
 )
 from src.explain.statements import (
     _date_range,
@@ -161,6 +162,13 @@ _ASSOC_TYPE_LABEL = {
     "OverCover": {"en": "over cover", "fr": "sur la couverture"},
     "DocumentedLateral": {"en": "documented lateral", "fr": "latéral documenté"},
 }
+
+_RECHARGE_REL_LABEL = {
+    "recharge": {"en": "local outcrop", "fr": "affleurement local"},
+    "recharge_unitwide": {"en": "regional outcrop", "fr": "affleurement régional"},
+    "recharge_leakage": {"en": "overlying leakage", "fr": "drainance sus-jacente"},
+}
+_RECHARGE_REL_RANK = {"recharge": 0, "recharge_unitwide": 1, "recharge_leakage": 2}
 
 _AQUIFER_GROUP_EXTRA = {
     "other": ("other", "autre"),
@@ -392,14 +400,7 @@ def _simulated_and_observed(
     with the well's frozen training-period observed reference and placeholder-masked observations.
     """
     t_start, t_end = _parse_window(target)
-    pred_path = run_dir / "predictions.parquet"
-    pred = pd.read_parquet(pred_path)
-    if "task" in pred.columns:
-        pred = pred[pred["task"] == "simulation"]
-    if "horizon" in pred.columns:
-        pred = pred[pred["horizon"] == 0]
-    pred = pred[pred["code_bss"] == well][["code_bss", "week", "pred"]].copy()
-    pred["week"] = pd.to_datetime(pred["week"])
+    pred = simulated_heads(run_dir, wells=[well], dataset=dataset, dataset_dir=dataset_dir)
     pred_win = pred[pred["week"].between(t_start, t_end)].sort_values("week")
 
     heads = _load_masked_heads(dataset, dataset_dir)
@@ -653,12 +654,21 @@ def _summarize_records(
         elif group == "recharge":
             cells: list[dict[str, Any]] = []
             if not sub.empty:
-                for (code, via), grp in sub.groupby(["driver_code", "via_code"], dropna=False, sort=False):
+                has_rel = "relation" in sub.columns
+                grp_cols = ["relation", "driver_code", "via_code"] if has_rel else ["driver_code", "via_code"]
+                for key, grp in sub.groupby(grp_cols, dropna=False, sort=False):
+                    if has_rel:
+                        rel_val, code, via = key
+                        rel_s = str(rel_val) if pd.notna(rel_val) else "recharge"
+                    else:
+                        code, via = key
+                        rel_s = "recharge"
                     ws = grp["cell_weight"].dropna().to_numpy(dtype=float)
                     w = float(math.fsum(ws) / len(ws)) if len(ws) else float("nan")
                     via_s = str(via) if pd.notna(via) else None
                     cells.append(
                         {
+                            "relation": rel_s,
                             "driver_code": str(code),
                             "label": grp["label"].iloc[0] if pd.notna(grp["label"].iloc[0]) else str(code),
                             "cell_weight": w,
@@ -669,6 +679,7 @@ def _summarize_records(
                     )
                 cells.sort(
                     key=lambda r: (
+                        _RECHARGE_REL_RANK.get(r["relation"], 99),
                         -(r["cell_weight"] if np.isfinite(r["cell_weight"]) else -1.0),
                         r["driver_code"],
                     )
@@ -942,7 +953,10 @@ def build_report_data(
         import json
 
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-        recharge_rel = cfg.get("recharge_relation") or "recharge"
+        if meta.get("model") == "hybrid_gnn_v2":
+            recharge_rel = "recharge" if cfg.get("recharge_channels") == "local" else "all"
+        else:
+            recharge_rel = cfg.get("recharge_relation") or "recharge"
 
     chain_df: pd.DataFrame | None = None
     edge_weights: dict[str, float] = {}
@@ -1360,7 +1374,17 @@ def render_report(data: dict[str, Any], *, lang: str = "en") -> str:
                         else "Aucune maille météorologique n'est reliée à ce piézomètre."
                     )
                 else:
-                    if en:
+                    show_channel = any(
+                        c.get("relation") in ("recharge_unitwide", "recharge_leakage") for c in cells
+                    )
+                    if show_channel:
+                        if en:
+                            lines.append("| Channel | Weather cell | Weight | Outcrop unit |")
+                            lines.append("|---|---|---:|---|")
+                        else:
+                            lines.append("| Canal | Maille météo | Poids | Unité affleurante |")
+                            lines.append("|---|---|---:|---|")
+                    elif en:
                         lines.append("| Weather cell | Weight | Outcrop unit |")
                         lines.append("|---|---:|---|")
                     else:
@@ -1378,7 +1402,13 @@ def render_report(data: dict[str, Any], *, lang: str = "en") -> str:
                                 if en
                                 else "règle de distance (maille la plus proche)"
                             )
-                        lines.append(f"| `{c['driver_code']}` | {w_s} | {u_s} |")
+                        if show_channel:
+                            ch_lbl = _RECHARGE_REL_LABEL.get(c.get("relation", "recharge"), {}).get(
+                                lang, c.get("relation", "recharge")
+                            )
+                            lines.append(f"| {ch_lbl} | `{c['driver_code']}` | {w_s} | {u_s} |")
+                        else:
+                            lines.append(f"| `{c['driver_code']}` | {w_s} | {u_s} |")
 
             elif group == "river":
                 gauges = rec["gauges"]

@@ -51,6 +51,7 @@ What the graph holds for labels and volumes
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 import argparse
 import math
 from typing import Any
@@ -70,7 +71,10 @@ LULCW_NS = "https://w3id.org/lulcw#"
 GROUPS_PATH = ROOT / "configs" / "explain_groups.csv"
 VALID_POLICIES = ("main", "confident-only", "all-links")
 VALID_ARMS = ("D", "C")
-VALID_RECHARGE = ("recharge", "recharge_unitwide")
+VALID_RECHARGE = ("recharge", "recharge_unitwide", "recharge_leakage")
+ALL_RECHARGE = VALID_RECHARGE
+CANAL_BASIN_PREFIX = "canal:"
+CANAL_PLAIN_CODE = "canal-intakes:plain"
 WEIGHT_TOL = 1e-9
 
 REPORT_GROUP_ORDER = (
@@ -81,11 +85,21 @@ REPORT_GROUP_ORDER = (
     "canal",
 )
 _GROUP_RANK = {name: i for i, name in enumerate(REPORT_GROUP_ORDER)}
+_RELATION_RANK = {
+    "recharge": 0,
+    "recharge_unitwide": 1,
+    "recharge_leakage": 2,
+    "pumping": 3,
+    "pumping_unattributed": 4,
+    "river": 5,
+    "canal": 6,
+}
 
 # Export edge relation -> report_group (aligned with configs/explain_groups.csv).
 _EXPORT_TO_REPORT = {
     "recharge": "recharge",
     "recharge_unitwide": "recharge",
+    "recharge_leakage": "recharge",
     "pumping": "pumping_attributed",
     "pumping_unattributed": "pumping_unattributed",
     "river": "river",
@@ -109,6 +123,7 @@ _WATER_USE_LABEL = {
 
 COLUMNS = (
     "report_group",
+    "relation",
     "path",
     "influence",
     "driver_iri",
@@ -361,15 +376,54 @@ def _finalize_frame(rows: list[dict[str, Any]]) -> pd.DataFrame:
 
     df = df.assign(
         _grp_rank=df["report_group"].map(lambda g: _GROUP_RANK.get(g, 99)),
+        _rel_rank=df["relation"].map(lambda r: _RELATION_RANK.get(r, 99)),
         _neg_weight=-df["cell_weight"],
         _inf_sort=df["influence"].fillna(""),
     ).sort_values(
-        ["_grp_rank", "distance_m", "_neg_weight", "driver_code", "_inf_sort"],
-        ascending=[True, True, True, True, True],
+        ["_grp_rank", "_rel_rank", "distance_m", "_neg_weight", "driver_code", "_inf_sort"],
+        ascending=[True, True, True, True, True, True],
         na_position="last",
         kind="mergesort",
-    ).drop(columns=["_grp_rank", "_neg_weight", "_inf_sort"]).reset_index(drop=True)
+    ).drop(columns=["_grp_rank", "_rel_rank", "_neg_weight", "_inf_sort"]).reset_index(drop=True)
     return df
+
+
+def _resolve_recharge_relations(
+    recharge: str | Iterable[str] | None,
+    arm: str,
+    dataset: str,
+) -> tuple[str, ...]:
+    """Resolve ``recharge`` option to an ordered tuple of export recharge relations."""
+    if recharge is None:
+        if arm == "C":
+            return ("recharge",)
+        return ALL_RECHARGE if dataset >= "v5" else ("recharge",)
+    if isinstance(recharge, str):
+        if recharge == "all":
+            return ("recharge",) if arm == "C" else ALL_RECHARGE
+        if recharge not in VALID_RECHARGE:
+            raise ValueError(
+                f"Unknown recharge relation {recharge!r}: expected 'all' or one of {VALID_RECHARGE}"
+            )
+        if arm == "C" and recharge != "recharge":
+            raise ValueError(f"Arm C has no {recharge!r} relation")
+        return (recharge,)
+    rels = tuple(dict.fromkeys(str(r) for r in recharge))
+    if not rels:
+        raise ValueError("recharge must not be empty")
+    bad = [r for r in rels if r not in VALID_RECHARGE]
+    if bad:
+        raise ValueError(f"Unknown recharge relation(s) {bad}: expected subset of {VALID_RECHARGE}")
+    if arm == "C" and any(r != "recharge" for r in rels):
+        raise ValueError(f"Arm C supports only 'recharge', got {rels}")
+    return rels
+
+
+def _basin_canal_label(basin_code: str, base_label: str | None) -> str:
+    basin = basin_code[len(CANAL_BASIN_PREFIX):]
+    if base_label:
+        return f"{basin} basin canal diversions ({base_label})"
+    return f"{basin} basin canal intakes"
 
 
 def _chains_arm_d(
@@ -377,16 +431,28 @@ def _chains_arm_d(
     well_iri: str,
     policy: str,
     year: int | None,
-    recharge: str,
+    recharge_rels: tuple[str, ...],
     dataset: str,
     store: ox.Store,
     index: dict[str, Any],
+    *,
+    edges: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     groups = _load_explain_groups()
     cq_rows = [r for r in _run_cq08(store, well_iri, policy) if r["selected"]]
+    recharge_set = set(recharge_rels)
 
-    # Group selected CQ8 rows by (relation, driverCode) so recharge applies the exact same
-    # extent filter and MIN_CELL_SHARE cutoff as src/kg/export.py (Gate 3 point 12).
+    edges_d = _cached_edges("D", policy, dataset) if edges is None else edges
+    # Map v5 per-basin canal export node (canal:<basin>) for this well when present.
+    well_canal_edges = edges_d[(edges_d["dst"] == code_bss) & (edges_d["relation"] == "canal")]
+    basin_canal_code: str | None = None
+    if not well_canal_edges.empty:
+        first_src = str(well_canal_edges["src"].iloc[0])
+        if first_src.startswith(CANAL_BASIN_PREFIX):
+            basin_canal_code = first_src
+
+    # Group selected CQ8 rows by (relation, driverCode) so every recharge channel applies the
+    # exact same extent filter and MIN_CELL_SHARE cutoff as src/kg/export.py (Gate 3 point 12).
     selected_by_key: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for r in cq_rows:
         mech_local = local(r["mechanism"])
@@ -394,8 +460,8 @@ def _chains_arm_d(
         if rel == "recharge":
             is_unitwide = bool(r["extent"] and r["extent"].endswith("/forcing-cells"))
             rel = "recharge_unitwide" if is_unitwide else "recharge"
-            if rel != recharge:
-                continue
+        if rel in VALID_RECHARGE and rel not in recharge_set:
+            continue
         selected_by_key.setdefault((rel, r["driverCode"]), []).append(r)
 
     rows: list[dict[str, Any]] = []
@@ -407,6 +473,11 @@ def _chains_arm_d(
 
         report_group = _EXPORT_TO_REPORT[rel]
         ent_iri_fallback, label = index["entity_meta"].get(driver_code, (None, None))
+        out_driver_code = driver_code
+        if rel == "canal" and basin_canal_code is not None:
+            out_driver_code = basin_canal_code
+            label = _basin_canal_label(basin_canal_code, label)
+
         is_facility = report_group == "pumping_attributed"
         if is_facility:
             water_use, annual_vol, record_kind, vol_year = _facility_volume_and_use(
@@ -421,10 +492,11 @@ def _chains_arm_d(
             rows.append(
                 {
                     "report_group": report_group,
+                    "relation": rel,
                     "path": "knowledge graph",
                     "influence": inf_iri,
                     "driver_iri": driver_iri,
-                    "driver_code": driver_code,
+                    "driver_code": out_driver_code,
                     "label": label,
                     "water_use": water_use,
                     "mechanism": local(p["mechanism"]),
@@ -445,7 +517,6 @@ def _chains_arm_d(
             )
 
     # Unattributed pumping: defined by exclusion (facilities within 5 km not selected by policy).
-    edges_d = _cached_edges("D", policy, dataset)
     un_edges = edges_d[(edges_d["dst"] == code_bss) & (edges_d["relation"] == "pumping_unattributed")]
     un_driver_group = groups["pumping_unattributed"]["driver_group"]
     for e in un_edges.itertuples(index=False):
@@ -456,6 +527,7 @@ def _chains_arm_d(
         rows.append(
             {
                 "report_group": "pumping_unattributed",
+                "relation": "pumping_unattributed",
                 "path": "unattributed",
                 "influence": None,
                 "driver_iri": driver_iri,
@@ -488,9 +560,11 @@ def _chains_arm_c(
     year: int | None,
     dataset: str,
     index: dict[str, Any],
+    *,
+    edges: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     groups = _load_explain_groups()
-    edges_c = _cached_edges("C", policy, dataset)
+    edges_c = _cached_edges("C", policy, dataset) if edges is None else edges
     driver_rels = ("recharge", "pumping", "river", "canal")
     well_edges = edges_c[(edges_c["dst"] == code_bss) & (edges_c["relation"].isin(driver_rels))]
 
@@ -501,6 +575,10 @@ def _chains_arm_c(
         driver_group = groups[report_group]["driver_group"]
         code = str(e.src)
         driver_iri, label = index["entity_meta"].get(code, (None, None))
+        if rel == "canal" and driver_iri is None and code.startswith(CANAL_BASIN_PREFIX):
+            plain_iri, plain_lbl = index["entity_meta"].get(CANAL_PLAIN_CODE, (None, None))
+            driver_iri = plain_iri
+            label = _basin_canal_label(code, plain_lbl)
         if rel == "pumping":
             water_use, annual_vol, record_kind, vol_year = _facility_volume_and_use(code, year, index)
         else:
@@ -510,6 +588,7 @@ def _chains_arm_c(
         rows.append(
             {
                 "report_group": report_group,
+                "relation": rel,
                 "path": "distance rule",
                 "influence": None,
                 "driver_iri": driver_iri,
@@ -542,9 +621,10 @@ def chains(
     arm: str = "D",
     year: int | None = None,
     *,
-    recharge: str = "recharge",
+    recharge: str | Iterable[str] | None = None,
     dataset: str = DATASET,
     store: ox.Store | None = None,
+    edges: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Return the knowledge-graph records (or arm C distance-rule edges) behind one well's drivers.
 
@@ -562,21 +642,22 @@ def chains(
         Calendar year for facility annual abstraction volumes (m³) from the graph's
         ``lulcw:AnnualAbstractionRecord`` nodes. When ``None`` or absent in the graph,
         ``annual_volume_m3`` is ``NaN`` and ``record_kind`` is ``None``.
-    recharge : {"recharge", "recharge_unitwide"}, default "recharge"
-        Recharge relation for arm D (5 km search zone by default, or unit-wide sensitivity).
+    recharge : {"recharge", "recharge_unitwide", "recharge_leakage", "all"} or iterable or None
+        Recharge relation(s) for arm D. ``None`` selects all three v5 channels
+        (``recharge``, ``recharge_unitwide``, ``recharge_leakage``) when ``dataset >= "v5"``
+        and ``"recharge"`` for v4 (preserving v4 behaviour unchanged).
     dataset : str, default PFE_DATASET
-        Dataset release version (e.g. ``"v4"``).
+        Dataset release version (e.g. ``"v4"`` or ``"v5"``).
     store : pyoxigraph.Store or None, default None
         Optional pre-loaded store; defaults to the per-process cached store.
+    edges : pd.DataFrame or None, default None
+        Optional export edge table override (useful for isolated synthetic fixture tests).
     """
     if policy not in VALID_POLICIES:
         raise ValueError(f"Unknown policy {policy!r}: expected one of {VALID_POLICIES}")
     if arm not in VALID_ARMS:
         raise ValueError(f"Unknown arm {arm!r}: expected one of {VALID_ARMS}")
-    if recharge not in VALID_RECHARGE:
-        raise ValueError(f"Unknown recharge relation {recharge!r}: expected one of {VALID_RECHARGE}")
-    if arm == "C" and recharge != "recharge":
-        raise ValueError("Arm C has no 'recharge_unitwide' relation")
+    recharge_rels = _resolve_recharge_relations(recharge, arm, dataset)
     if year is not None and not isinstance(year, (int, np.integer)):
         raise TypeError(f"year must be an int or None, got {year!r}")
 
@@ -585,8 +666,10 @@ def chains(
     code_bss, well_iri = _resolve_well(well, index)
 
     if arm == "D":
-        return _chains_arm_d(code_bss, well_iri, policy, year, recharge, dataset, kg, index)
-    return _chains_arm_c(code_bss, policy, year, dataset, index)
+        return _chains_arm_d(
+            code_bss, well_iri, policy, year, recharge_rels, dataset, kg, index, edges=edges
+        )
+    return _chains_arm_c(code_bss, policy, year, dataset, index, edges=edges)
 
 
 def check_against_export(
@@ -594,14 +677,15 @@ def check_against_export(
     policy: str = "main",
     arm: str = "D",
     *,
-    recharge: str = "recharge",
+    recharge: str | Iterable[str] | None = None,
     dataset: str = DATASET,
     store: ox.Store | None = None,
     tol: float = WEIGHT_TOL,
 ) -> dict[str, Any]:
     """Verify that ``chains()`` cites the exact sources and recharge weights the model saw.
 
-    Checks for each driver relation (recharge, pumping, pumping_unattributed, river, canal) that:
+    Checks for each active driver relation (``recharge``, ``recharge_unitwide``,
+    ``recharge_leakage``, ``pumping``, ``pumping_unattributed``, ``river``, ``canal``) that:
     1. the set of driver codes in ``chains(well, policy, arm)`` equals the set of ``src`` nodes
        in ``edges_<arm>.parquet`` for ``dst == well``;
     2. every recharge cell's weight agrees with the export edge table within ``tol`` (default 1e-9).
@@ -611,23 +695,25 @@ def check_against_export(
     kg = cached_store(dataset) if store is None else store
     index = _store_index(kg)
     code_bss, _ = _resolve_well(well, index)
+    recharge_rels = _resolve_recharge_relations(recharge, arm, dataset)
 
-    df = chains(code_bss, policy=policy, arm=arm, recharge=recharge, dataset=dataset, store=kg)
+    df = chains(code_bss, policy=policy, arm=arm, recharge=recharge_rels, dataset=dataset, store=kg)
     edges = _cached_edges(arm, policy, dataset)
     well_edges = edges[edges["dst"] == code_bss]
 
     relation_pairs = (
-        (recharge, "recharge"),
+        *[(rel, "recharge") for rel in recharge_rels],
         ("pumping", "pumping_attributed"),
         ("pumping_unattributed", "pumping_unattributed"),
         ("river", "river"),
         ("canal", "canal"),
     )
 
-    counts: dict[str, int] = {}
+    counts_by_relation: dict[str, int] = {}
+    counts: dict[str, int] = {grp: 0 for grp in REPORT_GROUP_ORDER}
     max_weight_diff = 0.0
     for export_rel, report_group in relation_pairs:
-        got_sub = df[df["report_group"] == report_group]
+        got_sub = df[df["relation"] == export_rel]
         exp_sub = well_edges[well_edges["relation"] == export_rel]
         got_set = set(got_sub["driver_code"])
         exp_set = set(exp_sub["src"])
@@ -638,7 +724,8 @@ def check_against_export(
                 f"{code_bss} (arm={arm}, policy={policy}, relation={export_rel}): "
                 f"sources differ from export (only in chains: {only_got}; only in export: {only_exp})"
             )
-        counts[report_group] = len(got_set)
+        counts_by_relation[export_rel] = len(got_set)
+        counts[report_group] += len(got_set)
 
         if report_group == "recharge" and not exp_sub.empty:
             exp_weights = dict(zip(exp_sub["src"], exp_sub["weight"].astype(float)))
@@ -646,15 +733,17 @@ def check_against_export(
                 ws = grp["cell_weight"].to_numpy(dtype=float)
                 if np.isnan(ws).any():
                     raise AssertionError(
-                        f"{code_bss} (arm={arm}, policy={policy}): NaN cell_weight for {cell}"
+                        f"{code_bss} (arm={arm}, policy={policy}, relation={export_rel}): "
+                        f"NaN cell_weight for {cell}"
                     )
                 got_w = math.fsum(ws) / len(ws)
                 diff = abs(got_w - exp_weights[cell])
                 max_weight_diff = max(max_weight_diff, diff)
                 if diff > tol:
                     raise AssertionError(
-                        f"{code_bss} (arm={arm}, policy={policy}): recharge cell {cell} weight "
-                        f"{got_w:.12g} differs from export {exp_weights[cell]:.12g} (diff {diff:.2e} > {tol:.1e})"
+                        f"{code_bss} (arm={arm}, policy={policy}, relation={export_rel}): "
+                        f"recharge cell {cell} weight {got_w:.12g} differs from export "
+                        f"{exp_weights[cell]:.12g} (diff {diff:.2e} > {tol:.1e})"
                     )
 
     return {
@@ -662,6 +751,7 @@ def check_against_export(
         "policy": policy,
         "arm": arm,
         "counts": counts,
+        "counts_by_relation": counts_by_relation,
         "n_rows": int(len(df)),
         "max_recharge_weight_diff": max_weight_diff,
     }
@@ -768,9 +858,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--recharge",
-        default="recharge",
-        choices=VALID_RECHARGE,
-        help="Recharge relation for arm D (default: recharge).",
+        default=None,
+        choices=(*VALID_RECHARGE, "all"),
+        help="Recharge relation for arm D (default: all on v5, recharge on v4).",
     )
     parser.add_argument(
         "--dataset",

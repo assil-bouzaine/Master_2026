@@ -60,6 +60,7 @@ from src.explain.contributions import (
     _parse_window,
     _run_dir,
     decompose,
+    is_hybrid_gnn_config,
     load_groups,
     reference_inputs,
     training_window,
@@ -70,10 +71,31 @@ SUPERPOSITION_TOL_M = 1e-6
 FAITHFULNESS_TOL_M = 1e-6
 _CKPT_RE = re.compile(r"^seed_(\d+)\.pt$")
 
+_HGNN_STRESS_INPUTS: dict[str, tuple[str, ...]] = {
+    "recharge_local": ("rain_recharge_local", "ETP_recharge_local"),
+    "recharge_regional": ("rain_recharge_regional", "ETP_recharge_regional"),
+    "recharge_leakage": ("rain_recharge_leakage", "ETP_recharge_leakage"),
+    "pumping": ("pump_gw",),
+    "pumping_unattributed": ("pump_un",),
+    "river_c": ("river_c",),
+    "river": ("river",),
+    "canal_c": ("canal_c",),
+    "canal": ("canal",),
+}
+
 
 def _logical_stress(model_stress: str) -> str:
-    """Map internal model stress slots (e.g. ``river_c`` under gate3) to saved stress names."""
-    return "river" if model_stress == "river_c" else model_stress
+    """Map internal model stress slots (``river_c``, ``canal_c``) to saved stress names."""
+    if model_stress == "river_c":
+        return "river"
+    if model_stress == "canal_c":
+        return "canal"
+    return model_stress
+
+
+def _is_hybrid_gnn(net) -> bool:
+    """Return True when ``net`` is a Hybrid-GNN v2 module (as opposed to v4 ResponseModel)."""
+    return not isinstance(net, R.ResponseModel) and hasattr(net, "centres") and hasattr(net, "recharge_model")
 
 
 def resolve_group_stresses(
@@ -150,18 +172,29 @@ def active_report_groups(
     return [rg for rg in dict.fromkeys(groups_df["report_group"]) if rg in present and rg != "residual"]
 
 
-def _inputs_for_stresses(stresses: Iterable[str], recharge: str) -> tuple[str, ...]:
-    """Return the unique input-dict keys feeding ``stresses`` using ``src.models.response.stress_inputs``."""
+def _inputs_for_stresses(
+    stresses: Iterable[str],
+    recharge: str | None = None,
+    *,
+    is_hgnn: bool = False,
+) -> tuple[str, ...]:
+    """Return the unique input-dict keys feeding ``stresses``."""
     cols: list[str] = []
     for s in stresses:
-        for col in R.stress_inputs(s, recharge=recharge):
+        if is_hgnn:
+            if s not in _HGNN_STRESS_INPUTS:
+                raise ValueError(f"Unknown Hybrid-GNN v2 stress channel: {s!r}")
+            keys = _HGNN_STRESS_INPUTS[s]
+        else:
+            keys = R.stress_inputs(s, recharge=recharge)
+        for col in keys:
             if col not in cols:
                 cols.append(col)
     return tuple(cols)
 
 
 def intervene_model(
-    net: R.ResponseModel,
+    net,
     data: dict,
     stresses_to_replace: Iterable[str],
     target: str | tuple[str, str],
@@ -170,10 +203,15 @@ def intervene_model(
     train_window: tuple[str | pd.Timestamp, str | pd.Timestamp] | None = None,
     wells: Iterable[str] | None = None,
     base_mean: np.ndarray | None = None,
+    graph_data=None,
 ) -> pd.Series:
-    """Replace the inputs of ``stresses_to_replace`` by ``X_ref`` over the full kernel memory
-    ``[target_start - kernel_weeks + 1, target_end]`` and return the per-well shift in mean
-    simulated head over ``target`` (``mean(h_intervened) - mean(h_orig)``, metres).
+    """Replace the inputs of ``stresses_to_replace`` by ``X_ref`` over the causal memory window
+    and return the per-well shift in mean simulated head over ``target``
+    (``mean(h_intervened) - mean(h_orig)``, metres).
+
+    For v4 ``ResponseModel`` (pure convolution), replaces ``[target_start - K + 1, target_end]``.
+    For v5 ``HybridGNN`` (which includes a stateful weekly soil bucket), replaces the full causal
+    history ``[0, target_end]`` up to ``target_end`` so bucket storage matches ``X_ref`` exactly.
     """
     weeks = pd.DatetimeIndex(data["weeks"])
     t_start, t_end = _parse_window(target)
@@ -183,7 +221,8 @@ def intervene_model(
 
     t0, t1 = int(t_idx[0]), int(t_idx[-1])
     K = int(net.K)
-    mem_slice = slice(t0, t1 + K)
+    is_hgnn = _is_hybrid_gnn(net)
+    mem_slice = slice(0, t1 + K) if is_hgnn else slice(t0, t1 + K)
 
     X = data["X"]
     if X_ref is None:
@@ -191,7 +230,11 @@ def intervene_model(
             raise ValueError("Provide either X_ref or train_window")
         X_ref = reference_inputs(X, weeks, K, train_window)
 
-    replace_cols = _inputs_for_stresses(stresses_to_replace, recharge=net.recharge)
+    replace_cols = _inputs_for_stresses(
+        stresses_to_replace,
+        recharge=None if is_hgnn else net.recharge,
+        is_hgnn=is_hgnn,
+    )
     X_mod = dict(X)
     for col in replace_cols:
         arr = X[col].copy()
@@ -201,9 +244,15 @@ def intervene_model(
     net.eval()
     with torch.no_grad():
         if base_mean is None:
-            h_orig = net({k: torch.from_numpy(v) for k, v in X.items()}).numpy().astype(np.float64)
+            if is_hgnn:
+                h_orig = net({k: torch.from_numpy(v) for k, v in X.items()}, graph_data).cpu().numpy().astype(np.float64)
+            else:
+                h_orig = net({k: torch.from_numpy(v) for k, v in X.items()}).numpy().astype(np.float64)
             base_mean = h_orig[:, t_idx].mean(axis=1)
-        h_mod = net({k: torch.from_numpy(v) for k, v in X_mod.items()}).numpy().astype(np.float64)
+        if is_hgnn:
+            h_mod = net({k: torch.from_numpy(v) for k, v in X_mod.items()}, graph_data).cpu().numpy().astype(np.float64)
+        else:
+            h_mod = net({k: torch.from_numpy(v) for k, v in X_mod.items()}).numpy().astype(np.float64)
         mod_mean = h_mod[:, t_idx].mean(axis=1)
 
     delta = pd.Series(mod_mean - base_mean, index=pd.Index(data["codes"], name="code_bss"), name="delta_head_m")
@@ -224,17 +273,17 @@ def intervene(
     dataset_dir: str | Path | None = None,
     wells: Iterable[str] | None = None,
     prep: dict | None = None,
-    net_data: tuple[R.ResponseModel, dict] | None = None,
+    net_data: tuple | None = None,
     X_ref: dict[str, np.ndarray] | None = None,
     groups_path: str | Path = GROUPS_PATH,
     train_window: tuple[str, str] | None = None,
     base_mean: np.ndarray | None = None,
 ) -> pd.Series:
-    """Intervene on a saved response-model start in input space and return the per-well change
-    in mean simulated head over ``target`` (``mean(h_intervened) - mean(h_orig)``, metres).
+    """Intervene on a saved response-model or Hybrid-GNN v2 start in input space and return the
+    per-well change in mean simulated head over ``target`` (``mean(h_intervened) - mean(h_orig)``, m).
 
     - ``mode="remove"``: replace the inputs of ``group``'s stresses with their training seasonal
-      reference over ``[target_start - kernel_weeks + 1, target_end]``.
+      reference over the causal memory window.
     - ``mode="keep_only"``: replace the inputs of every **other** stress with their training
       seasonal reference instead, keeping ``group``'s inputs untouched.
     - The fixed seasonal ``residual`` has no inputs and is never intervened on.
@@ -243,8 +292,17 @@ def intervene(
         raise ValueError(f"mode must be 'remove' or 'keep_only', got {mode!r}")
 
     run_dir = _run_dir(run, dataset=dataset)
+    graph_data = None
     if net_data is None:
-        net, data = R.replay(run_dir, seed, prep=prep)
+        cfg = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        if is_hybrid_gnn_config(cfg):
+            from src.models import hybrid_gnn as H
+
+            net, data, graph_data = H.replay(run_dir, seed, prep=prep)
+        else:
+            net, data = R.replay(run_dir, seed, prep=prep)
+    elif len(net_data) == 3:
+        net, data, graph_data = net_data
     else:
         net, data = net_data
 
@@ -272,6 +330,7 @@ def intervene(
         X_ref=X_ref,
         wells=wells,
         base_mean=base_mean,
+        graph_data=graph_data,
     )
 
 
@@ -363,6 +422,7 @@ def fidelity(
     dataset_dir: str | Path | None = None,
     groups_path: str | Path = GROUPS_PATH,
     train_window: tuple[str, str] | None = None,
+    prep: dict | None = None,
 ) -> dict:
     """Compare stated contributions against input-space interventions and compute fidelity+/−.
 
@@ -405,7 +465,17 @@ def fidelity(
         raise FileNotFoundError(f"No seed_<k>.pt checkpoints found in {run_dir}")
 
     # Build inputs and seasonal reference once for the run (shared with decompose() when average_forcing).
-    prep = R.prepare(R.args_from_config(cfg), verbose=False)
+    is_v5 = is_hybrid_gnn_config(cfg)
+    if is_v5:
+        from src.models import hybrid_gnn as H
+
+        if prep is None:
+            prep = H.prepare(H.args_from_config(cfg), verbose=False)
+        net_names = prep.get("names", H.CHANNELS)
+    else:
+        if prep is None:
+            prep = R.prepare(R.args_from_config(cfg), verbose=False)
+        net_names = prep["names"]
     data = prep["data"]
     selected_wells = _filter_wells(data["codes"], wells)
     groups_df = load_groups(groups_path)
@@ -445,7 +515,7 @@ def fidelity(
     X_orig_t = {k: torch.from_numpy(v) for k, v in data["X"].items()}
 
     # Intervenable report groups in explain_groups.csv order (never includes residual).
-    interv_groups = active_report_groups(prep["names"], groups_df=groups_df)
+    interv_groups = active_report_groups(net_names, groups_df=groups_df)
     all_report_groups = list(interv_groups)
     if "residual" in set(decomp["per_seed"]["by_report_group"]["report_group"]):
         all_report_groups.append("residual")
@@ -465,9 +535,16 @@ def fidelity(
     keep_only_by_seed: dict[int, dict[str, pd.Series]] = {}
 
     for seed in selected_seeds:
-        net, _ = R.replay(run_dir, seed, prep=prep)
-        with torch.no_grad():
-            h_orig = net(X_orig_t).numpy().astype(np.float64)
+        if is_v5:
+            net, _, graph_data = H.replay(run_dir, seed, prep=prep)
+            with torch.no_grad():
+                h_orig = net(X_orig_t, graph_data).cpu().numpy().astype(np.float64)
+            net_bundle = (net, data, graph_data)
+        else:
+            net, _ = R.replay(run_dir, seed, prep=prep)
+            with torch.no_grad():
+                h_orig = net(X_orig_t).numpy().astype(np.float64)
+            net_bundle = (net, data)
         base_mean = h_orig[:, t_idx].mean(axis=1)
 
         rem_deltas: dict[str, pd.Series] = {}
@@ -481,7 +558,7 @@ def fidelity(
                 mode="remove",
                 dataset=dataset,
                 wells=selected_wells,
-                net_data=(net, data),
+                net_data=net_bundle,
                 X_ref=X_ref,
                 groups_path=groups_path,
                 base_mean=base_mean,
@@ -509,7 +586,7 @@ def fidelity(
                 mode="keep_only",
                 dataset=dataset,
                 wells=selected_wells,
-                net_data=(net, data),
+                net_data=net_bundle,
                 X_ref=X_ref,
                 groups_path=groups_path,
                 base_mean=base_mean,
@@ -525,7 +602,7 @@ def fidelity(
             mode="remove",
             dataset=dataset,
             wells=selected_wells,
-            net_data=(net, data),
+            net_data=net_bundle,
             X_ref=X_ref,
             groups_path=groups_path,
             base_mean=base_mean,

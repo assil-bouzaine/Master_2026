@@ -93,6 +93,11 @@ def _reference_text(reference: dict) -> dict[str, str]:
             "en": f"an average year at the same time ({years} forcing)",
             "fr": f"une année moyenne à la même époque (forçages {years})",
         }
+    if reference["kind"] == "training_mean":
+        return {
+            "en": f"the training-period mean ({years})",
+            "fr": f"la moyenne de la période d'apprentissage ({years})",
+        }
     if reference["kind"] == "training_seasonal":
         return {
             "en": f"the seasonal mean of the model's contributions ({years} training period)",
@@ -139,10 +144,22 @@ def statements(
     n_observed = int(flags["n_observed"])
     validated = float(flags["n_strict"]) / n_observed if n_observed else 0.0
     imputed = float(flags["share_pumping_imputed"])
+    groups_df = load_groups()
+    has_stress_col = "stress" in groups_df.columns
+    if has_stress_col:
+        groups_df = groups_df.assign(
+            _is_canon=(groups_df["stress"] == groups_df["report_group"])
+        ).sort_values("_is_canon", ascending=False, kind="mergesort")
     attributions = (
-        load_groups()[["report_group", "to_en", "to_fr"]]
-        .drop_duplicates().set_index("report_group", verify_integrity=True)
+        groups_df[["report_group", "to_en", "to_fr"]]
+        .drop_duplicates(subset=["report_group"], keep="first")
+        .set_index("report_group", verify_integrity=True)
     )
+    is_v5_hgnn = (decomposition.get("metadata") or {}).get("model") == "hybrid_gnn_v2"
+    v5_recharge_to = {
+        "en": "to the recharge proxies (local outcrop, regional outcrop and overlying-unit leakage)",
+        "fr": "aux indicateurs de recharge (affleurement local, affleurement régional et drainance sus-jacente)",
+    }
     reference = _reference_text(decomposition["reference"])
     periods = _date_range(*decomposition["target"])
     sibling_means = []
@@ -197,10 +214,14 @@ def statements(
             record["status"] = "qualified"
         magnitude = f"{abs(mean_m):.2f}"
         for language in languages:
+            if is_v5_hgnn and has_stress_col and group == "recharge":
+                attr_text = v5_recharge_to[language]
+            else:
+                attr_text = attributions.loc[group, f"to_{language}"]
             text = TEMPLATES[language].format(
                 reference=reference[language], direction=DIRECTIONS[language][mean_m > 0],
                 magnitude=magnitude.replace(".", ",") if language == "fr" else magnitude,
-                well=well, period=periods[language], attribution=attributions.loc[group, f"to_{language}"],
+                well=well, period=periods[language], attribution=attr_text,
             )
             shares = {"validated": _percent(validated, language), "imputed": _percent(imputed, language)}
             caveat_texts = []

@@ -69,6 +69,22 @@ _CONTRIB_RE = re.compile(r"^contrib_seed_(\d+)\.parquet$")
 _PARAMS_RE = re.compile(r"^params_seed_(\d+)\.csv$")
 _SEED_RE = re.compile(r"^seed_(\d+)\.parquet$")
 
+
+def is_hybrid_gnn_config(config: dict) -> bool:
+    """Return True when ``config.json`` comes from a Hybrid-GNN v2 (v5) run."""
+    return config.get("model") == "hybrid_gnn_v2" or (
+        "stage" in config and "lam_shape" in config
+    )
+
+
+def _logical_stress(name: str) -> str:
+    """Map constrained internal model slots (``river_c``, ``canal_c``) to saved stress names."""
+    if name == "river_c":
+        return "river"
+    if name == "canal_c":
+        return "canal"
+    return name
+
 # In-memory cache of replayed reference contributions for ``reference="average_forcing"``.
 # Keyed by (resolved_run_dir, train_start, train_end, seed, cfg_mtime_ns, cfg_size, ckpt_mtime_ns, ckpt_size)
 # -> (codes_tuple, weeks_index, {logical_stress: (N, T) float64 array}).
@@ -230,27 +246,56 @@ def _replayed_reference_contributions(
     missing_seeds = [seed for seed in seeds if keys[seed] not in _REF_CONTRIB_CACHE]
 
     if missing_seeds:
-        if prep is None:
-            prep = R.prepare(R.args_from_config(config), verbose=False)
-        data_r = prep["data"]
-        ref_codes = tuple(str(c) for c in data_r["codes"])
-        ref_weeks = pd.DatetimeIndex(pd.to_datetime(data_r["weeks"]))
-        kernel_weeks = int(prep["model_kwargs"]["kernel_weeks"])
-        X_ref = reference_inputs(data_r["X"], ref_weeks, kernel_weeks, (tr_start, tr_end))
-        X_ref_t = {k: torch.from_numpy(v) for k, v in X_ref.items()}
+        if is_hybrid_gnn_config(config):
+            from src.models import hybrid_gnn as H
 
-        for seed in missing_seeds:
-            net, _ = R.replay(run_dir, seed, prep=prep)
-            with torch.no_grad():
-                c_ref = net.contributions(X_ref_t).numpy().astype(np.float64)  # (N, R, T)
-            stress_arrays: dict[str, np.ndarray] = {}
-            for r, name in enumerate(net.names):
-                logical = "river" if name == "river_c" else name
-                if logical in stress_arrays:
-                    stress_arrays[logical] = stress_arrays[logical] + c_ref[:, r, :]
-                else:
-                    stress_arrays[logical] = c_ref[:, r, :].copy()
-            _REF_CONTRIB_CACHE[keys[seed]] = (ref_codes, ref_weeks, stress_arrays)
+            if prep is None:
+                prep = H.prepare(H.args_from_config(config), verbose=False)
+            data_r = prep["data"]
+            ref_codes = tuple(str(c) for c in data_r["codes"])
+            ref_weeks = pd.DatetimeIndex(pd.to_datetime(data_r["weeks"]))
+            kernel_weeks = int(prep["model_kwargs"]["kernel_weeks"])
+            X_ref = reference_inputs(data_r["X"], ref_weeks, kernel_weeks, (tr_start, tr_end))
+            X_ref_t = {k: torch.from_numpy(v) for k, v in X_ref.items()}
+
+            for seed in missing_seeds:
+                net, _, graph_data = H.replay(run_dir, seed, prep=prep)
+                with torch.no_grad():
+                    c_raw = net.contributions(X_ref_t, graph_data).cpu().numpy().astype(np.float64)
+                    centres = net.centres.cpu().numpy().astype(np.float64)
+                    # Saved v5 contributions are centred (c - m_ir); centre the reference identically
+                    # so (c_orig - m_ir) - (c_ref - m_ir) == c_orig - c_ref.
+                    c_ref = c_raw - centres[:, :, None]
+                stress_arrays: dict[str, np.ndarray] = {}
+                for r, name in enumerate(net.names):
+                    logical = _logical_stress(name)
+                    if logical in stress_arrays:
+                        stress_arrays[logical] = stress_arrays[logical] + c_ref[:, r, :]
+                    else:
+                        stress_arrays[logical] = c_ref[:, r, :].copy()
+                _REF_CONTRIB_CACHE[keys[seed]] = (ref_codes, ref_weeks, stress_arrays)
+        else:
+            if prep is None:
+                prep = R.prepare(R.args_from_config(config), verbose=False)
+            data_r = prep["data"]
+            ref_codes = tuple(str(c) for c in data_r["codes"])
+            ref_weeks = pd.DatetimeIndex(pd.to_datetime(data_r["weeks"]))
+            kernel_weeks = int(prep["model_kwargs"]["kernel_weeks"])
+            X_ref = reference_inputs(data_r["X"], ref_weeks, kernel_weeks, (tr_start, tr_end))
+            X_ref_t = {k: torch.from_numpy(v) for k, v in X_ref.items()}
+
+            for seed in missing_seeds:
+                net, _ = R.replay(run_dir, seed, prep=prep)
+                with torch.no_grad():
+                    c_ref = net.contributions(X_ref_t).numpy().astype(np.float64)  # (N, R, T)
+                stress_arrays = {}
+                for r, name in enumerate(net.names):
+                    logical = _logical_stress(name)
+                    if logical in stress_arrays:
+                        stress_arrays[logical] = stress_arrays[logical] + c_ref[:, r, :]
+                    else:
+                        stress_arrays[logical] = c_ref[:, r, :].copy()
+                _REF_CONTRIB_CACHE[keys[seed]] = (ref_codes, ref_weeks, stress_arrays)
 
     return {seed: _REF_CONTRIB_CACHE[keys[seed]] for seed in seeds}
 
@@ -391,17 +436,24 @@ def load_run(run: str | Path, dataset: str = DATASET) -> RunData:
         contrib_parts.append(long_df)
 
         pdf = pd.read_csv(params_files[seed])
-        for key in ("code_bss", "d_m"):
-            if key not in pdf.columns:
-                raise ValueError(f"{params_files[seed].name}: missing required column {key!r}")
+        if "code_bss" not in pdf.columns:
+            raise ValueError(f"{params_files[seed].name}: missing required column 'code_bss'")
         if pdf["code_bss"].duplicated().any():
             raise ValueError(f"{params_files[seed].name}: duplicated code_bss rows")
         if set(pdf["code_bss"]) != ref_wells:
             raise ValueError(
                 f"{params_files[seed].name}: wells do not match {contrib_files[seed].name}"
             )
-        dm = pdf[["code_bss", "d_m"]].copy()
-        dm["d_m"] = dm["d_m"].astype(np.float64)
+        if "d_m" in pdf.columns:
+            dm = pdf[["code_bss", "d_m"]].copy()
+            dm["d_m"] = dm["d_m"].astype(np.float64)
+        elif is_hybrid_gnn_config(config):
+            # Hybrid-GNN v2 has no free per-well intercept: saved contributions are already
+            # centred on m_ir so sum_stress value_m == anomaly_m directly.
+            dm = pdf[["code_bss"]].copy()
+            dm["d_m"] = 0.0
+        else:
+            raise ValueError(f"{params_files[seed].name}: missing required column 'd_m'")
         dm.insert(0, "seed", int(seed))
         dm_parts.append(dm)
 
@@ -533,6 +585,66 @@ def reconstruct(
     return max_diff
 
 
+def simulated_heads(
+    run: str | Path,
+    *,
+    wells: Iterable[str] | None = None,
+    dataset: str = DATASET,
+    dataset_dir: str | Path | None = None,
+    train_window: tuple[str, str] | None = None,
+) -> pd.DataFrame:
+    """Return mean simulated heads (``code_bss, week, pred`` in m NGF) for a saved run.
+
+    Reads ``predictions.parquet`` when present; otherwise decodes ``seed_<k>.parquet`` as
+    ``mu + max(sd, SD_FLOOR) * mean_seed(z)`` (e.g. for smoke runs saved with ``PFE_NO_SCORE=1``).
+    """
+    run_dir = _run_dir(run, dataset=dataset)
+    pred_path = run_dir / "predictions.parquet"
+    if pred_path.is_file():
+        pred = pd.read_parquet(pred_path)
+        if "task" in pred.columns:
+            pred = pred[pred["task"] == "simulation"]
+        if "horizon" in pred.columns:
+            pred = pred[pred["horizon"] == 0]
+        pred = pred[["code_bss", "week", "pred"]].copy()
+        pred["week"] = pd.to_datetime(pred["week"])
+        if wells is not None:
+            selected = _filter_wells(pred["code_bss"].unique(), wells)
+            pred = pred[pred["code_bss"].isin(selected)].copy()
+        pred["pred"] = pred["pred"].astype(np.float64)
+        return pred
+
+    cfg_path = run_dir / "config.json"
+    if not cfg_path.is_file():
+        raise FileNotFoundError(f"Missing config.json in {run_dir}")
+    config = json.loads(cfg_path.read_text(encoding="utf-8"))
+    seed_files = _seed_files(run_dir, _SEED_RE)
+    if not seed_files:
+        raise FileNotFoundError(f"Missing predictions.parquet and seed_<k>.parquet in {run_dir}")
+
+    z_parts = []
+    for path in seed_files.values():
+        sdf = pd.read_parquet(path, columns=["code_bss", "week", "z"])
+        sdf["week"] = pd.to_datetime(sdf["week"])
+        if wells is not None:
+            selected = _filter_wells(sdf["code_bss"].unique(), wells)
+            sdf = sdf[sdf["code_bss"].isin(selected)]
+        z_parts.append(sdf)
+    mean_z = (
+        pd.concat(z_parts, ignore_index=True)
+        .groupby(["code_bss", "week"], sort=False)["z"]
+        .mean()
+        .reset_index()
+    )
+    stats = _well_normalisation_stats(
+        config, dataset=dataset, dataset_dir=dataset_dir, train_window=train_window
+    )
+    mean_z["mu"] = mean_z["code_bss"].map(stats["mu"])
+    mean_z["sd_floored"] = mean_z["code_bss"].map(stats["sd"]).clip(lower=SD_FLOOR)
+    mean_z["pred"] = mean_z["mu"] + mean_z["sd_floored"] * mean_z["z"].astype(np.float64)
+    return mean_z[["code_bss", "week", "pred"]]
+
+
 def reconstruct_from_seeds(
     run: str | Path,
     dataset: str = DATASET,
@@ -541,12 +653,13 @@ def reconstruct_from_seeds(
     wells: Iterable[str] | None = None,
     dataset_dir: str | Path | None = None,
     train_window: tuple[str, str] | None = None,
+    per_seed: bool = False,
 ) -> float:
-    """Check ``mu + mean_seed(d_m + sum_stress value_m)`` against ``SD_FLOOR``-decoded ``seed_<k>.parquet``.
+    """Check ``mu + (d_m + sum_stress value_m)`` against ``SD_FLOOR``-decoded ``seed_<k>.parquet``.
 
-    Useful for historical ladder runs saved before commit ``f2cd482`` (2026-11-20), whose
-    ``predictions.parquet`` decoded the constant-head non-core well ``10984X0003/AIGUAN`` with
-    unclipped ``sd`` while its ``seed_<k>.parquet`` files were encoded with ``max(sd, SD_FLOOR)``.
+    When ``per_seed=False`` (default), checks the seed-mean prediction; when ``per_seed=True``,
+    checks every individual ``(seed, code_bss, week)`` anomaly in metres (used for Hybrid-GNN v2
+    exact per-seed centred-contribution reconstruction and smoke runs without ``predictions.parquet``).
     """
     run_dir = _run_dir(run, dataset=dataset)
     data = load_run(run_dir, dataset=dataset)
@@ -573,18 +686,45 @@ def reconstruct_from_seeds(
         sdf["week"] = pd.to_datetime(sdf["week"])
         if wells is not None:
             sdf = sdf[sdf["code_bss"].isin(selected)]
+        sdf.insert(0, "seed", int(seed))
         z_parts.append(sdf)
-    mean_z = pd.concat(z_parts, ignore_index=True).groupby(["code_bss", "week"], sort=False)["z"].mean().reset_index()
 
-    mean_anom = _mean_reconstructed_anomaly(contrib, d_m)
-    merged = mean_z.merge(mean_anom, on=["code_bss", "week"], how="outer", indicator=True)
-    if (merged["_merge"] != "both").any():
-        raise ValueError(f"{run_dir.name}: well-week mismatch with seed_<k>.parquet")
-    merged["mu"] = merged["code_bss"].map(stats["mu"])
-    merged["sd_floored"] = merged["code_bss"].map(stats["sd"]).clip(lower=SD_FLOOR)
-    merged["decoded_m"] = merged["mu"] + merged["sd_floored"] * merged["z"].astype(np.float64)
-    merged["recon_m"] = merged["mu"] + merged["anom_m"]
-    max_diff = float((merged["decoded_m"] - merged["recon_m"]).abs().max())
+    if per_seed:
+        all_z = pd.concat(z_parts, ignore_index=True)
+        seed_anom = (
+            contrib.groupby(["seed", "code_bss", "week"], sort=False)["value_m"]
+            .sum()
+            .reset_index()
+            .merge(d_m, on=["seed", "code_bss"], how="left", validate="many_to_one")
+        )
+        seed_anom["anom_m"] = seed_anom["value_m"] + seed_anom["d_m"]
+        merged = all_z.merge(
+            seed_anom[["seed", "code_bss", "week", "anom_m"]],
+            on=["seed", "code_bss", "week"],
+            how="outer",
+            indicator=True,
+        )
+        if (merged["_merge"] != "both").any():
+            raise ValueError(f"{run_dir.name}: (seed, well, week) mismatch with seed_<k>.parquet")
+        merged["sd_floored"] = merged["code_bss"].map(stats["sd"]).clip(lower=SD_FLOOR)
+        merged["decoded_anom_m"] = merged["sd_floored"] * merged["z"].astype(np.float64)
+        max_diff = float((merged["decoded_anom_m"] - merged["anom_m"]).abs().max())
+    else:
+        mean_z = (
+            pd.concat(z_parts, ignore_index=True)
+            .groupby(["code_bss", "week"], sort=False)["z"]
+            .mean()
+            .reset_index()
+        )
+        mean_anom = _mean_reconstructed_anomaly(contrib, d_m)
+        merged = mean_z.merge(mean_anom, on=["code_bss", "week"], how="outer", indicator=True)
+        if (merged["_merge"] != "both").any():
+            raise ValueError(f"{run_dir.name}: well-week mismatch with seed_<k>.parquet")
+        merged["mu"] = merged["code_bss"].map(stats["mu"])
+        merged["sd_floored"] = merged["code_bss"].map(stats["sd"]).clip(lower=SD_FLOOR)
+        merged["decoded_m"] = merged["mu"] + merged["sd_floored"] * merged["z"].astype(np.float64)
+        merged["recon_m"] = merged["mu"] + merged["anom_m"]
+        max_diff = float((merged["decoded_m"] - merged["recon_m"]).abs().max())
 
     if tol is not None and max_diff > tol:
         raise ValueError(
@@ -599,37 +739,58 @@ def run_metadata(config: dict) -> dict:
     fold = config.get("fold")
     train_start = config.get("train_start")
     refit_from = config.get("refit_from")
+    cfg_regime = config.get("regime")
     r3_by_start = {start: name for name, start in R3_STARTS.items()}
-    if refit_from is not None:
+    if refit_from is not None or cfg_regime == "refit":
         regime = "refit"
     elif fold is not None:
         regime = f"R2_fold_{fold}"
     elif train_start is not None:
         regime = f"R3_{r3_by_start[train_start]}" if train_start in r3_by_start else f"R3_{train_start}"
+    elif cfg_regime:
+        regime = str(cfg_regime)
     else:
         regime = "R1"
 
     arm = config.get("arm")
     policy = config.get("policy") if arm is not None else None
     reconstruction = int(config.get("pumping_reconstruction", 1))
-    mode = config.get("mode")
-    lam = config.get("lam")
-    fixed_steps = config.get("fixed_steps")
+    is_v5 = is_hybrid_gnn_config(config)
 
-    proto_parts = [str(mode or "unknown")]
-    if mode == "pooled" and lam is not None:
-        proto_parts.append(f"l{float(lam):g}")
-    if fixed_steps is not None:
-        proto_parts.append(f"fixed{int(fixed_steps)}")
+    if is_v5:
+        stage = str(config.get("stage", "B"))
+        mode = f"stage{stage}"
+        lam = config.get("lam_shape")
+        epochs = int(config.get("epochs", 0))
+        epochs_b = int(config.get("epochs_b", 0))
+        fixed_steps = epochs + (epochs_b if stage == "B" else 0)
+        signs = str(config.get("signs", "gate3"))
+        proto_parts = [f"stage{stage}", signs, f"ep{epochs}" + (f"+{epochs_b}" if stage == "B" and epochs_b else "")]
+        if config.get("encoder") and config.get("encoder") != "gnn":
+            proto_parts.append(f"enc_{config['encoder']}")
+        if config.get("soft") is not None:
+            proto_parts.append(f"soft{float(config['soft']):g}")
+        protocol = "_".join(proto_parts)
     else:
-        proto_parts.append("earlystop")
-    if config.get("gain_units") == "sd":
-        proto_parts.append("gain_sd")
-    protocol = "_".join(proto_parts)
+        mode = config.get("mode")
+        lam = config.get("lam")
+        fixed_steps = config.get("fixed_steps")
+        signs = config.get("signs", "structure")
+        proto_parts = [str(mode or "unknown")]
+        if mode == "pooled" and lam is not None:
+            proto_parts.append(f"l{float(lam):g}")
+        if fixed_steps is not None:
+            proto_parts.append(f"fixed{int(fixed_steps)}")
+        else:
+            proto_parts.append("earlystop")
+        if config.get("gain_units") == "sd":
+            proto_parts.append("gain_sd")
+        protocol = "_".join(proto_parts)
 
     return {
         "run": config.get("run"),
         "dataset": config.get("dataset"),
+        "model": "hybrid_gnn_v2" if is_v5 else "response",
         "regime": regime,
         "arm": arm,
         "export_policy": policy,
@@ -638,7 +799,7 @@ def run_metadata(config: dict) -> dict:
         "mode": mode,
         "lam": lam,
         "fixed_steps": fixed_steps,
-        "signs": config.get("signs", "structure"),
+        "signs": signs,
         "residual": config.get("residual", "none"),
         "protocol": protocol,
     }
@@ -679,7 +840,7 @@ def _pumping_edges_for_config(config: dict, dataset: str = DATASET) -> pd.DataFr
     """Return the well's ``pumping`` and ``pumping_unattributed`` edges for the run's arm."""
     arm = config.get("arm")
     policy = config.get("policy", "main")
-    if arm is None or arm == "baseline":
+    if arm is None or arm in ("baseline", "A", "B"):
         edges = baseline_edges()
     else:
         edges, _ = load_arm(arm, policy=policy, dataset=dataset)
@@ -758,6 +919,7 @@ def data_quality_flags(
     dataset: str = DATASET,
     dataset_dir: str | Path | None = None,
     edges: pd.DataFrame | None = None,
+    prep: dict | None = None,
 ) -> pd.DataFrame:
     """Compute per-well data-quality flags over ``target_weeks`` (analysis plan §12).
 
@@ -823,34 +985,59 @@ def data_quality_flags(
     for code, _ in placeholder_pairs:
         ph_counts[code] = ph_counts.get(code, 0) + 1
 
-    if edges is None:
-        pe = _pumping_edges_for_config(config, dataset=dataset)
-    else:
-        pe = edges[edges["relation"].isin(("pumping", "pumping_unattributed"))].copy()
-    pe = pe[pe["dst"].isin(well_list)]
-
-    reconstruction = int(config.get("pumping_reconstruction", 1))
     routed_tot: dict[str, float] = {}
     routed_imp: dict[str, float] = {}
-    if not pe.empty:
-        facs = set(pe["src"].unique())
-        pw = _load_pumping_for_flags(
-            reconstruction,
-            dataset=dataset,
-            dataset_dir=dataset_dir,
-            facilities=facs,
-            years=set(int(y) for y in weeks.year.unique()),
-        )
-        pw = pw.copy()
-        pw["week"] = pd.to_datetime(pw["week"])
-        pw_win = pw[pw["week"].isin(weeks) & pw["code_ouvrage"].isin(facs)]
-        tot_by_fac = pw_win.groupby("code_ouvrage")["volume_m3"].sum()
-        imp_by_fac = pw_win[pw_win["imputed"].astype(bool)].groupby("code_ouvrage")["volume_m3"].sum()
-        pe["tot_m3"] = pe["weight"].astype(np.float64) * pe["src"].map(tot_by_fac).fillna(0.0)
-        pe["imp_m3"] = pe["weight"].astype(np.float64) * pe["src"].map(imp_by_fac).fillna(0.0)
-        by_well = pe.groupby("dst")[["tot_m3", "imp_m3"]].sum()
-        routed_tot = by_well["tot_m3"].to_dict()
-        routed_imp = by_well["imp_m3"].to_dict()
+    used_v5_arrays = False
+    if edges is None and is_hybrid_gnn_config(config) and prep is not None and "data" in prep:
+        data_p = prep["data"]
+        x_p = data_p.get("X", {})
+        if all(k in x_p for k in ("pump_gw", "pump_gw_decl", "pump_un", "pump_un_decl")):
+            k_wk = int(prep.get("model_kwargs", {}).get("kernel_weeks", 1))
+            p_weeks = pd.DatetimeIndex(pd.to_datetime(data_p["weeks"]))
+            w_mask = p_weeks.isin(weeks)
+            code_idx = {str(c): i for i, c in enumerate(data_p["codes"])}
+            # Scaled units: pump_gw / pump_un are in STRESS_SCALE (100) * 1e3 m3/wk = 1e5 m3/wk.
+            scale_m3 = 1e5
+            gw_tot = np.asarray(x_p["pump_gw"][:, k_wk - 1 :], dtype=np.float64)
+            gw_decl = np.asarray(x_p["pump_gw_decl"][:, k_wk - 1 :], dtype=np.float64)
+            un_tot = np.asarray(x_p["pump_un"][:, k_wk - 1 :], dtype=np.float64)
+            un_decl = np.asarray(x_p["pump_un_decl"][:, k_wk - 1 :], dtype=np.float64)
+            for code in well_list:
+                if code in code_idx:
+                    wi = code_idx[code]
+                    tot_val = float((gw_tot[wi, w_mask].sum() + un_tot[wi, w_mask].sum()) * scale_m3)
+                    decl_val = float((gw_decl[wi, w_mask].sum() + un_decl[wi, w_mask].sum()) * scale_m3)
+                    routed_tot[code] = tot_val
+                    routed_imp[code] = max(tot_val - decl_val, 0.0)
+            used_v5_arrays = True
+
+    if not used_v5_arrays:
+        if edges is None:
+            pe = _pumping_edges_for_config(config, dataset=dataset)
+        else:
+            pe = edges[edges["relation"].isin(("pumping", "pumping_unattributed"))].copy()
+        pe = pe[pe["dst"].isin(well_list)]
+
+        reconstruction = int(config.get("pumping_reconstruction", 1))
+        if not pe.empty:
+            facs = set(pe["src"].unique())
+            pw = _load_pumping_for_flags(
+                reconstruction,
+                dataset=dataset,
+                dataset_dir=dataset_dir,
+                facilities=facs,
+                years=set(int(y) for y in weeks.year.unique()),
+            )
+            pw = pw.copy()
+            pw["week"] = pd.to_datetime(pw["week"])
+            pw_win = pw[pw["week"].isin(weeks) & pw["code_ouvrage"].isin(facs)]
+            tot_by_fac = pw_win.groupby("code_ouvrage")["volume_m3"].sum()
+            imp_by_fac = pw_win[pw_win["imputed"].astype(bool)].groupby("code_ouvrage")["volume_m3"].sum()
+            pe["tot_m3"] = pe["weight"].astype(np.float64) * pe["src"].map(tot_by_fac).fillna(0.0)
+            pe["imp_m3"] = pe["weight"].astype(np.float64) * pe["src"].map(imp_by_fac).fillna(0.0)
+            by_well = pe.groupby("dst")[["tot_m3", "imp_m3"]].sum()
+            routed_tot = by_well["tot_m3"].to_dict()
+            routed_imp = by_well["imp_m3"].to_dict()
 
     rows = []
     for code in well_list:
@@ -1077,6 +1264,42 @@ def decompose(
             "window": (str(tr_start.date()), str(tr_end.date())),
             "woy_rule": "ISO week, 53 merged into 52",
         }
+    elif reference == "training_mean":
+        if train_window is not None:
+            tr_start, tr_end = _parse_window(train_window)
+        else:
+            tr_start, tr_end = training_window(data.config, dataset=dataset, dataset_dir=dataset_dir)
+        tgt_df = contrib[contrib["week"].isin(target_weeks)].copy()
+        if is_hybrid_gnn_config(data.config):
+            # Hybrid-GNN v2's saved contributions are already centred on m_ir (training-period mean).
+            tgt_df["anom_m"] = tgt_df["value_m"]
+        else:
+            tr_df = contrib[contrib["week"].between(tr_start, tr_end)]
+            if tr_df.empty:
+                raise ValueError(
+                    f"{run_dir.name}: no run weeks fall in training window {tr_start.date()}..{tr_end.date()}"
+                )
+            tr_mean = (
+                tr_df.groupby(["seed", "code_bss", "stress"], sort=False)["value_m"]
+                .mean()
+                .rename("ref_m")
+                .reset_index()
+            )
+            tgt_df = tgt_df.merge(
+                tr_mean, on=["seed", "code_bss", "stress"], how="left", validate="many_to_one"
+            )
+            tgt_df["anom_m"] = tgt_df["value_m"] - tgt_df["ref_m"]
+        per_seed_stress = (
+            tgt_df.groupby(["seed", "code_bss", "stress"], sort=True)["anom_m"]
+            .mean()
+            .rename("value_m")
+            .reset_index()
+        )
+        ref_info = {
+            "kind": "training_mean",
+            "space": "output",
+            "window": (str(tr_start.date()), str(tr_end.date())),
+        }
     elif reference == "training_seasonal":
         if train_window is not None:
             tr_start, tr_end = _parse_window(train_window)
@@ -1190,6 +1413,7 @@ def decompose(
         dataset=dataset,
         dataset_dir=dataset_dir,
         edges=edges,
+        prep=prep,
     )
     return {
         "run": run_dir.name,

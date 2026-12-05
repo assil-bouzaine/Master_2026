@@ -1,12 +1,12 @@
-# What-if scenario files (`configs/scenarios/`)
+# What-if & crop-change scenario files (`configs/scenarios/`)
 
-Scenario files define explicit, hypothetical input perturbations replayed through a saved Hybrid-GNN v2 checkpoint (`src/explain/whatif.py`, v5 plan step R5.2 / CQ16).
+Scenario files define explicit, hypothetical input perturbations replayed through a saved Hybrid-GNN v2 checkpoint (`src/explain/whatif.py` for pumping/canal scenarios and `src/explain/cropscenario.py` for CQ16 crop-change scenarios; v5 plan step R5.2 / CQ16).
 
-Every scenario describes a **model response under stated assumptions**, never a measured or validated real-world intervention effect. Until Gate R3 passes, both the Python API and the CLI refuse any target window or change period ending after `2022-04-30` (end of the validation period) unless `allow_test_period=True` / `--allow-test-period` is explicitly set.
+Every scenario describes a **model response under stated assumptions**, never a measured or validated real-world intervention effect or a land-use recommendation. Until Gate R3 passes, both Python APIs and CLIs refuse any target window or change period ending after `2022-04-30` (end of the validation period) unless `allow_test_period=True` / `--allow-test-period` is explicitly set.
 
-## JSON schema
+## 1. Pumping and canal what-if schema (`src/explain/whatif.py`)
 
-One JSON object per file `configs/scenarios/<id>.json`:
+One JSON object per file `configs/scenarios/<id>.json` (no `"kind": "crop_change"`):
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
@@ -14,15 +14,18 @@ One JSON object per file `configs/scenarios/<id>.json`:
 | `title_en` | string | yes | Short plain-English title. |
 | `title_fr` | string | yes | Short plain-French title. |
 | `assumptions` | object | yes | `{"en": [str, ...], "fr": [str, ...]}` — explicit modelling and data assumptions in both languages. |
-| `changes` | array | yes | Non-empty list of multiplicative input perturbations applied in order. |
+| `changes` | array | yes | Non-empty list of multiplicative or additive input perturbations applied in order. |
 
 ### Change object
 
+Each change specifies `"stress"`, `"period"`, and **either** `"factor"` (multiplicative) **or** `"deltas_m3"` (additive per-facility, per-week pumping deltas, for `"stress": "pumping"` only):
+
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `stress` | `"pumping"` or `"canal"` | yes | Which source stress table is modified. `"pumping"` scales groundwater facility volumes (via `routing.facility_volumes`, both total and declared-only); `"canal"` scales river-basin canal series (via `canal_basins_weekly.parquet` / basin canal routing, and the corresponding delta in plain-wide canal mode). |
-| `selector` | object | yes | Non-empty filter selecting which facilities or canal basins are changed. Unknown keys are rejected. |
-| `factor` | number (`>= 0`) | yes | Multiplicative factor applied during `period` (`0.85` = −15 %, `1.20` = +20 %, `1.0` = no change). |
+| `stress` | `"pumping"` or `"canal"` | yes | Which source stress table is modified. `"pumping"` perturbs groundwater facility volumes (via `routing.facility_volumes`, both total and declared-only); `"canal"` scales river-basin canal series (via `canal_basins_weekly.parquet` / basin canal routing, and the corresponding delta in plain-wide canal mode). |
+| `selector` | object | multiplicative: yes; additive: optional | Filter selecting which facilities or canal basins are changed. Unknown keys are rejected. |
+| `factor` | number (`>= 0`) | multiplicative only | Multiplicative factor applied during `period` (`0.85` = −15 %, `1.20` = +20 %, `1.0` = no change). |
+| `deltas_m3` | object (`{facility: {YYYY-MM-DD: float}}`) | additive pumping only | Additive per-facility, per-week volume deltas in m³/week applied inside `period`. Weekly facility volumes are clipped at `0 m³`, and any clipped volume is reported in `resolved_changes`. |
 | `period` | object | yes | `{"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}` (inclusive). Weeks outside this interval are untouched. |
 
 ### Selectors
@@ -42,14 +45,39 @@ All supplied keys combine with **AND** over groundwater facilities (`pumping_poi
 
 - `basin` (string or list of strings): export canal node identifier(s) of the form `"canal:<basin>"`, where `<basin>` is a basin column of `canal_basins_weekly.parquet` (`"Tet"`, `"Agly"`, `"Tech"`, `"Reart"`, `"other"`, `"unknown"`), e.g. `"canal:Tet"`.
 
+## 2. Crop-change scenario schema (`src/explain/cropscenario.py`, CQ16)
+
+One JSON object per file `configs/scenarios/<id>.json` with `"kind": "crop_change"`:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `kind` | `"crop_change"` | yes (in files) | Marks a CQ16 crop-change scenario so `whatif.list_scenarios()` skips it and `cropscenario.list_crop_scenarios()` loads it. |
+| `id` | string | yes | Stable identifier (`^[A-Za-z0-9][A-Za-z0-9_-]*$`). |
+| `title_en`, `title_fr` | string | yes | Short plain-English and plain-French titles. |
+| `zone_well` | string | yes | Monitoring well `code_bss` whose 3 km `lulcw:CropDemandZone` defines the scenario zone. |
+| `baseline_crop_class` | string | yes | Crop class from `configs/lu_crop_classes.csv` to replace (must occupy at least `substituted_area_ha` in the period's RPG edition). |
+| `alternative_crop_class` | string | yes | Replacement crop class from `configs/lu_crop_classes.csv` (must differ from `baseline_crop_class`). |
+| `substituted_area_ha` | number (`>= 0`) | yes | Substituted area in hectares (stored as `lulcw:substitutedAreaM2 = area_ha * 10000`). |
+| `period` | object | yes | `{"start": "YYYY-MM-DD", "end": "YYYY-MM-DD"}` (inclusive). |
+| `ranking_metric` | string | yes | One of `"HeadChangeAtWell"`, `"HeadChangePerHectare"`, `"TotalHeadChange"` (`lulcw:RankingMetric`). |
+| `assumptions` | object | yes | `water_source_share` (number or list of numbers in `[0, 1]`, or `{value, source|evidence_kind}`), `return_flow_fraction` (number in `[0, 1]`, or `{value, source|evidence_kind}`), optional `climate_case`, and optional `en`/`fr` text notes. Missing `water_source_share` or `return_flow_fraction` triggers a SHACL warning and withholds `ScenarioResult` facts. |
+
+When `water_source_share` is a list of alternative values, `cropscenario.py` emits one `lulcw:CropChangeScenario` per value side by side with **no single combined ranking** across shares. Return-flow changes (`ΔR`) are always reported separately and labelled `"not simulated: the model has no farm return-flow pathway"`.
+
 ## Example scenarios
 
 - [`pliocene_dw_cut15.json`](pliocene_dw_cut15.json): −15 % drinking-water abstraction at facilities attributed (`confident` or `probable`) to the Pliocene multilayer (`671AA00`) within 5 km of `10964X0119/NYLS-1` during summer 2020 (`2020-06-01` to `2020-09-30`, validation period).
 - [`tet_canal_plus20.json`](tet_canal_plus20.json): +20 % Têt river-basin canal diversion series (`canal:Tet`) during summer 2020 (`2020-06-01` to `2020-09-30`, validation period).
+- [`millas_orchard_to_vine_20ha.json`](millas_orchard_to_vine_20ha.json): CQ16 crop-change scenario replacing 20 ha of `orchard_deciduous` with `vine` in the 3 km `CropDemandZone` of `10906X0039/C2-1` (Millas, Têt valley) during summer 2020 (`water_source_share = 0.5`, `return_flow_fraction = 0.25`, `HeadChangeAtWell`).
 
 ## Running from the CLI
 
 ```bash
+# Pumping / canal what-if scenario (--ranking signed_desc | abs_desc)
 PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m src.explain.whatif \
-    _smoke/hgnn_D pliocene_dw_cut15 --target 2020-06-01:2020-09-30 --lang en
+    _smoke/hgnn_D pliocene_dw_cut15 --target 2020-06-01:2020-09-30 --ranking signed_desc --lang en
+
+# CQ16 crop-change scenario (writes .parquet, .json, and validated CQ16 .ttl)
+PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m src.explain.cropscenario \
+    _smoke/hgnn_D millas_orchard_to_vine_20ha --target 2020-06-01:2020-09-30 --verify-cq16 --lang en
 ```

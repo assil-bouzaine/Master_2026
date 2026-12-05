@@ -398,12 +398,89 @@ def test_synthetic_monotone_nochange_and_additivity():
             assert float(bw_b.loc["W0", "delta_ch_pumping_unattributed_mean_m"]) > 0.0
             assert float(res_both["weekly"]["delta_head_m"][:, w0_idx, :].min()) >= -1e-7
 
+            # 1d. Additive per-facility, per-week deltas with clipping at 0 m3 reported.
+            summer_wks = [
+                str(wk.date())
+                for wk in weeks
+                if pd.Timestamp("2020-06-01") <= wk <= pd.Timestamp("2020-09-30")
+            ]
+            # F2 summer volume is ~24,000-28,000 m3/wk; subtract 40,000 m3/wk to force clipping at 0.
+            f2_base_summer = syn_pw[
+                (syn_pw["code_ouvrage"] == "F2")
+                & (syn_pw["week"] >= "2020-06-01")
+                & (syn_pw["week"] <= "2020-09-30")
+            ]["volume_m3"].to_numpy(dtype=float)
+            req_f2_per_wk = -40_000.0
+            expected_clip_m3 = float(np.maximum(0.0, -(f2_base_summer + req_f2_per_wk)).sum())
+            assert expected_clip_m3 > 0.0
+            add_scen = {
+                "id": "syn_additive_clip",
+                "title_en": "Additive pumping cut with zero clipping",
+                "title_fr": "Réduction additive avec écrêtage à zéro",
+                "assumptions": {"en": ["Additive deltas clipped at 0."], "fr": ["Deltas additifs écrêtés à 0."]},
+                "changes": [{
+                    "stress": "pumping",
+                    "deltas_m3": {
+                        "F0": {wk: -10_000.0 for wk in summer_wks},
+                        "F2": {wk: req_f2_per_wk for wk in summer_wks},
+                    },
+                    "period": {"start": "2020-06-01", "end": "2020-09-30"},
+                }],
+            }
+            res_add = W.run_scenario(
+                run_dir, add_scen, target=VAL_WINDOW, dataset="v5", tables=syn_tables
+            )
+            rc_add = res_add["resolved_changes"][0]
+            assert rc_add["mode"] == "additive"
+            assert abs(rc_add["clipped_m3"] - expected_clip_m3) <= 1e-6, (rc_add["clipped_m3"], expected_clip_m3)
+            assert rc_add["n_clipped_cells"] == len(summer_wks)
+            assert abs(rc_add["clipped_by_facility"]["F2"] - expected_clip_m3) <= 1e-6
+            assert "F0" not in rc_add["clipped_by_facility"]
+            assert res_add["channel_check"]["passed"]
+            assert float(res_add["by_well"].set_index("code_bss").loc["W0", "delta_head_median_m"]) > 0.0
+
+            # 1e. Ranking option: signed_desc vs abs_desc when W0 has a small rise and W1 has a larger drop.
+            rank_scen = {
+                "id": "syn_rank_sign_vs_abs",
+                "title_en": "Small rise at W0, larger drawdown at W1",
+                "title_fr": "Petite hausse à W0, baisse plus forte à W1",
+                "assumptions": {"en": ["Opposite-sign changes."], "fr": ["Variations de signes opposés."]},
+                "changes": [{
+                    "stress": "pumping",
+                    "deltas_m3": {
+                        "F0": {wk: -2_000.0 for wk in summer_wks},
+                        "F1": {wk: +80_000.0 for wk in summer_wks},
+                    },
+                    "period": {"start": "2020-06-01", "end": "2020-09-30"},
+                }],
+            }
+            res_signed = W.run_scenario(
+                run_dir, rank_scen, target=VAL_WINDOW, ranking="signed_desc", dataset="v5", tables=syn_tables
+            )
+            res_abs = W.run_scenario(
+                run_dir, rank_scen, target=VAL_WINDOW, ranking="abs_desc", dataset="v5", tables=syn_tables
+            )
+            assert res_signed["ranking"] == "signed_desc"
+            assert res_signed["ranking_metric"] == "delta_head_median_m_desc"
+            assert res_abs["ranking"] == "abs_desc"
+            assert res_abs["ranking_metric"] == "abs_delta_head_median_m_desc"
+            bw_s = res_signed["by_well"].set_index("code_bss")
+            bw_a = res_abs["by_well"].set_index("code_bss")
+            assert float(bw_s.loc["W0", "delta_head_median_m"]) > 0.0
+            assert float(bw_s.loc["W1", "delta_head_median_m"]) < 0.0
+            assert abs(float(bw_s.loc["W1", "delta_head_median_m"])) > abs(float(bw_s.loc["W0", "delta_head_median_m"]))
+            assert int(bw_s.loc["W0", "rank"]) == 1 and int(bw_s.loc["W1", "rank"]) == 2
+            assert int(bw_a.loc["W1", "rank"]) == 1 and int(bw_a.loc["W0", "rank"]) == 2
+            assert "|median head change|" in W.format_report(res_abs, lang="en")
+            assert "|variation médiane|" in W.format_report(res_abs, lang="fr")
+
     print(
         f"  1. synthetic hard-monotone run ({time.perf_counter() - t0:.2f}s): "
         f"no-change max|dh|={max_nc_head:.2e} m; "
         f"W0 cut dHead={float(bw.loc['W0', 'delta_head_median_m']):+.4f} m (min over all seeds/weeks={min_w0_dh:+.2e} m); "
         f"unconnected W1 max|dh|={max_w1_dh:.2e} m; "
-        f"channel additivity max_err={max(res_cut['channel_check']['max_abs_err_m'], res_both['channel_check']['max_abs_err_m']):.2e} m"
+        f"additive clip={rc_add['clipped_m3']:,.0f} m3; ranking signed_desc vs abs_desc verified; "
+        f"channel additivity max_err={max(res_cut['channel_check']['max_abs_err_m'], res_both['channel_check']['max_abs_err_m'], res_add['channel_check']['max_abs_err_m']):.2e} m"
     )
 
 
@@ -494,10 +571,45 @@ def test_routed_input_change_matches_export_edges():
     assert canal_err <= 1e-9, canal_err
     assert float(np.abs(got_canal_delta[:, ~c_mask]).max()) == 0.0
 
+    # 2c. Additive pumping deltas on real v5 edges_D.parquet (including zero-clipping on small facility).
+    summer_wks = [str(w.date()) for w in weeks[wk_mask]]
+    deltas_real = {fac: {wk: -5_000.0 for wk in summer_wks} for fac in sel_fac}
+    scen_add = {
+        "id": "v5_additive_oracle",
+        "title_en": "Additive oracle",
+        "title_fr": "Oracle additif",
+        "assumptions": {"en": ["Additive test."], "fr": ["Test additif."]},
+        "changes": [{
+            "stress": "pumping",
+            "deltas_m3": deltas_real,
+            "period": {"start": "2020-06-01", "end": "2020-09-30"},
+        }],
+    }
+    res_add_v5 = W.resolve_scenario(scen_add, dataset="v5", reconstruction=1)
+    with W.apply_scenario(scen_add, resolved=res_add_v5, dataset="v5", reconstruction=1):
+        r_scen_add = H.routed_v5_inputs("D", "main", reconstruction=1)
+
+    vol_b_arr = vol_base.to_numpy(dtype=float).T  # (n_fac, T) in thousand m3/wk
+    dvol_req = np.zeros_like(vol_b_arr)
+    dvol_req[:, wk_mask] = -5.0  # -5,000 m3/wk = -5.0 thousand m3/wk
+    vol_s_eff = np.maximum(vol_b_arr + dvol_req, 0.0)
+    dvol_eff = vol_s_eff - vol_b_arr
+    exp_clip_v5 = float(((vol_s_eff - (vol_b_arr + dvol_req)) * 1e3).sum())
+    assert exp_clip_v5 > 0.0 and abs(res_add_v5[0]["clipped_m3"] - exp_clip_v5) <= 1e-6
+    add_err = 0.0
+    for name, rel in (("pump_gw", "pumping"), ("pump_un", "pumping_unattributed")):
+        Wp = RT._matrix(edges_sel, rel, codes, sel_fac)
+        expected = Wp @ dvol_eff
+        got = np.nan_to_num(r_scen_add[name] - r_base[name], nan=0.0)
+        err = float(np.abs(got - expected).max())
+        add_err = max(add_err, err)
+        assert err <= 1e-9, (name, err)
+        assert float(np.abs(got[:, ~wk_mask]).max()) == 0.0
+
     print(
         f"  2. export Wp @ Delta_vol & canal oracle ({time.perf_counter() - t0:.2f}s): "
-        f"pumping max_err={max_err:.2e} thousand m3/wk, canal max_err={canal_err:.2e} Mm3/wk "
-        f"({len(tet_wells)} canal:Tet wells)"
+        f"pumping max_err={max_err:.2e} thousand m3/wk, additive max_err={add_err:.2e} (clipped={exp_clip_v5:,.0f} m3), "
+        f"canal max_err={canal_err:.2e} Mm3/wk ({len(tet_wells)} canal:Tet wells)"
     )
 
 
@@ -547,12 +659,36 @@ def test_context_manager_restoration_and_window_guard():
             "factor": 0.9,
             "period": {"start": "2020-06-01", "end": "2020-09-30"},
         }]},
+        {**W.load_scenario("pliocene_dw_cut15"), "changes": [{
+            "stress": "pumping",
+            "selector": {"facilities": ["OPR0000058781"]},
+            "factor": 0.9,
+            "deltas_m3": {"OPR0000058781": {"2020-06-07": -100.0}},
+            "period": {"start": "2020-06-01", "end": "2020-09-30"},
+        }]},
+        {**W.load_scenario("tet_canal_plus20"), "changes": [{
+            "stress": "canal",
+            "deltas_m3": {"Tet": {"2020-06-07": -100.0}},
+            "period": {"start": "2020-06-01", "end": "2020-09-30"},
+        }]},
     ):
         try:
             W.validate_scenario(invalid)
             raise AssertionError(f"Expected validation error for {invalid}")
         except ValueError:
             pass
+
+    # list_scenarios ignores kind == 'crop_change' files in configs/scenarios/.
+    listed_ids = {s["id"] for s in W.list_scenarios()}
+    assert {"pliocene_dw_cut15", "tet_canal_plus20"}.issubset(listed_ids)
+    assert "millas_orchard_to_vine_20ha" not in listed_ids
+
+    # Invalid ranking mode is refused.
+    try:
+        W.run_scenario(SMOKE_RUN, "pliocene_dw_cut15", target=VAL_WINDOW, ranking="bogus", dataset="v5")
+        raise AssertionError("Invalid ranking mode should be refused")
+    except ValueError:
+        pass
 
     # Pre-Gate-R3 window rule: target past 2022-04-30 is refused without allow_test_period=True.
     try:

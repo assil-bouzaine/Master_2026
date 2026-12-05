@@ -69,6 +69,11 @@ VALIDATION_END = pd.Timestamp("2022-04-30")
 CHANNEL_SUM_TOL_M = 1e-6
 NO_CHANGE_TOL_M = 1e-9
 RANKING_METRIC = "delta_head_median_m_desc"
+VALID_RANKINGS = ("signed_desc", "abs_desc")
+RANKING_METRIC_NAME: dict[str, str] = {
+    "signed_desc": "delta_head_median_m_desc",
+    "abs_desc": "abs_delta_head_median_m_desc",
+}
 
 VALID_STRESSES = ("pumping", "canal")
 VALID_LANGS = ("en", "fr")
@@ -130,6 +135,59 @@ def _normalize_period(period: Any, context: str = "period") -> dict[str, str]:
     return {"start": str(start.date()), "end": str(end.date())}
 
 
+def _normalize_deltas_m3(raw: Any, context: str = "deltas_m3") -> dict[str, dict[str, float]]:
+    """Validate and normalize additive per-facility, per-week pumping deltas (m³/week).
+
+    Accepts either a ``pd.DataFrame`` (index = weeks, columns = facility codes, values = m³/week)
+    or a nested mapping ``{code_ouvrage: {week_iso: delta_m3}}``. Returns a clean JSON-safe
+    ``{code_ouvrage: {'YYYY-MM-DD': float}}`` mapping sorted by facility and week.
+    """
+    out: dict[str, dict[str, float]] = {}
+    if isinstance(raw, pd.DataFrame):
+        if raw.empty:
+            return {}
+        wks = pd.to_datetime(raw.index)
+        for col in sorted(raw.columns, key=str):
+            if not isinstance(col, str) or not col.strip():
+                raise ValueError(f"{context} facility column must be a non-empty string, got {col!r}")
+            fac_map: dict[str, float] = {}
+            for wk, val in zip(wks, raw[col].to_numpy()):
+                if pd.isna(val):
+                    continue
+                v = float(val)
+                if not math.isfinite(v):
+                    raise ValueError(f"{context}[{col!r}][{str(wk.date())!r}] must be finite, got {val!r}")
+                fac_map[str(wk.date())] = v
+            if fac_map:
+                out[col] = dict(sorted(fac_map.items()))
+        return out
+
+    if not isinstance(raw, Mapping):
+        raise ValueError(
+            f"{context} must be a mapping {{facility: {{week: delta_m3}}}} or DataFrame, "
+            f"got {type(raw).__name__}"
+        )
+    for fac in sorted(raw.keys(), key=str):
+        if not isinstance(fac, str) or not fac.strip():
+            raise ValueError(f"{context} facility key must be a non-empty string, got {fac!r}")
+        wk_map = raw[fac]
+        if not isinstance(wk_map, Mapping):
+            raise ValueError(
+                f"{context}[{fac!r}] must be a mapping {{week: delta_m3}}, got {type(wk_map).__name__}"
+            )
+        norm_wks: dict[str, float] = {}
+        for wk_raw, val in wk_map.items():
+            if isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
+                raise ValueError(f"{context}[{fac!r}][{wk_raw!r}] must be numeric, got {val!r}")
+            v = float(val)
+            if not math.isfinite(v):
+                raise ValueError(f"{context}[{fac!r}][{wk_raw!r}] must be finite, got {val!r}")
+            wk_iso = str(pd.Timestamp(wk_raw).date())
+            norm_wks[wk_iso] = v
+        out[fac] = dict(sorted(norm_wks.items()))
+    return out
+
+
 def validate_scenario(scenario: Mapping[str, Any]) -> dict[str, Any]:
     """Validate a scenario mapping against the documented schema and return a clean copy."""
     if not isinstance(scenario, Mapping):
@@ -168,13 +226,58 @@ def validate_scenario(scenario: Mapping[str, Any]) -> dict[str, Any]:
     for idx, ch in enumerate(changes_raw):
         if not isinstance(ch, Mapping):
             raise ValueError(f"changes[{idx}] must be a mapping")
-        for req in ("stress", "selector", "factor", "period"):
+        for req in ("stress", "period"):
             if req not in ch:
                 raise ValueError(f"changes[{idx}] is missing required field {req!r}")
         stress = ch["stress"]
         if stress not in VALID_STRESSES:
             raise ValueError(f"changes[{idx}].stress must be one of {VALID_STRESSES}, got {stress!r}")
 
+        period = _normalize_period(ch["period"], context=f"changes[{idx}].period")
+
+        has_factor = "factor" in ch
+        has_deltas = "deltas_m3" in ch
+        if has_factor and has_deltas:
+            raise ValueError(
+                f"changes[{idx}] must specify either 'factor' or 'deltas_m3', not both"
+            )
+        if not has_factor and not has_deltas:
+            raise ValueError(
+                f"changes[{idx}] is missing required field 'factor' (or 'deltas_m3' for additive pumping)"
+            )
+
+        if has_deltas:
+            if stress != "pumping":
+                raise ValueError(
+                    f"changes[{idx}].deltas_m3 is only supported for stress='pumping', got {stress!r}"
+                )
+            deltas_norm = _normalize_deltas_m3(ch["deltas_m3"], context=f"changes[{idx}].deltas_m3")
+            sel_raw = ch.get("selector")
+            if sel_raw is not None:
+                if not isinstance(sel_raw, Mapping):
+                    raise ValueError(f"changes[{idx}].selector must be a mapping")
+                unknown_keys = sorted(set(sel_raw.keys()) - PUMPING_SELECTOR_KEYS)
+                if unknown_keys:
+                    raise ValueError(
+                        f"changes[{idx}].selector has unknown pumping key(s): {unknown_keys}; "
+                        f"allowed: {sorted(PUMPING_SELECTOR_KEYS)}"
+                    )
+                sel_norm = dict(sel_raw)
+            else:
+                sel_norm = {"facilities": sorted(deltas_norm.keys())} if deltas_norm else {}
+            changes.append(
+                {
+                    "stress": "pumping",
+                    "mode": "additive",
+                    "selector": sel_norm,
+                    "deltas_m3": deltas_norm,
+                    "period": period,
+                }
+            )
+            continue
+
+        if "selector" not in ch:
+            raise ValueError(f"changes[{idx}] is missing required field 'selector'")
         factor = ch["factor"]
         if isinstance(factor, bool) or not isinstance(factor, (int, float)):
             raise ValueError(f"changes[{idx}].factor must be a number, got {factor!r}")
@@ -182,13 +285,11 @@ def validate_scenario(scenario: Mapping[str, Any]) -> dict[str, Any]:
         if not math.isfinite(factor_f) or factor_f < 0.0:
             raise ValueError(f"changes[{idx}].factor must be finite and >= 0, got {factor_f!r}")
 
-        period = _normalize_period(ch["period"], context=f"changes[{idx}].period")
-
         sel_raw = ch["selector"]
         if not isinstance(sel_raw, Mapping) or not sel_raw:
             raise ValueError(f"changes[{idx}].selector must be a non-empty mapping")
 
-        sel_norm: dict[str, Any] = {}
+        sel_norm = {}
         if stress == "pumping":
             unknown_keys = sorted(set(sel_raw.keys()) - PUMPING_SELECTOR_KEYS)
             if unknown_keys:
@@ -241,6 +342,7 @@ def validate_scenario(scenario: Mapping[str, Any]) -> dict[str, Any]:
         changes.append(
             {
                 "stress": stress,
+                "mode": "multiplicative",
                 "selector": sel_norm,
                 "factor": factor_f,
                 "period": period,
@@ -276,10 +378,16 @@ def load_scenario(scenario: str | Path | Mapping[str, Any]) -> dict[str, Any]:
 
 
 def list_scenarios(directory: Path = SCENARIOS_DIR) -> list[dict[str, Any]]:
-    """Discover and validate all ``*.json`` scenario files under ``directory``."""
+    """Discover and validate all pumping/canal ``*.json`` scenario files under ``directory``."""
     if not directory.is_dir():
         return []
-    return [load_scenario(p) for p in sorted(directory.glob("*.json"))]
+    out: list[dict[str, Any]] = []
+    for p in sorted(directory.glob("*.json")):
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(raw, Mapping) and raw.get("kind") == "crop_change":
+            continue
+        out.append(validate_scenario(raw))
+    return out
 
 
 def check_window_allowed(
@@ -502,40 +610,95 @@ def resolve_scenario(
         p_end = pd.Timestamp(ch["period"]["end"])
         years = sorted(set(range(p_start.year, p_end.year + 1)))
         if ch["stress"] == "pumping":
-            facs = select_facilities(
-                ch["selector"],
-                period=ch["period"],
-                dataset=dataset,
-                dataset_dir=dataset_dir,
-                reconstruction=reconstruction,
-                tables=tables,
-            )
+            mode = ch.get("mode", "additive" if "deltas_m3" in ch else "multiplicative")
             pw = _get_table(
                 "pumping_weekly", tables, dataset=dataset, dataset_dir=dataset_dir, reconstruction=reconstruction
             )
-            sub = pw[pw["code_ouvrage"].isin(facs)]
-            wks = pd.to_datetime(sub["week"])
-            in_period = sub[(wks >= p_start) & (wks <= p_end)]
-            in_years = sub[wks.dt.year.isin(years)]
-            decl_period = float(in_period.loc[~in_period["imputed"].astype(bool), "volume_m3"].sum())
-            tot_period = float(in_period["volume_m3"].sum())
-            decl_years = float(in_years.loc[~in_years["imputed"].astype(bool), "volume_m3"].sum())
-            tot_years = float(in_years["volume_m3"].sum())
-            resolved.append(
-                {
-                    "index": idx,
-                    "stress": "pumping",
-                    "factor": float(ch["factor"]),
-                    "period": dict(ch["period"]),
-                    "years": years,
-                    "n_selected_facilities": len(facs),
-                    "selected_facilities": facs,
-                    "sum_declared_volume_period_m3": decl_period,
-                    "sum_total_volume_period_m3": tot_period,
-                    "sum_declared_volume_years_m3": decl_years,
-                    "sum_total_volume_years_m3": tot_years,
-                }
-            )
+            if mode == "additive":
+                deltas = ch["deltas_m3"]
+                facs = sorted(deltas.keys())
+                if facs:
+                    pts = _get_table(
+                        "pumping_points",
+                        tables,
+                        dataset=dataset,
+                        dataset_dir=dataset_dir,
+                        reconstruction=reconstruction,
+                    )
+                    all_gw = set(pts.loc[pts["source"] == "groundwater", "code_ouvrage"].astype(str))
+                    missing_gw = sorted(set(facs) - all_gw)
+                    if missing_gw:
+                        raise ValueError(
+                            f"Unknown groundwater facility code(s) in changes[{idx}].deltas_m3: {missing_gw}"
+                        )
+                req_sum_m3 = 0.0
+                for f_code in facs:
+                    for wk_iso, val in deltas[f_code].items():
+                        wk_ts = pd.Timestamp(wk_iso)
+                        if p_start <= wk_ts <= p_end:
+                            req_sum_m3 += float(val)
+                sub = pw[pw["code_ouvrage"].isin(facs)] if facs else pw.iloc[0:0]
+                wks = pd.to_datetime(sub["week"])
+                in_period = sub[(wks >= p_start) & (wks <= p_end)]
+                in_years = sub[wks.dt.year.isin(years)]
+                decl_period = float(in_period.loc[~in_period["imputed"].astype(bool), "volume_m3"].sum())
+                tot_period = float(in_period["volume_m3"].sum())
+                decl_years = float(in_years.loc[~in_years["imputed"].astype(bool), "volume_m3"].sum())
+                tot_years = float(in_years["volume_m3"].sum())
+                resolved.append(
+                    {
+                        "index": idx,
+                        "stress": "pumping",
+                        "mode": "additive",
+                        "period": dict(ch["period"]),
+                        "years": years,
+                        "n_selected_facilities": len(facs),
+                        "selected_facilities": facs,
+                        "deltas_m3": deltas,
+                        "sum_requested_delta_m3": float(req_sum_m3),
+                        "sum_applied_delta_m3": float(req_sum_m3),
+                        "clipped_m3": 0.0,
+                        "n_clipped_cells": 0,
+                        "clipped_by_facility": {},
+                        "sum_declared_volume_period_m3": decl_period,
+                        "sum_total_volume_period_m3": tot_period,
+                        "sum_declared_volume_years_m3": decl_years,
+                        "sum_total_volume_years_m3": tot_years,
+                    }
+                )
+            else:
+                facs = select_facilities(
+                    ch["selector"],
+                    period=ch["period"],
+                    dataset=dataset,
+                    dataset_dir=dataset_dir,
+                    reconstruction=reconstruction,
+                    tables=tables,
+                )
+                sub = pw[pw["code_ouvrage"].isin(facs)]
+                wks = pd.to_datetime(sub["week"])
+                in_period = sub[(wks >= p_start) & (wks <= p_end)]
+                in_years = sub[wks.dt.year.isin(years)]
+                decl_period = float(in_period.loc[~in_period["imputed"].astype(bool), "volume_m3"].sum())
+                tot_period = float(in_period["volume_m3"].sum())
+                decl_years = float(in_years.loc[~in_years["imputed"].astype(bool), "volume_m3"].sum())
+                tot_years = float(in_years["volume_m3"].sum())
+                resolved.append(
+                    {
+                        "index": idx,
+                        "stress": "pumping",
+                        "mode": "multiplicative",
+                        "factor": float(ch["factor"]),
+                        "period": dict(ch["period"]),
+                        "years": years,
+                        "n_selected_facilities": len(facs),
+                        "selected_facilities": facs,
+                        "sum_declared_volume_period_m3": decl_period,
+                        "sum_total_volume_period_m3": tot_period,
+                        "sum_declared_volume_years_m3": decl_years,
+                        "sum_total_volume_years_m3": tot_years,
+                    }
+                )
         else:
             basins = select_basins(
                 ch["selector"], dataset=dataset, dataset_dir=dataset_dir, tables=tables
@@ -548,6 +711,7 @@ def resolve_scenario(
                 {
                     "index": idx,
                     "stress": "canal",
+                    "mode": "multiplicative",
                     "factor": float(ch["factor"]),
                     "period": dict(ch["period"]),
                     "years": years,
@@ -578,7 +742,8 @@ def apply_scenario(
 
     Wraps:
     - ``src.models.routing.facility_volumes`` (both total and ``declared_only=True`` calls
-      receive the exact same multiplicative factor on matching ``(week, facility)`` entries);
+      receive either the multiplicative factor or the additive per-facility, per-week deltas
+      clipped at 0 m³, with clipped volumes recorded on each resolved additive item);
     - ``src.models.hybrid_gnn._canal_basin_wide`` (scales matching ``(week, basin)`` entries);
     - ``src.models.hybrid_gnn._plain_canal_series`` (adds the exact basin-level delta to the
       plain-wide series so arms A/B or ``--canal-series plain`` also respond consistently).
@@ -599,16 +764,35 @@ def apply_scenario(
         )
     )
 
-    pumping_ops = [
-        (
-            set(item["selected_facilities"]),
-            float(item["factor"]),
-            pd.Timestamp(item["period"]["start"]),
-            pd.Timestamp(item["period"]["end"]),
-        )
-        for item in res_list
-        if item["stress"] == "pumping"
-    ]
+    pumping_ops: list[dict[str, Any]] = []
+    for item in res_list:
+        if item["stress"] != "pumping":
+            continue
+        mode = item.get("mode", "additive" if "deltas_m3" in item else "multiplicative")
+        p_start = pd.Timestamp(item["period"]["start"])
+        p_end = pd.Timestamp(item["period"]["end"])
+        if mode == "additive":
+            pumping_ops.append(
+                {
+                    "mode": "additive",
+                    "deltas_m3": item["deltas_m3"],
+                    "p_start": p_start,
+                    "p_end": p_end,
+                    "item": item,
+                }
+            )
+        else:
+            pumping_ops.append(
+                {
+                    "mode": "multiplicative",
+                    "fac_set": set(item["selected_facilities"]),
+                    "factor": float(item["factor"]),
+                    "p_start": p_start,
+                    "p_end": p_end,
+                    "item": item,
+                }
+            )
+
     canal_ops = [
         (
             set(item["selected_basins"]),
@@ -632,15 +816,58 @@ def apply_scenario(
             return df
         out = df.copy()
         idx_dt = pd.DatetimeIndex(out.index)
-        for fac_set, factor, p_start, p_end in pumping_ops:
-            if factor == 1.0 or not fac_set:
-                continue
-            cols = [c for c in out.columns if c in fac_set]
-            if not cols:
-                continue
-            wk_mask = (idx_dt >= p_start) & (idx_dt <= p_end)
-            if wk_mask.any():
-                out.loc[wk_mask, cols] = out.loc[wk_mask, cols] * factor
+        idx_pos = {str(ts.date()): pos for pos, ts in enumerate(idx_dt)}
+        for op in pumping_ops:
+            p_start, p_end = op["p_start"], op["p_end"]
+            if op["mode"] == "multiplicative":
+                factor = op["factor"]
+                fac_set = op["fac_set"]
+                if factor == 1.0 or not fac_set:
+                    continue
+                cols = [c for c in out.columns if c in fac_set]
+                if not cols:
+                    continue
+                wk_mask = (idx_dt >= p_start) & (idx_dt <= p_end)
+                if wk_mask.any():
+                    out.loc[wk_mask, cols] = out.loc[wk_mask, cols] * factor
+            else:
+                deltas_m3 = op["deltas_m3"]
+                item = op["item"]
+                cols = [c for c in out.columns if c in deltas_m3]
+                if not cols:
+                    if not declared_only:
+                        item["sum_applied_delta_m3"] = 0.0
+                        item["clipped_m3"] = 0.0
+                        item["n_clipped_cells"] = 0
+                        item["clipped_by_facility"] = {}
+                    continue
+                delta_k = np.zeros((len(out), len(cols)), dtype=np.float64)
+                for c_idx, fac in enumerate(cols):
+                    for wk_iso, val_m3 in deltas_m3[fac].items():
+                        wk_ts = pd.Timestamp(wk_iso)
+                        if wk_ts < p_start or wk_ts > p_end:
+                            continue
+                        r_pos = idx_pos.get(wk_iso)
+                        if r_pos is not None:
+                            delta_k[r_pos, c_idx] += float(val_m3) / 1e3
+                before = out[cols].to_numpy(dtype=np.float64)
+                raw = before + delta_k
+                clipped = np.maximum(raw, 0.0)
+                out.loc[:, cols] = clipped
+                if not declared_only:
+                    clip_arr_m3 = (clipped - raw) * 1e3
+                    applied_m3 = float(((clipped - before) * 1e3).sum())
+                    clipped_total_m3 = float(clip_arr_m3.sum())
+                    n_clipped = int((clip_arr_m3 > 0.0).sum())
+                    by_fac: dict[str, float] = {}
+                    for c_idx, fac in enumerate(cols):
+                        f_clip = float(clip_arr_m3[:, c_idx].sum())
+                        if f_clip > 0.0:
+                            by_fac[fac] = f_clip
+                    item["sum_applied_delta_m3"] = applied_m3
+                    item["clipped_m3"] = clipped_total_m3
+                    item["n_clipped_cells"] = n_clipped
+                    item["clipped_by_facility"] = by_fac
         return out
 
     def wrapped_canal_basin_wide(
@@ -777,6 +1004,7 @@ def run_scenario(
     wells: Iterable[str] | None = None,
     seeds: Iterable[int] | str | None = "all",
     *,
+    ranking: str = "signed_desc",
     dataset: str = DATASET,
     dataset_dir: str | Path | None = None,
     allow_test_period: bool = False,
@@ -786,9 +1014,13 @@ def run_scenario(
 ) -> dict[str, Any]:
     """Replay a saved Hybrid-GNN v2 run under baseline and scenario inputs and compare per well.
 
+    ``ranking`` controls how connected wells are ordered:
+    - ``"signed_desc"`` (default): ``delta_head_median_m`` descending (largest simulated rise first);
+    - ``"abs_desc"``: ``|delta_head_median_m|`` descending (largest simulated magnitude first).
+
     Returns a dictionary containing:
-    - ``by_well``: per-well summary DataFrame (connected wells ranked first by
-      ``delta_head_median_m`` descending, followed by unconnected wells with ``rank = <NA>``);
+    - ``by_well``: per-well summary DataFrame (connected wells ranked first according to
+      ``ranking``, followed by unconnected wells with ``rank = <NA>``);
     - ``per_seed``: per-(seed, well) DataFrame with exact per-channel changes adding up to
       ``delta_head_m``;
     - ``weekly``: dict with ``codes``, ``weeks``, ``seeds``, and ``delta_head_m`` array of
@@ -796,8 +1028,10 @@ def run_scenario(
     - ``channel_check``: ``{"max_abs_err_m", "mean_max_abs_err_m", "tol_m", "passed"}``;
     - ``scenario``, ``resolved_changes``, ``assumptions``, ``caveat``, ``run``, ``run_dir``,
       ``config``, ``target``, ``n_target_weeks``, ``seeds``, ``n_seeds``, ``channels``,
-      ``ranking_metric``, ``runtime_s``, ``code_version``.
+      ``ranking``, ``ranking_metric``, ``runtime_s``, ``code_version``.
     """
+    if ranking not in VALID_RANKINGS:
+        raise ValueError(f"ranking must be one of {VALID_RANKINGS}, got {ranking!r}")
     t_total0 = time.perf_counter()
     scen = load_scenario(scenario)
     t_start, t_end = check_window_allowed(
@@ -989,10 +1223,17 @@ def run_scenario(
 
     by_well = pd.DataFrame(well_rows)
 
-    # Rank connected wells only (delta_head_median_m descending, tie-broken by code_bss ascending).
-    conn_df = by_well[by_well["connected"]].sort_values(
-        by=["delta_head_median_m", "code_bss"], ascending=[False, True], kind="mergesort"
-    ).copy()
+    # Rank connected wells only (tie-broken by code_bss ascending).
+    conn_df = by_well[by_well["connected"]].copy()
+    if ranking == "signed_desc":
+        conn_df = conn_df.sort_values(
+            by=["delta_head_median_m", "code_bss"], ascending=[False, True], kind="mergesort"
+        )
+    else:
+        conn_df["_abs_dh"] = conn_df["delta_head_median_m"].abs()
+        conn_df = conn_df.sort_values(
+            by=["_abs_dh", "code_bss"], ascending=[False, True], kind="mergesort"
+        ).drop(columns=["_abs_dh"])
     conn_df["rank"] = pd.array(range(1, len(conn_df) + 1), dtype="Int64")
 
     unconn_df = by_well[~by_well["connected"]].sort_values(
@@ -1059,7 +1300,8 @@ def run_scenario(
         "seeds": selected_seeds,
         "n_seeds": len(selected_seeds),
         "channels": channels,
-        "ranking_metric": RANKING_METRIC,
+        "ranking": ranking,
+        "ranking_metric": RANKING_METRIC_NAME[ranking],
         "n_wells_total": int(len(by_well)),
         "n_wells_connected": int(by_well["connected"].sum()),
         "n_wells_not_connected": int((~by_well["connected"]).sum()),
@@ -1125,6 +1367,7 @@ def write_outputs(
         "seeds": result["seeds"],
         "n_seeds": result["n_seeds"],
         "channels": result["channels"],
+        "ranking": result.get("ranking", "signed_desc"),
         "ranking_metric": result["ranking_metric"],
         "n_wells_total": result["n_wells_total"],
         "n_wells_connected": result["n_wells_connected"],
@@ -1150,6 +1393,18 @@ def format_report(result: Mapping[str, Any], lang: str = "en") -> str:
     rt = result["runtime_s"]
     t0, t1 = result["target"]
 
+    ranking_mode = result.get("ranking", "signed_desc")
+    rank_desc_en = (
+        "by |median head change| descending"
+        if ranking_mode == "abs_desc"
+        else "by median head change descending"
+    )
+    rank_desc_fr = (
+        "par |variation médiane| décroissante"
+        if ranking_mode == "abs_desc"
+        else "par variation médiane décroissante"
+    )
+
     if lang == "en":
         lines = [
             f"What-if scenario: {title} ({scen['id']})",
@@ -1165,7 +1420,7 @@ def format_report(result: Mapping[str, Any], lang: str = "en") -> str:
             (
                 f"Wells: {result['n_wells_connected']} connected, "
                 f"{result['n_wells_not_connected']} not connected "
-                f"(ranking: connected wells only, by median head change descending)"
+                f"(ranking: connected wells only, {rank_desc_en})"
             ),
         ]
     else:
@@ -1184,7 +1439,7 @@ def format_report(result: Mapping[str, Any], lang: str = "en") -> str:
             (
                 f"Piézomètres : {result['n_wells_connected']} reliés, "
                 f"{result['n_wells_not_connected']} non reliés "
-                f"(classement : piézomètres reliés uniquement, par variation médiane décroissante)"
+                f"(classement : piézomètres reliés uniquement, {rank_desc_fr})"
             ),
         ]
 
@@ -1192,9 +1447,37 @@ def format_report(result: Mapping[str, Any], lang: str = "en") -> str:
     lines.append("")
     lines.append("Applied changes:" if lang == "en" else "Modifications appliquées :")
     for item in result["resolved_changes"]:
-        pct = (item["factor"] - 1.0) * 100.0
         ps, pe = item["period"]["start"], item["period"]["end"]
-        if item["stress"] == "pumping":
+        mode = item.get("mode", "additive" if "deltas_m3" in item else "multiplicative")
+        if item["stress"] == "pumping" and mode == "additive":
+            req_m3 = float(item.get("sum_requested_delta_m3", 0.0))
+            app_m3 = float(item.get("sum_applied_delta_m3", req_m3))
+            clip_m3 = float(item.get("clipped_m3", 0.0))
+            n_clip = int(item.get("n_clipped_cells", 0))
+            if lang == "en":
+                clip_note = (
+                    f"; clipped at 0: {clip_m3:,.1f} m3 across {n_clip} facility-weeks"
+                    if clip_m3 > 0.0
+                    else "; no clipping at 0"
+                )
+                lines.append(
+                    f"  - pumping additive deltas over {ps}..{pe}: "
+                    f"{item['n_selected_facilities']} facilities "
+                    f"(requested: {req_m3:+,.1f} m3; applied: {app_m3:+,.1f} m3{clip_note})"
+                )
+            else:
+                clip_note = (
+                    f" ; écrêté à 0 : {clip_m3:,.1f} m3 sur {n_clip} ouvrage-semaines"
+                    if clip_m3 > 0.0
+                    else " ; aucun écrêtage à 0"
+                )
+                lines.append(
+                    f"  - prélèvements (deltas additifs) sur {ps}..{pe} : "
+                    f"{item['n_selected_facilities']} ouvrages "
+                    f"(demandé : {req_m3:+,.1f} m3 ; appliqué : {app_m3:+,.1f} m3{clip_note})"
+                )
+        elif item["stress"] == "pumping":
+            pct = (item["factor"] - 1.0) * 100.0
             if lang == "en":
                 lines.append(
                     f"  - pumping x{item['factor']:.3g} ({pct:+.1f}%) over {ps}..{pe}: "
@@ -1210,6 +1493,7 @@ def format_report(result: Mapping[str, Any], lang: str = "en") -> str:
                     f"sur l'année {item['years']} : {item['sum_declared_volume_years_m3']:,.0f} m3)"
                 )
         else:
+            pct = (item["factor"] - 1.0) * 100.0
             nodes = ", ".join(item["selected_basin_nodes"])
             if lang == "en":
                 lines.append(
@@ -1331,6 +1615,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=["all"],
         help="Seeds to replay: 'all' (default) or space-separated integers",
     )
+    ap.add_argument(
+        "--ranking",
+        choices=list(VALID_RANKINGS),
+        default="signed_desc",
+        help="Well ranking mode: 'signed_desc' (default) or 'abs_desc'",
+    )
     ap.add_argument("--lang", choices=list(VALID_LANGS), default="en", help="Report language (en|fr)")
     ap.add_argument(
         "--allow-test-period",
@@ -1365,6 +1655,7 @@ def main(argv: list[str] | None = None) -> int:
         target=args.target,
         wells=args.well,
         seeds=seeds,
+        ranking=args.ranking,
         dataset=args.dataset,
         allow_test_period=args.allow_test_period,
     )

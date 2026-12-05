@@ -33,6 +33,8 @@ date.
 
 ## ▶ START HERE (2026-12-05, ≈ 18:20 local)
 
+**Pushed ≈ 21:20 local at Assil's request:** branch `master_2026_fixes` (79 commits, up to `4f962f1`) and the tag `analysis-plan-v3`; authorship checked (assil-bouzaine only, no attribution lines, no data).
+
 **Running:** twin v2 rerun on Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; balance 118.65 at the start), job
 `twin_v2_all` started 2026-12-05 17:37 UTC from HEAD (`a64493d` code; expected ≈ 5.2 h, ≈ 18 units). Watcher
 `colab-watch-dg` (systemd user unit, blocks sleep and lid suspend): pulls every 15 min, stops `dg` after the final

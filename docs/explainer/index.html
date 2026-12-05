@@ -862,15 +862,15 @@
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
   <p class="short">The data gate has passed. Finish the Roussillon map checks, freeze the analysis plan, then tune and test the new model. The transfer and annotation work can proceed alongside it.</p>
-  <h3>Where we are · 28 November 2026<!-- src: docs/gate_r2_checklist.md --></h3>
-  <p><strong>Gate R2<!-- src: docs/gate_r2_checklist.md --> is split.</strong> Assil chose to let the Roussillon side proceed once its own criteria pass. That side covers ontology consistency, the pitfall scan, the alignment ledger, graph validation, the question tests, query speed, export equivalence, recharge coverage, the HCAT scores and Track 2<!-- src: docs/gate_r2_checklist.md --> extraction. Recharge coverage has a named exception: CARRIE lies outside the geology map.</p>
-  <p><strong>The parallel side</strong> is the Manouba graph, the AGROVOC scores and Track 1<!-- src: docs/gate_r2_checklist.md --> paper extraction. They do not change the graph or model used for Roussillon. Manouba must be ready before the dashboard that shows it; all three<!-- src: docs/gate_r2_checklist.md --> must finish before the final technical freeze.</p>
-  <h3>Next on the Roussillon side</h3>
+  <h3>Where we are · 5 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p><strong>The Roussillon side of Gate R2 passed on 28 November</strong> and the plan was tagged <code>analysis-plan-v3</code><!-- src: docs/v5_plan.md --> before any tuning. The first tuning blew up in about half of its fits; the cause was found (invented pumping years made mirror-image ramps the model could chase), those years are now held flat, and the re-tune finished with no blow-up in 96<!-- src: docs/hgnn_tuning_v5.md --> trials. Best validation scores: A 0.591, B 0.632, C 0.641, D 0.640<!-- src: docs/hgnn_tuning_v5.md --> (median NSE over 3 starts).</p>
+  <p><strong>The twin is running again.</strong> Its first run finished on 3 December but was lost before it was downloaded: Colab deleted the machine with the results. The rerun started on 5 December with a helper on the laptop that downloads the results every 15 minutes and stops the machine at the end, whether or not a chat is open<!-- src: docs/notes/step16_v5.md -->.</p>
+  <p><strong>The explanation and dashboard code is written and tested</strong> on practice runs and on the validation years only: the black box's explanations (gradients along a path, switching relations off, the mask search), the checks that compare both models' explanations, a what-if tool that replays the model with changed pumping or canal water, and a dashboard with a map, a question console and an explanation page<!-- src: docs/v5_plan.md -->. They wait for the real runs.</p>
+  <h3>Next</h3>
   <ol>
-    <li>Finish <code>CQ9<!-- src: docs/competency_questions.md --></code> (dated water restrictions) and <code>CQ13<!-- src: docs/competency_questions.md --></code> (pairs of wells used to compare observed heads across layers), then rebuild and check the graph release.</li>
-    <li>Finish the slow-query checks and the <code>OOPS!</code> ontology pitfall rescan. The external scanning service was unavailable at the last attempt; that is still pending.</li>
-    <li>Pass the Roussillon part of Gate R2<!-- src: docs/gate_r2_checklist.md -->, then tag <code>analysis-plan-v3<!-- src: docs/gate_r2_checklist.md --></code>. This records the exact plan before tuning.</li>
-    <li>Tune on Colab using validation only, then run the twin and remaining model checks. Score the real-data contrasts only after Gate R3<!-- src: docs/analysis_plan_v3.md -->.</li>
+    <li><strong>Gate R3's last test:</strong> the twin's verdict (does D recover pumping better than C in at least 20 of 30<!-- src: docs/analysis_plan_v3.md --> made-up worlds?).</li>
+    <li>If it passes: the real-data comparisons of R4 on Colab and Kaggle (about 840<!-- src: docs/v5_runs.md --> model fits), the baselines, and the black box's tuning (Assil chooses its search space then).</li>
+    <li>Then the explanations, case studies and what-if statements on the real runs (R5), and the dashboard on them (R6).</li>
   </ol>
   <h3>The remaining phases</h3>
   <ol>
@@ -883,9 +883,11 @@
   </ol>
   <h3>What waits for Assil</h3>
   <ul>
-    <li><strong>The Manouba papers.</strong> Download Ferchichi et al. 2017<!-- src: SESSION_HANDOFF.md --> for the aquifer's outline and Saidi et al. 2017<!-- src: SESSION_HANDOFF.md --> for its recharge areas. Without a supported outline, the transfer graph cannot be built.</li>
-    <li><strong>The Track 1<!-- src: SESSION_HANDOFF.md --> pilot review.</strong> Open <code>data/interim/track1_review_pilot.xlsx</code><!-- src: SESSION_HANDOFF.md -->, read the Guide sheet, and accept or reject each statement with a reason. Check exchanges between aquifers carefully; they confused the other extraction task.</li>
-    <li><strong>The AGROVOC gold labels.</strong> Fill <code>data/interim/agrovoc_gold_worksheet.xlsx</code>, development codes first. The matchers can run blind before the labels, but their evaluation must wait for checked answers.</li>
+    <li><strong>The Manouba papers.</strong> Ferchichi et al. 2017<!-- src: SESSION_HANDOFF.md --> (the aquifer's outline) and Saidi et al. 2017<!-- src: SESSION_HANDOFF.md --> (its recharge areas), promised by the professor. Without a supported outline, the transfer graph cannot be built.</li>
+    <li><strong>The Track 1<!-- src: SESSION_HANDOFF.md --> pilot review.</strong> Open <code>data/interim/track1_review_pilot.xlsx</code><!-- src: SESSION_HANDOFF.md -->, read the Guide sheet, and accept or reject each statement with a reason.</li>
+    <li><strong>The AGROVOC gold labels.</strong> Fill <code>data/interim/agrovoc_gold_worksheet.xlsx</code>, development codes first.</li>
+    <li><strong>The dashboard's French questions.</strong> A worker translated the sixteen questions; read them in the query console (for example "puits W" or "piézomètre W").</li>
+    <li><strong>The black box's search space,</strong> when Gate R3 passes: the full space (about 34<!-- src: docs/notes/step16_v5.md --> units) or without its widest setting (about 23<!-- src: docs/notes/step16_v5.md -->).</li>
   </ul>
   <p class="nextlink"><a href="#decisions">Next: the decisions board</a></p>
 </section>
@@ -895,6 +897,14 @@
   <p class="chapter-no">Chapter 11</p>
   <h2>The decisions board</h2>
   <p class="short">The latest choices that settle how we test the model, followed by the earlier decisions.</p>
+  <h3>Running the model · 28 November to 5 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">Invented pumping years</div><div class="a">Hold the invented (filled-in) pumping years flat and train normally.</div><p class="because">Why: hiding them from the gradient let declared and invented years form mirror-image ramps that the model chased; about half the first tuning's fits blew up. With flat years, none of 14<!-- src: docs/notes/step16_v5.md --> re-run fits did.</p></li>
+    <li><div class="q">How many real-data runs</div><div class="a">The lean set: about 800<!-- src: docs/v5_runs.md --> model fits instead of about 3,070<!-- src: docs/v5_runs.md -->.</div><p class="because">Why: a v5 fit costs about 20<!-- src: docs/v5_runs.md --> times a v4 fit. The lean set keeps every main question and drops repeats that would not change an answer.</p></li>
+    <li><div class="q">Which machines</div><div class="a">The main comparisons on one Colab machine type; the other checks on free Kaggle, with their own reference runs.</div><p class="because">Why: two sides of a comparison must run on the same kind of machine, or the machine itself could make the difference.</p></li>
+    <li><div class="q">The black box waits</div><div class="a">Tune the black box only after the twin's verdict (5 December).</div><p class="because">Why: its tuning costs about 23–34<!-- src: docs/notes/step16_v5.md --> units; spend them once the model checks have passed.</p></li>
+    <li><div class="q">Run the twin again</div><div class="a">Rerun the lost twin at once, with a download helper that does not depend on the chat (5 December).</div><p class="because">Why: the twin is Gate R3's last test, and a finished run is worth nothing until its results are on the laptop.</p></li>
+  </ul>
   <h3>v5<!-- src: docs/analysis_plan_v3.md --> decisions · 26 November 2026<!-- src: docs/analysis_plan_v3.md --></h3>
   <ul class="decisions">
     <li><div class="q">Canal direction</div><div class="a">Require a non-negative response only where return into the well's own layer was measured or traced; leave other canal signs free.</div><p class="because">Why: local evidence supports that direction; a plain-wide diversion total does not prove it everywhere. Keep the earlier free-sign choice as a sensitivity check.</p></li>

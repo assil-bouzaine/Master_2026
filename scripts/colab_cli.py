@@ -159,7 +159,12 @@ def redact(text, secrets):
 
 def up(name, stage, runtime, required_model):
     # The CLI creates a new assignment even if it already tracks this name.
-    if b"Status:" in run_colab(["status", "-s", name]):
+    # CLI 0.8.1 exits 1 for an unknown session (0.8.0 exited 0): only an existing one stops us.
+    try:
+        known = run_colab(["status", "-s", name])
+    except SystemExit:
+        known = b""
+    if b"Status:" in known:
         sys.exit(f"Colab session {name} already exists. Stop it before reusing its name.")
     ready = run_colab(["new", "-s", name, *RUNTIMES[runtime]], timeout=600)
     if b"[colab] Session READY." not in ready:
@@ -199,7 +204,15 @@ def require_idle(name, stage):
 def upload(name, path, remote):
     with path.open("rb") as source:
         digest = hashlib.file_digest(source, "md5").hexdigest()
-    run_colab(["upload", "-s", name, str(path), remote], timeout=1800)
+    # Uploads stall now and then ("The write operation timed out", 2026-12-05): retry, then give up.
+    for attempt in range(1, 5):
+        try:
+            run_colab(["upload", "-s", name, str(path), remote], timeout=1800)
+            break
+        except SystemExit:
+            if attempt == 4:
+                raise
+            print(f"upload of {path.name} failed (attempt {attempt}), retrying", flush=True)
     expected = ssh(name, f"md5sum {shlex.quote(remote)}").split()
     if not expected or expected[0] != digest.encode("ascii"):
         sys.exit(f"MD5 check failed for {path.name} on Colab.")

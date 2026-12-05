@@ -8,6 +8,8 @@ both sites/languages. No model fitting, server or network is needed.
 """
 from datetime import date
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from unittest.mock import patch
 
@@ -17,7 +19,8 @@ import pyoxigraph as ox
 from streamlit.testing.v1 import AppTest
 
 from src.config import DATASET, DATASET_DIR, ROOT
-from src.dashboard import cq_cards, data
+from src.dashboard import cq_cards, data, explain_tab
+from src.explain import contributions, report, result_graph
 from src.kg import cq
 
 
@@ -28,7 +31,7 @@ def same_rows(actual, expected):
     """SPARQL GROUP_CONCAT has no ordering guarantee for its space-separated values."""
     def normalized(table):
         table = table.copy()
-        for column in ("coveringUnits", "omittedPathways", "drivers", "uses", "alternatives"):
+        for column in ("coveringUnits", "omittedPathways", "drivers", "uses", "alternatives", "citedInfluences"):
             if column in table:
                 separator = "; " if column == "alternatives" else " "
                 table[column] = table[column].map(
@@ -254,6 +257,154 @@ def test_console(store):
     print(f"     slowest console oracle: {longest[1]} {longest[0]:.1f} ms")
 
 
+def test_explanation_runs():
+    smoke = ROOT / "results/v5/_smoke/hgnn_D"
+    runs = data.explanation_runs()
+    selected = next(run for run in runs if run["path"] == str(smoke))
+    assert selected["smoke"] and selected["arm"] == "D" and selected["n_seeds"] == 1
+    assert "smoke run: structure only, numbers meaningless" in explain_tab.run_label(selected, "en")
+    # Check the exact pipeline predicate, checkpoint names, nested folders and
+    # malformed/unrelated configs without writing or fitting any real run.
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        with patch.object(data, "RUN_ROOT", root):
+            app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert_clean(app)
+        tab = app.tabs[1]
+        assert [i.value for i in tab.info] == [explain_tab.TEXT["en"]["none"]]
+        assert not tab.selectbox and not tab.button and not tab.dataframe
+        configs = {
+            "v2": {"model": "hybrid_gnn_v2", "arm": "C", "dataset": "v5"},
+            "_smoke/legacy": {"stage": "B", "lam_shape": 0.1, "arm": "D"},
+            "unrelated": {"model": "lstm"},
+            "wrong_dataset": {"model": "hybrid_gnn_v2", "dataset": "v4"},
+            "no_checkpoint": {"model": "hybrid_gnn_v2"},
+            "array": [],
+        }
+        for name, config in configs.items():
+            folder = root / name
+            folder.mkdir(parents=True)
+            (folder / "config.json").write_text(json.dumps(config), encoding="utf-8")
+            if name != "no_checkpoint":
+                (folder / "seed_0.pt").touch()
+                (folder / "seed_notes.pt").touch()
+        (root / "v2/seed_2.pt").touch()
+        (root / "broken").mkdir()
+        (root / "broken/config.json").write_text("{bad", encoding="utf-8")
+        found = {r["name"]: r for r in data.explanation_runs(root)}
+        assert set(found) == {"v2", "_smoke/legacy"}
+        assert found["v2"]["n_seeds"] == 2 and found["_smoke/legacy"]["smoke"]
+    print("  7. explanation runs: real smoke labelled; exact config/checkpoint filtering; empty tab = one info line")
+
+
+def test_explanation_window_guard():
+    assert not explain_tab.TEST_WINDOWS_OPEN
+    explain_tab.validate_window(("2022-04-01", "2022-04-30"))
+    app = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert app.selectbox(key="explain_well").value == data.DEFAULT_WELL
+    assert len(app.selectbox(key="explain_well").options) == 65
+    assert app.date_input(key="explain_start").value == date(2020, 6, 1)
+    assert app.date_input(key="explain_end").value == date(2020, 9, 30)
+    # Patching the actual pipeline entry points makes accidental eager work fail.
+    with patch.object(report, "build_report_data", side_effect=AssertionError("report must not run")) as rp, \
+         patch.object(result_graph, "build_result_graph", side_effect=AssertionError("RDF must not run")) as rg, \
+         patch.object(contributions, "simulated_heads", side_effect=AssertionError("heads must not run")) as heads:
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            app.date_input(key="explain_end").set_value(date(2022, 5, 1)).run()
+            assert not app.exception
+            assert [e.value for e in app.tabs[1].error] == [explain_tab.TEXT[lang]["guard"]]
+            assert app.button(key="build_explanation").disabled
+            assert not app.tabs[1].dataframe
+            assert len(app.tabs[0].dataframe) == 4
+        assert rp.call_count == rg.call_count == heads.call_count == 0
+    print("  8. window guard: 2022-04-30 allowed; May 1 refused in EN/FR with zero pipeline calls; other tabs work")
+
+
+def test_explanations(store):
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    target = ("2020-06-01", "2020-09-30")
+    explain_tab.cached_report.clear()
+    explain_tab.cached_hydrograph.clear()
+    explain_tab.cached_provenance.clear()
+    app = AppTest.from_file(str(APP), default_timeout=120).run()
+    assert str(run) in [r["path"] for r in data.explanation_runs()]
+    app.selectbox(key="explain_run").set_value(str(run)).run()
+    assert [w.value for w in app.tabs[1].warning] == [explain_tab.TEXT["en"]["smoke"]]
+    began = perf_counter()
+    app.button(key="build_explanation").click().run()
+    seconds = perf_counter() - began
+    assert_clean(app)
+    direct = report.build_report_data(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
+    graph, refs, _ = result_graph.build_result_graph(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
+    cq10 = result_graph.query_cq10(graph, refs, base_store=store)
+    result_graph.verify_cq10_matches_pipeline(cq10, direct, refs)
+    # Changing language and pressing again must reuse all three cached results.
+    with patch.object(report, "build_report_data", side_effect=AssertionError("uncached report")), \
+         patch.object(result_graph, "build_result_graph", side_effect=AssertionError("uncached RDF")), \
+         patch.object(result_graph, "query_cq10", side_effect=AssertionError("uncached CQ10")), \
+         patch.object(contributions, "simulated_heads", side_effect=AssertionError("uncached hydrograph")):
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            app.button(key="build_explanation").click().run()
+            assert_clean(app)
+            text = explain_tab.TEXT[lang]
+            tables = [d.value for d in app.tabs[1].dataframe]
+            actual = next(t for t in tables if "report_group" in t.columns)
+            # Numerical expectations come directly from the pipeline, not from
+            # the UI's contribution_table helper.
+            expected = pd.DataFrame(direct["contributions"])
+            for output, source in ((text["mean"], "mean_m"), (text["sd"], "sd_m"),
+                                   (text["agreement"], "sign_agreement")):
+                assert actual[output].tolist() == expected[source].tolist() or \
+                    (source == "sd_m" and actual[output].isna().all() and expected[source].isna().all())
+            assert actual["report_group"].tolist() == expected["report_group"].tolist()
+            assert actual[text["group"]].tolist() == [report._GROUP_SHORT[g][lang] for g in expected["report_group"]]
+            markdown = [m.value for m in app.tabs[1].markdown]
+            for statement in direct["statements"]:
+                if statement[f"text_{lang}"] is not None:
+                    assert statement[f"text_{lang}"] in markdown
+                for reason in statement["reasons"]:
+                    assert any(report._format_reason(reason, lang) in m for m in markdown)
+            same_rows(next(t for t in tables if "contributionM" in t.columns),
+                      data.display_table(cq10["explanation_rows"]))
+            same_rows(next(t for t in tables if "nContributions" in t.columns),
+                      data.display_table([cq10["status"]]))
+            same_rows(next(t for t in tables if "cell_weight" in t.columns),
+                      data.display_table(direct["records"]["recharge"]["cells"]))
+            assert report.render_report(direct, lang=lang).strip() in markdown
+            assert any(" ms" in c.value for c in app.tabs[1].caption)
+            assert len(app.tabs[1].get("plotly_chart")) == 2
+            assert len([e for e in app.tabs[1].expander if not e.proto.expanded]) == 2
+        app.date_input(key="explain_start").set_value(date(2020, 6, 2)).run()
+        assert_clean(app)
+        assert not app.tabs[1].dataframe
+    # Compare the plotted window data with independent, real source selections.
+    observed, simulated = explain_tab.cached_hydrograph(str(run), data.DEFAULT_WELL, target)
+    source = pd.read_parquet(DATASET_DIR / "heads_weekly.parquet")
+    source = source[(source["code_bss"] == data.DEFAULT_WELL) & source["week"].between("2019-06-01", target[1])]
+    assert_frame_equal(observed, source[["week", "head"]].sort_values("week").reset_index(drop=True))
+    expected_sim = contributions.simulated_heads(run, wells=[data.DEFAULT_WELL], dataset="v5")
+    expected_sim = expected_sim[expected_sim["week"].between("2019-06-01", target[1])]
+    assert_frame_equal(simulated, expected_sim[["week", "pred"]].sort_values("week").reset_index(drop=True))
+    figure = explain_tab.contributions_figure(direct, "en")
+    assert not figure.data[0].error_y.array
+    multiple = dict(direct, n_seeds=2, contributions=[dict(c, sd_m=0.1) for c in direct["contributions"]])
+    assert list(explain_tab.contributions_figure(multiple, "fr").data[0].error_y.array) == [0.1] * 5
+    # Failures remain local and cannot leave an old answer on screen.
+    app.date_input(key="explain_start").set_value(date(2020, 6, 1)).run()
+    with patch.object(explain_tab, "cached_provenance", side_effect=RuntimeError("intentional CQ10 failure")):
+        app.button(key="build_explanation").click().run()
+    assert not app.exception and "intentional CQ10 failure" in app.error[0].value
+    assert any("report_group" in t.value.columns for t in app.tabs[1].dataframe)
+    with patch.object(explain_tab, "cached_report", side_effect=RuntimeError("intentional report failure")):
+        app.button(key="build_explanation").click().run()
+    assert not app.exception and "intentional report failure" in app.error[0].value
+    assert not app.tabs[1].dataframe and len(app.tabs[0].dataframe) == 4
+    print(f"  9. smoke button: {seconds:.2f} s; 5 contributions, statements/reasons/records, CQ10 rows/status "
+          "and full report match direct pipeline in EN/FR; hydrograph, caching, stale inputs, spread and errors pass")
+
+
 def main():
     start = perf_counter()
     assert DATASET == "v5", "set PFE_DATASET=v5"
@@ -267,7 +418,10 @@ def main():
         test_registry(store)
         test_app_sites_languages()
         test_console(store)
-    print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s (target about 180 s)")
+        test_explanation_runs()
+        test_explanation_window_guard()
+        test_explanations(store)
+    print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s (target about 240 s)")
 
 
 if __name__ == "__main__":

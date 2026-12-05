@@ -3,10 +3,14 @@
 Weekly observations stay in parquet. The graph supplies context, never a newly
 calculated drought class or an invented monitoring assignment.
 """
+import json
+from pathlib import Path
+import re
+
 import pandas as pd
 import pyoxigraph as ox
 
-from src.config import DATASET_DIR
+from src.config import DATASET_DIR, ROOT
 from src.kg import cq
 
 
@@ -23,8 +27,39 @@ IPS_COLORS = {
 GREY = [145, 145, 145]
 NO_RECENT = "no recent data"
 DEFAULT_WELL = "10964X0119/NYLS-1"
+RUN_ROOT = ROOT / "results" / "v5"
 WELL_QUERY = "SELECT ?c ?w WHERE { ?w a lulcw:Piezometer ; lulcw:bssCode ?c }"
 UNIT_QUERY = "SELECT ?c ?u WHERE { ?u lulcw:bdlisaCode ?c }"
+
+
+def explanation_runs(root=None):
+    """Find saved v5 Hybrid-GNN v2 runs, including nested smoke runs.
+
+    Inspect configurations and checkpoint names only. Broken or unrelated
+    configurations cannot be offered to the explanation pipeline.
+    """
+    from src.explain.contributions import is_hybrid_gnn_config
+
+    root = Path(root) if root is not None else RUN_ROOT
+    runs = []
+    for config_path in sorted(root.rglob("config.json")):
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(config, dict) or not is_hybrid_gnn_config(config):
+            continue
+        if config.get("dataset", "v5") != "v5":
+            continue
+        folder = config_path.parent
+        seeds = sorted(int(p.stem.split("_")[1]) for p in folder.glob("seed_*.pt")
+                       if p.is_file() and re.fullmatch(r"seed_\d+\.pt", p.name))
+        if seeds:
+            relative = folder.relative_to(root)
+            runs.append({"path": str(folder.resolve()), "name": relative.as_posix(),
+                         "arm": config.get("arm"), "n_seeds": len(seeds),
+                         "smoke": "_smoke" in relative.parts})
+    return runs
 
 
 def wells_table():

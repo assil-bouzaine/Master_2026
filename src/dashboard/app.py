@@ -1,7 +1,7 @@
 """Explore observed wells and the read-only knowledge graph (v5 plan R6.1).
 
 Run with PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py.
-The explanation and scenario tabs wait for the R4/R5 model runs.
+The explanation tab is limited to validation windows until Gate R3 passes.
 """
 from pathlib import Path
 import sys
@@ -21,7 +21,7 @@ import pyoxigraph as ox
 import streamlit as st
 
 from src.config import DATASET
-from src.dashboard import cq_cards, data
+from src.dashboard import cq_cards, data, explain_tab
 from src.kg import cq
 
 
@@ -32,7 +32,6 @@ TEXT = {
         "roussillon": "Roussillon (France)", "manouba": "Manouba (Tunisia)",
         "tabs": ["Map", "Explanations", "Queries", "What-if"],
         "manouba_info": "The Manouba graph is not built yet (it waits for the aquifer papers).",
-        "explanation_wait": "The explanation explorer needs the R4/R5 model runs.",
         "scenario_wait": "The what-if simulator needs the R4/R5 model runs.",
         "well": "Well", "unit": "Unit", "choose_unit": "Select a unit", "year": "Year", "policy": "Export policy",
         "radius": "Search radius (m)", "window": "Training window", "pair": "Well pair",
@@ -74,7 +73,6 @@ TEXT = {
         "roussillon": "Roussillon (France)", "manouba": "Manouba (Tunisie)",
         "tabs": ["Carte", "Explications", "Requêtes", "Scénarios"],
         "manouba_info": "Le graphe de Manouba n’est pas encore construit (il attend les articles sur l’aquifère).",
-        "explanation_wait": "L’explorateur d’explications nécessite les simulations R4/R5 du modèle.",
         "scenario_wait": "Le simulateur de scénarios nécessite les simulations R4/R5 du modèle.",
         "well": "Puits", "unit": "Unité", "choose_unit": "Sélectionner une unité", "year": "Année", "policy": "Politique d’export",
         "radius": "Rayon de recherche (m)", "window": "Fenêtre d’apprentissage", "pair": "Paire de puits",
@@ -321,7 +319,7 @@ def main():
     with tabs[0]:
         map_tab(store, table, text)
     with tabs[1]:
-        st.info(text["explanation_wait"])
+        explain_tab.render(store, table, text, language, well_picker)
     with tabs[2]:
         queries_tab(store, table, text, language)
     with tabs[3]:

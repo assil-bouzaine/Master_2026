@@ -23,16 +23,61 @@ observed heads, measured relative to the table's newest week, and the
 chosen well's CQ1 assignments/stack and CQ14 setting/status (train window).
 Mapped cover, confinement and pressure remain separate in those answers.
 
-The Explanations tab and What-if tab are placeholders: both need the R4/R5
-model runs. No predictions, contributions or scenario effects are invented.
+The Explanations tab discovers Hybrid-GNN v2 configurations with actual
+`seed_<k>.pt` checkpoints anywhere under `results/v5/`, including `_smoke/`.
+The picker shows the run path, arm, checkpoint seed count and smoke status.
+An empty run root produces just one info line. The requested `_smoke/hgnn_D` run is
+labelled **smoke run: structure only, numbers meaningless**. It has eight
+epochs and one seed; it only checks the pipeline's structure.
+
+The well picker is the same core-first list of 65 wells used by the Map tab,
+with NYLS-1 selected by default. Dates default to 2020-06-01 → 2020-09-30.
+**Every window ending after 2022-04-30 is refused before any computation.**
+`src/dashboard/explain_tab.py:TEST_WINDOWS_OPEN` stays `False` until the lead
+switches it after Gate R3. No v5 test-period score is computed by this tab.
+The What-if tab still awaits the R4/R5 model runs.
+
+Press **Build explanation** to use `build_report_data` with its default
+average-year forcing reference. The tab shows observed and saved simulated
+heads over the target and the preceding year, and highlights the target.
+Observations use the pipeline's placeholder mask. A bar chart and a table
+show exact window-mean driver contributions in metres, seed SD, sign
+agreement, status and reasons. Labels follow the report language; error
+bars appear only when there is more than one seed. A single seed has no
+spread estimate. These are model attributions, not measured physical effects.
+
+Statements and withholding reasons use the pipeline's own EN/FR wording.
+Record tables appear only for accepted or qualified driver groups: top
+facilities plus their counts, declared volumes and routed share; nearby
+unattributed facility totals; recharge cells/weights/units/channels; gauges
+and their paths; canal intake groups. Every supplied record field is retained.
+Record and provenance column names retain the pipeline's source wording;
+IRIs are shortened with `cq.local`. The requested smoke window supplies
+recharge records only because the other four driver statements are withheld.
+
+Collapsed sections show the full `render_report` Markdown (including head
+and SGI summaries, data quality and reference details) and CQ10 provenance.
+The latter calls `build_result_graph` for the same run/well/window and then
+`query_cq10`, displaying both explanation rows and the status row. Its
+milliseconds include the pipeline's temporary in-memory query-store assembly;
+the persisted graph is never modified. This is not a claim of <50 ms latency.
+
+The report dictionary, hydrograph data and CQ10 result use `st.cache_data`
+per run/well/window. Language changes reuse the numbers and render translated
+text. Results disappear when selections change; building again reuses cached
+data. Restart the app or clear Streamlit's cache after replacing a run's
+files. The build timing measures the last button press, including cache
+lookups when results already exist. Failures show their messages inside the
+tab. A provenance or hydrograph failure still allows the report to appear.
 
 The Queries tab has one expandable card for each CQ1–CQ16. English titles
 copy the catalogue in `docs/competency_questions.md` §3. The French question
 translations are by the worker and need review (the registry records this
 explicitly). Interface labels and help are translated. Source column names,
 evidence text, policy identifiers and stored IPS values retain their original
-wording. CQ10 and CQ16 are inactive: only fixture data are available for
-this dashboard task, and their R4/R5 results are pending.
+wording. CQ10 and CQ16 cards in the Queries tab remain inactive pending
+R4/R5; the Explanations tab provides CQ10 for the selected saved run within
+the guarded validation window.
 
 Press a card's button to run its existing `tests/cq/*.rq` files. Each result
 has a table, its measured query time in milliseconds, and a coloured status
@@ -89,4 +134,8 @@ PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_store
 ```
 
 These checks read real v5 data and use Streamlit's headless AppTest. They
-do not fit a model or run the slow full CQ test suite.
+compare smoke-window explanation numbers and CQ10 answers with direct
+pipeline calls in both languages, reject test dates without computation,
+and verify empty runs, caching and isolated failures. The module prints its
+total time (target about four minutes) and the smoke-button time. It does
+not fit a model or run the slow full CQ test suite.

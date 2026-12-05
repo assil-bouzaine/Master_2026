@@ -31,7 +31,22 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-03, in progress; checkpoint ≈ 14:15 local)
+## ▶ START HERE (2026-12-05, ≈ 18:20 local)
+
+**Nothing runs** (no Colab session; workers' terminals closed). Since 2026-12-03:
+- **Twin v2 results LOST.** The `dg` run finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 2026-12-03 16:50 UTC),
+  then waited for the final pull; the session that was to pull it had ended, the local `colab exec` lost its
+  connection at 17:56 UTC and Colab deleted the runtime (`results/_colab_cli/dg/exec.log`). ≈ 18 units spent for
+  nothing. **To rerun** (same bundle `results/_colab_cli/dg/twin_v2_bundle_2026-12-03c.zip` or a fresh one from HEAD:
+  T108/T110 do not touch the twin), **with a watcher that outlives the Claude session** (`systemd-run --user`: poll
+  `status`, `pull` on end, then `stop`); laptop awake and plugged in. Waiting for Assil's go.
+- `prof` (black-box L4 profile) was pulled 2026-12-03 14:22 and stopped; its reading is in commit `11e387e`.
+- T108 (sol, Kaggle for v5) and T110 (neon, R5.1 explanations + CQ10 result graph) reviewed, tests rerun
+  (`results/logs/review_2026-12-05/`), committed `c7d9339`, `b2db359`. T110's open points (report, "Doubts"):
+  `average_forcing` mapped to `lulcw:TrainingSeasonalMean`; `startSdM` 0.0 on 1-seed runs; withheld statements get a
+  plain notice; window SGI = mean of monthly SGI; the 26 Nov smoke run predates T74 (C2-1 canal slot drift, 0.567 m).
+
+## Earlier START HERE (session of 2026-12-03; checkpoint ≈ 14:15 local)
 
 **Running:** Colab `dg` (TPU v5e1, 24 vCPU, 3.43 units/h; up since 11:22 UTC): **twin v2** (`twin_v2_all`: the 30 base
 worlds, then the 40 slice worlds, one forked child per world, 24 at a time) since **12:13 UTC**, from commit `98b67c5`

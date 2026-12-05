@@ -127,9 +127,10 @@ serialises its own `colab` calls (global lock, 2026-12-05), so several sessions 
    preflight (`prepare_check`, 2026-12-05) passed,
    ```bash
    PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m scripts.kaggle_cpu push --dataset v5 --steps p5_queue \
-       --budget 11 --env P5_CONFIRMED=1 'P5_QUEUE_STEPS=p5_K_ref p5_M3 p5_M5 p5_M6 p5_L' P5_PARALLEL=4
+       --budget 11 --env P5_CONFIRMED=1 --env 'P5_QUEUE_STEPS=p5_K_ref p5_M3 p5_M5 p5_M6 p5_L' --env P5_PARALLEL=4
    ```
-   `status`, then `pull --dataset v5`; push again while blocks remain (never while an output is still to pull).
+   `status`, then `pull --dataset v5`; push again while blocks remain (never while an output is still to pull). Note:
+   `kaggle_cpu --env` takes one KEY=VALUE per flag; `colab_cli --env` takes several after one flag.
 3. **CPU baselines** (naive, LightGBM finals and regimes, the Pastas reference): on the Colab session of step 1, after
    its queue (`--steps "naive lgbm_final lgbm_regimes pastas_trainobs pastas_reference"`, ≈ 0.5 h).
 4. **GPU baselines** (frozen legacy settings: LSTM, distance ST-GNN, Taccari finals and regimes, Chronos-2 ×3):

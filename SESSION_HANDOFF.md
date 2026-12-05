@@ -39,11 +39,13 @@ date.
 pull (log `results/_colab_cli/dg/watch.log`; `systemctl --user status colab-watch-dg`). Then `PFE_DATASET=v5
 .venv/bin/python -m src.analysis.twin_v2_report` → `docs/results_twin_v5.md`, Gate R3 criterion 4. Colab CLI updated
 to 0.8.1 (0.8.0 got HTTP 403 on ssh); `colab_cli` now serialises every `colab` call (global lock, `ad3a742`).
-**Workers (from ≈ 18:40 UTC):** `neon` → T111 (R5.3: black-box explanations + XAI benchmark code; `src/explain/blackbox.py`,
-`src/explain/xai_bench.py`, tests only), `sol` → T112 (R6.1 part 1: dashboard skeleton, map tab, query console;
-`src/dashboard/`). captum 0.9.0, streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`). Review both reports when they arrive.
-**Kaggle v5:** wheel dataset `pfe-wheels-cp313-v5` uploaded (69 wheels, 468 MB); first real preflight `prepare_check`
-pushed ≈ 18:45 UTC (log `results/logs/kaggle_v5_2026-12-05/`); then `kaggle_cpu status/pull --dataset v5`.
+**Workers:** committed today after review: T111 (black-box XAI code), T112 (dashboard map + console), T113 (black-box
+pumping split), T115 (dashboard explanations tab). **Running at ≈ 19:30 UTC:** `neon` → T114 (what-if engine,
+`src/explain/whatif.py`, `configs/scenarios/`), `sol` → T116 (CQ10 provenance query < 1 s: bounded context copy in
+`result_graph.py`). Review both reports when they arrive (`results/_agents/reports/T114.md`, `T116.md`). captum 0.9.0,
+streamlit 1.68.0, plotly 7.2.0 pinned (`c781df0`).
+**Kaggle v5 ✅:** wheel dataset `pfe-wheels-cp313-v5` (69 wheels); preflight `prepare_check` passed (kernel version 2,
+19:03 UTC; version 1 failed on Kaggle dropping "+" from `torch-2.14.1+cpu`, fixed `d15d6b3`).
 **Decided by Assil 2026-12-05:** the black-box tuning waits for Gate R3 (plan v3 §9 item 2b). **R4 launch sheet** ready:
 `docs/v5_runs.md` §7 (dry-run counts: Colab 620 fits ≈ 17 units, Kaggle 220 fits ≈ 10.5 h).
 Gate R3 checklist: criteria 1–3 ✅ (1 rerun after T103 recorded), 4 = the twin. Since 2026-12-03:

@@ -109,8 +109,10 @@ def kg_store(dataset=DATASET, persisted=False):
     Default: a new in-memory store, parsed at each call (about 12 s for v5). persisted=True: the
     read-only disk store of src.kg.store, built once per release (same two files, same answers): it
     opens at once, but some queries run 2.5-6 times slower on it (measured 2026-11-27: cq02_candidates
-    3.5 s against 0.56 s in memory), so the pipelines and tests keep the in-memory store and the disk
-    store serves interactive use (the dashboard's query console)."""
+    3.5 s against 0.56 s in memory), so the pipelines and tests keep the in-memory store. The dashboard
+    also loads the in-memory store by default since 2026-12-05 (≈ 6-12 s once per process; every console
+    query then answers in under 1 s, Gate R6) and offers the disk store as a low-memory option (`-- --store
+    disk`)."""
     release.check(dataset)
     if persisted:
         from src.kg.store import persisted_store

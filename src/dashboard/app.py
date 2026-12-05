@@ -4,6 +4,7 @@ Run with PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py.
 The explanation tab is limited to validation windows until Gate R3 passes.
 """
 from pathlib import Path
+import argparse
 import sys
 
 # Streamlit puts this script's directory, rather than the repository, on sys.path.
@@ -115,9 +116,21 @@ STATUS_COLORS = {"supported": "green", "partial": "orange", "unknown": "gray",
 
 
 @st.cache_resource(show_spinner=False)
-def graph_store(dataset):
-    """Share one read-only disk store across reruns and sessions."""
-    return cq.kg_store(dataset, persisted=True)
+def graph_store(dataset, store_kind="memory"):
+    """Load once per process and share the graph without changing its facts.
+
+    Memory pays the parsing cost once to keep console queries under one second
+    (v5 plan R6). Disk opens quickly and uses less memory on smaller machines.
+    """
+    if store_kind == "memory":
+        message = ("Loading the graph (≈ 12 s, once per process) / "
+                   "Chargement du graphe (≈ 12 s, une fois par processus)")
+        with st.spinner(message):
+            return cq.kg_store(dataset)
+    if store_kind == "disk":
+        with st.spinner("Opening the graph / Ouverture du graphe"):
+            return cq.kg_store(dataset, persisted=True)
+    raise ValueError(f"Unknown graph store: {store_kind}")
 
 
 @st.cache_data(show_spinner=False)
@@ -298,6 +311,10 @@ def queries_tab(store, table, text, language):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--store", choices=("memory", "disk"), default="memory",
+                        help="Memory loads once for faster queries; disk uses less memory.")
+    options = parser.parse_args()
     language = "fr" if st.session_state.get("language") == "Français" else "en"
     text = TEXT[language]
     st.set_page_config(page_title=text["title"], layout="wide")
@@ -311,7 +328,7 @@ def main():
         st.info(text["manouba_info"])
         return
     try:
-        store = graph_store(DATASET)
+        store = graph_store(DATASET, options.store)
         table = cached_wells(DATASET)
     except Exception as error:
         st.error(f"{text['graph_error']}: {error}")

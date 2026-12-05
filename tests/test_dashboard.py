@@ -5,10 +5,17 @@
 Use independent pandas selections for observations, direct CQ answers for
 context and rendered console tables, and Streamlit's headless tester for
 both sites/languages. No model fitting, server or network is needed.
+Run all active console queries twice with default parameters in memory.
+Report both passes, but enforce the <1 s limit only on the second pass:
+the first call can include one-off costs. Run without other heavy work;
+load averages beside timings help identify a busy measurement.
 """
 from datetime import date
 import json
+import os
 from pathlib import Path
+import resource
+import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 from unittest.mock import patch
@@ -16,6 +23,7 @@ from unittest.mock import patch
 import pandas as pd
 from pandas.testing import assert_frame_equal
 import pyoxigraph as ox
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from src.config import DATASET, DATASET_DIR, ROOT
@@ -115,6 +123,7 @@ def test_context(store):
 
 
 def test_registry(store):
+    """Time all 40 active queries twice; only the second run decides latency."""
     catalogue = (ROOT / "docs" / "competency_questions.md").read_text()
     questions = {int(line.split("|")[1].strip()[2:]): line.split("|")[2].strip()
                  for line in catalogue.splitlines() if line.startswith("| CQ")}
@@ -129,30 +138,83 @@ def test_registry(store):
     unit = assignments[0]["unitCode"]
     context = {"W": pz[data.DEFAULT_WELL], "U": choices["U"][unit], "year": 2024,
                "policy": choices["policy"]["main"], "r": 5000.0, "extent": choices["extent"],
-               "window": ox.Literal("train"), "pair": next(iter(choices["pair"].values())),
+               "window": ox.Literal("train"), "pair": choices["pair"][sorted(choices["pair"])[0]],
                "yearStart": 2017, "yearEnd": 2025,
                "periodStart": cq_cards.date_term(date(2023, 7, 1)),
                "periodEnd": cq_cards.date_term(date(2023, 9, 30))}
     for kind in ("outcrop_zone", "reach_zone", "crop_zone"):
         context[kind] = choices[kind][data.DEFAULT_WELL]
-    timings = []
-    for card in cq_cards.CARDS:
-        for result in cq_cards.run_card(store, card, context):
-            assert result["error"] is None, result
-            assert result["milliseconds"] >= 0
-            timings.append((result["milliseconds"], result["name"], len(result["rows"])))
+    expected_names = {q.name for card in cq_cards.CARDS if card.active for q in card.queries}
+    assert len(expected_names) == 40
+    runs = []
+    for run in (1, 2):
+        timings = []
+        print(f"     memory run {run}: starting CPU load (1/5/15 min)={os.getloadavg()}")
+        for card in cq_cards.CARDS:
+            for result in cq_cards.run_card(store, card, context):
+                assert result["error"] is None, result
+                assert result["milliseconds"] >= 0
+                timings.append((result["milliseconds"], result["name"], len(result["rows"]), os.getloadavg()))
+        assert {name for _, name, _, _ in timings} == expected_names
+        assert len(timings) == len(expected_names)
+        runs.append(timings)
+        print(f"     memory run {run}: slowest five of {len(timings)} queries "
+              f"(CPU load 1/5/15 min; {os.cpu_count()} logical CPUs)")
+        for milliseconds, name, rows, load in sorted(timings, reverse=True)[:5]:
+            print(f"       {name}: {milliseconds:.1f} ms, {rows} rows; CPU load={load}")
+    slow = [(name, milliseconds) for milliseconds, name, _, _ in runs[1] if milliseconds >= 1000]
+    assert not slow, f"Second-run memory queries must be < 1000 ms: {slow}"
     with patch.object(cq, "ask", side_effect=AssertionError("inactive card ran a query")):
         assert cq_cards.run_card(store, cq_cards.CARDS[9], {}) == []
         assert cq_cards.run_card(store, cq_cards.CARDS[15], {}) == []
-    print(f"  4. all 16 registry titles/files match catalogue; {len(timings)} active queries pass on disk; "
-          "CQ10/CQ16 run nothing")
-    for milliseconds, name, rows in sorted(timings, reverse=True)[:5]:
-        print(f"     {name}: {milliseconds:.1f} ms, {rows} rows")
+    print("  4. all 16 registry titles/files match catalogue; 40 active memory queries pass twice; "
+          "second run < 1 s; CQ10/CQ16 run nothing")
 
 
 def assert_clean(app):
     assert not app.exception, [(e.message, e.stack_trace) for e in app.exception]
     assert not app.error, [e.value for e in app.error]
+
+
+def test_store_selection():
+    """Open each real store once and check reuse across sessions and languages."""
+    st.cache_resource.clear()
+    opened = []
+    original = cq.kg_store
+
+    def load(*args, **kwargs):
+        began = perf_counter()
+        store = original(*args, **kwargs)
+        opened.append(store)
+        print(f"     {'disk' if kwargs.get('persisted') else 'memory'} store load: "
+              f"{perf_counter() - began:.3f} s; CPU load={os.getloadavg()}")
+        return store
+
+    with patch.object(cq, "kg_store", side_effect=load) as factory, \
+         patch.object(st, "spinner", wraps=st.spinner) as spinner:
+        app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert_clean(app)
+        factory.assert_called_once_with("v5")
+        message = spinner.call_args.args[0]
+        assert "Loading the graph" in message and "Chargement du graphe" in message
+        assert "12 s" in message and "once" in message and "une fois" in message
+        app.selectbox(key="language").set_value("Français").run()
+        assert_clean(app)
+        assert_clean(AppTest.from_file(str(APP), default_timeout=60).run())
+        assert factory.call_count == spinner.call_count == 1
+        # Script arguments follow Streamlit's -- separator in a real launch.
+        with patch.object(sys, "argv", [str(APP), "--store", "disk"]):
+            disk_app = AppTest.from_file(str(APP), default_timeout=60).run()
+            assert_clean(disk_app)
+            factory.assert_called_with("v5", persisted=True)
+            disk_app.selectbox(key="language").set_value("Français").run()
+            assert_clean(disk_app)
+            assert_clean(AppTest.from_file(str(APP), default_timeout=60).run())
+        assert factory.call_count == spinner.call_count == 2
+    print(f"     headless app process peak RSS: "
+          f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.1f} MiB (Linux)")
+    print("     default memory and optional disk render; each loads once across sessions/languages")
+    return opened
 
 
 def test_app_sites_languages():
@@ -321,7 +383,7 @@ def test_explanation_window_guard():
     print("  8. window guard: 2022-04-30 allowed; May 1 refused in EN/FR with zero pipeline calls; other tabs work")
 
 
-def test_explanations(store):
+def test_explanations(store, disk_store):
     run = ROOT / "results/v5/_smoke/hgnn_D"
     target = ("2020-06-01", "2020-09-30")
     explain_tab.cached_report.clear()
@@ -339,6 +401,7 @@ def test_explanations(store):
         # The tab leaves context selection at the public default, which must
         # reach the builder as bounded (never the slow full-store reference).
         assert "context" not in query.call_args.kwargs
+        assert query.call_args.kwargs["base_store"] is store
         build_context.assert_called_once()
         assert build_context.call_args.kwargs["context"] == "bounded"
     seconds = perf_counter() - began
@@ -418,6 +481,22 @@ def test_explanations(store):
     print(f"     CQ10 bounded: {provenance['query_store_triples']} triples; "
           f"context copy={timings['context_copy']:.1f} ms, queries={timings['queries']:.1f} ms, "
           f"total={sum(timings.values()):.1f} ms; displayed timings match in EN/FR")
+    # Reuse the report/hydrograph, but assemble CQ10 again from the disk store.
+    # This checks the actual tab-to-pipeline handoff for the low-memory option.
+    explain_tab.cached_provenance.clear()
+    with patch.object(sys, "argv", [str(APP), "--store", "disk"]):
+        disk_app = AppTest.from_file(str(APP), default_timeout=60).run()
+        disk_app.selectbox(key="explain_run").set_value(str(run)).run()
+        with patch.object(result_graph, "query_cq10", wraps=result_graph.query_cq10) as query:
+            disk_app.button(key="build_explanation").click().run()
+        assert_clean(disk_app)
+        query.assert_called_once()
+        assert query.call_args.kwargs["base_store"] is disk_store
+        disk_answer, disk_timings = disk_app.session_state["explain_answer"][1]["provenance"]
+        same_rows(data.display_table(disk_answer["explanation_rows"]), data.display_table(cq10["explanation_rows"]))
+        same_rows(data.display_table([disk_answer["status"]]), data.display_table([cq10["status"]]))
+        print(f"     disk option CQ10: context copy={disk_timings['context_copy']:.1f} ms, "
+              f"queries={disk_timings['queries']:.1f} ms; answers equal memory")
 
 
 def main():
@@ -428,14 +507,14 @@ def main():
          patch("socket.socket.connect", side_effect=AssertionError("network forbidden")):
         test_observations()
         test_observation_boundaries()
-        store = cq.kg_store("v5", persisted=True)
+        store, disk_store = test_store_selection()
         test_context(store)
         test_registry(store)
         test_app_sites_languages()
         test_console(store)
         test_explanation_runs()
         test_explanation_window_guard()
-        test_explanations(store)
+        test_explanations(store, disk_store)
     print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s (target about 240 s)")
 
 

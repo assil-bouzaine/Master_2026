@@ -7,7 +7,47 @@ PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py
 ```
 
 Select English or Français and the site in the sidebar. Roussillon uses the
-validated v5 graph through one cached, read-only persisted Oxigraph store.
+validated v5 graph through an **in-memory Oxigraph store by default**.
+`st.cache_resource` shares it across reruns and sessions in the app process.
+The initial load takes about 12 s; a spinner says this in English and French.
+Later queries reuse the loaded graph. The app never writes to either store.
+
+For a machine with little memory, choose the read-only disk store at launch:
+
+```sh
+PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py -- --store disk
+```
+
+`--store memory` explicitly selects the default. Disk opens quickly and uses
+less memory, but measured console calls took 1.5–2.3 s in T112/T116, above
+Gate R6's one-second target. Memory pays the parsing and RAM cost once for
+faster queries. The existing `docs/cq_timing_v5.md` audit of 6,106 calls on
+2026-11-28 found every called query below 1 s in memory (CQ2 candidates max
+0.595 s; CQ12 accounting max 0.927 s). These are single-user laptop timings.
+
+The T117 dashboard check on 2026-12-05 ran all 40 active query files twice
+with the UI defaults. Both passes stayed below 1 s; only the second decides
+the test result. The slowest five on each pass were:
+
+| First-pass query | ms | Second-pass query | ms |
+|---|---:|---|---:|
+| `cq12_accounting` | 349.9 | `cq12_accounting` | 369.6 |
+| `cq02_candidates` | 311.6 | `cq08_status` | 258.6 |
+| `cq15_status` | 246.2 | `cq02_candidates` | 250.3 |
+| `cq15_classifications` | 225.0 | `cq15_classifications` | 242.5 |
+| `cq08_status` | 222.5 | `cq15_status` | 240.2 |
+
+That run loaded memory in 5.726 s and opened disk in 0.700 s. The approximate
+12 s spinner retains the earlier laptop estimate. With four logical CPUs,
+the 1/5/15-minute load averages were 2.196/2.546/3.142 on the first pass and
+2.501/2.604/3.157 beside the second pass's slowest calls. No other heavy task
+was launched during this check. Headless-app process peak RSS after checking
+both stores was 1020.9 MiB; it includes the harness and pipeline libraries,
+so it does not measure the graph alone or the disk option's memory saving.
+Bounded CQ10 took 34.3 ms with memory and 61.6 ms with disk in this run;
+the complete explanation build still took 21.21 s. Query latency excludes
+store loading and explanation construction.
+
 Manouba shows only a notice: its graph awaits the aquifer papers. The app
 does not fetch data or change graph facts. Base-map tiles need internet in
 the browser; the Python app and tests make no network calls.
@@ -59,8 +99,9 @@ Collapsed sections show the full `render_report` Markdown (including head
 and SGI summaries, data quality and reference details) and CQ10 provenance.
 The latter calls `build_result_graph` for the same run/well/window and then
 `query_cq10`, displaying both explanation rows and the status row. Its
-milliseconds include the pipeline's temporary in-memory query-store assembly;
-the persisted graph is never modified. This is not a claim of <50 ms latency.
+milliseconds separately show the bounded context copy and the two queries.
+They include the pipeline's temporary in-memory query-store assembly using
+whichever base store the app loaded. This is not a claim of <50 ms latency.
 
 The report dictionary, hydrograph data and CQ10 result use `st.cache_data`
 per run/well/window. Language changes reuse the numbers and render translated
@@ -138,4 +179,11 @@ compare smoke-window explanation numbers and CQ10 answers with direct
 pipeline calls in both languages, reject test dates without computation,
 and verify empty runs, caching and isolated failures. The module prints its
 total time (target about four minutes) and the smoke-button time. It does
-not fit a model or run the slow full CQ test suite.
+not fit a model or run the slow full CQ test suite. The latency check runs
+all 40 active console query files with their default parameters twice in
+memory, prints the slowest five on each pass with `os.getloadavg()`, and
+fails if any **second-pass** query takes at least 1 s. The first pass is
+reported because it may include one-off costs. Run this check without other
+heavy work. Store load time and Linux headless-app process peak RSS are
+printed too; RSS includes the test harness and imported pipeline libraries.
+The checks also open the disk option and compare its CQ10 answers with memory.

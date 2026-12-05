@@ -1,18 +1,19 @@
 """Run dataset-selected CPU steps on Kaggle or Colab (analysis plans v2 §5 and v3 §3).
 
 PFE_DATASET selects the dispatcher, results and resume paths; unset means v4.
-The v5 path installs and checks PyG on Colab for the Hybrid-GNN smoke run.
+The v5 path installs and checks CPU torch, PyG and Optuna offline on Kaggle for R4
+(docs/v5_runs.md §6), and installs PyG and Optuna online on Colab.
 
 Pushed by scripts/kaggle_cpu.py (docs/gpu_howto.md, "Kaggle CPU"). On Kaggle it:
-1. unpacks the code + data bundle (dataset <user>/pfe-v4-cpu-bundle, cpu_bundle.zip) into
+1. unpacks the code + data bundle (dataset <user>/pfe-<dataset>-cpu-bundle, cpu_bundle.zip) into
    /tmp/pfe and restores the results of earlier pushes (state.zip), so that finished seeds
    and wells are skipped;
-2. installs the pinned wheels (dataset <user>/pfe-wheels-cp313) offline into PIN_TARGET,
+2. installs the pinned wheels (pfe-wheels-cp313 for v4, pfe-wheels-cp313-v5 for v5) into PIN_TARGET,
    placed first on PYTHONPATH, and stops if a version differs from requirements.txt or a
    baseline module does not import;
-3. runs STEPS through scripts/run_v4_cpu.sh with any staged environment overrides and one
+3. runs STEPS through scripts/run_<dataset>_cpu.sh with any staged environment overrides and one
    Pastas worker per CPU. The results are
-   copied to /kaggle/working/results_cpu/v4 (= the kernel's output) every SYNC_S seconds and
+   copied to /kaggle/working/results_cpu/<dataset> (= the kernel's output) every SYNC_S seconds and
    at the end. A step that would run past BUDGET_H is stopped, so the output is saved before
    Kaggle's 12 h session limit. Push again to continue.
 
@@ -140,25 +141,29 @@ def install():
     code = "import importlib; " + "; ".join(
         f"print('{m}==' + importlib.import_module('{m}').__version__)" for m in CHECKED)
     code += "; import src.models.naive, src.models.lgbm, src.models.pastas_baseline"
+    checked = CHECKED.copy()
     if DATASET == "v5":
-        code += ("; import torch, torch_geometric, optuna, src.models.hybrid_gnn; "
+        checked += ["torch_geometric", "optuna"] + ([] if online else ["torch"])
+        code += ("; import torch, torch_geometric, optuna, src.models.hybrid_gnn, "
+                 "src.models.response, src.models.twin_v2, src.models.tune_hgnn, "
+                 "scripts.p4_queue, src.analysis.rq2_soft_select; "
+                 "print('torch==' + torch.__version__); "
                  "print('torch_geometric==' + torch_geometric.__version__); print('optuna==' + optuna.__version__)")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=CODE,
                        env=dict(os.environ, PYTHONPATH=pythonpath(), PFE_DATASET=DATASET))
     got = dict(re.findall(r"^(\w+)==(\S+)$", r.stdout, flags=re.M))
     bad = [f"{m} {got.get(m, 'missing')} (pin {pins.get(m)})" for m in CHECKED
            if got.get(m) != pins.get(m)]
-    if DATASET == "v5":
-        for m in ("torch_geometric", "optuna"):
-            if got.get(m) != pins[m]:
-                bad.append(f"{m} {got.get(m, 'missing')} (pin {pins[m]})")
+    for m in checked[len(CHECKED):]:
+        if got.get(m) != pins[m]:
+            bad.append(f"{m} {got.get(m, 'missing')} (pin {pins[m]})")
     if r.returncode or bad:
         sys.exit(f"pinned versions not in use: {', '.join(bad)}\n{r.stderr}")
-    log(f"{installed} installed; versions = requirements.txt for {', '.join(CHECKED)}")
+    log(f"{installed} installed; versions = requirements.txt for {', '.join(checked)}")
 
 
 def ealstm_ok(env):
-    """EA-LSTM steps need torch (the image's: it is not among the pinned wheels) and the
+    """EA-LSTM steps need torch (the image's on v4, a pinned CPU wheel on v5) and the
     fused-kernel check tests/test_ealstm.py, as on Colab."""
     r = subprocess.run([sys.executable, "-c", "import torch; print(torch.__version__)"],
                        capture_output=True, text=True, cwd=CODE, env=env)

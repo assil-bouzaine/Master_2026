@@ -1,4 +1,4 @@
-"""Bundle CPU inputs for v4/v5 and run v4 on Kaggle (docs/gpu_howto.md, Kaggle CPU).
+"""Bundle CPU inputs and run v4/v5 on Kaggle (analysis plan v3 §3; docs/v5_runs.md §6).
 
     .venv/bin/python scripts/kaggle_cpu.py wheels     # once: pinned wheels -> private dataset
     .venv/bin/python scripts/kaggle_cpu.py push [--steps "lgbm_final pastas"] [--env KEY=VALUE]
@@ -32,8 +32,10 @@ pull: validates the download before merging it into cumulative state and rotatin
   Reports any failed steps after copying the results.
 The bundle also carries the export tables of arms C and D (data/processed/kg/export_v4_*), which
 the routed models and the twin read.
-For analysis plan v3 §3, bundle(dataset="v5") carries the v5 inputs and dispatcher.
-Colab CLI uses that archive; Kaggle v5 needs separate hosted resources first.
+With --dataset v5, use pfe-v5-cpu-bundle, pfe-v5-cpu and pfe-wheels-cp313-v5.
+The v5 wheel dataset includes CPU torch, PyG and Optuna with their dependencies.
+Its local staging and resume files live under results/_kaggle_cpu/v5 so v4 stays frozen.
+The bundle is shared with Colab CLI; v5 defaults to the input-only prepare_check step.
 """
 import argparse
 import json
@@ -52,6 +54,7 @@ STAGE = ROOT / "results" / "_kaggle_cpu"              # results/ is gitignored
 V4 = ROOT / "results" / "v4"
 CPU_RESULTS = Path("results_cpu") / "v4"
 BUNDLE, WHEELS, KERNEL = "pfe-v4-cpu-bundle", "pfe-wheels-cp313", "pfe-v4-cpu"
+V5_BUNDLE, V5_WHEELS, V5_KERNEL = "pfe-v5-cpu-bundle", "pfe-wheels-cp313-v5", "pfe-v5-cpu"
 VERSION_GRACE_S = 120      # after "ready": time for Kaggle to unpack a new dataset version
 WATCH_S, WATCH_STEP_S = 360, 30   # how long the start of a pushed kernel is watched
 DEFAULT_STEPS = "naive lgbm lgbm_final lgbm_regimes pastas wellmodel"
@@ -68,8 +71,27 @@ PINNED = ["numpy", "pandas", "pyarrow", "scipy", "lightgbm", "narwhals", "pastas
           "pyparsing", "packaging", "python-dateutil", "six", "pytz", "tzdata", "geopandas",
           "pyogrio", "shapely", "pyproj", "certifi", "charset-normalizer", "tqdm",
           "rdflib", "pyoxigraph", "requests", "idna", "urllib3"]
+# PyG, Optuna and the CPU model imports, including their non-optional dependencies.
+# Include py7zr for the crop-demand/RPG helper's deferred import as well.
+PINNED_V5 = PINNED + [
+    "torch", "torch_geometric", "optuna", "filelock", "typing-extensions", "setuptools",
+    "sympy", "mpmath", "networkx", "jinja2", "markupsafe", "fsspec", "psutil", "xxhash",
+    "aiohttp", "aiohappyeyeballs", "aiosignal", "attrs", "frozenlist", "multidict",
+    "propcache", "yarl", "alembic", "colorlog", "mako", "sqlalchemy", "pyyaml",
+    "py7zr", "texttable", "pycryptodomex", "brotli", "backports.zstd",
+    "multivolumefile", "inflate64", "pyppmd", "pybcj",
+]
 PLATFORMS = ["manylinux2014_x86_64", "manylinux_2_17_x86_64", "manylinux_2_27_x86_64",
              "manylinux_2_28_x86_64", "manylinux_2_34_x86_64"]
+
+
+def resources(dataset="v4"):
+    """Keep each dataset's hosted resources and local resume files together."""
+    if dataset == "v4":
+        return STAGE, BUNDLE, WHEELS, KERNEL
+    if dataset == "v5":
+        return STAGE / "v5", V5_BUNDLE, V5_WHEELS, V5_KERNEL
+    raise ValueError(f"Unsupported CPU dataset {dataset!r}")
 
 
 def kg(*args, check=True):
@@ -106,27 +128,40 @@ def upload(folder, slug):
     sys.exit(f"dataset {slug} not ready after 15 min; run the command again later")
 
 
-def download_wheels():
-    """The PINNED wheels for Kaggle's Python -> results/_kaggle_cpu/wheels (kept if complete)."""
+def download_wheels(dataset="v4"):
+    """Download cp313 Linux wheels; check v5 cache pins and keep v4's count-based cache rule."""
     pins = dict(re.findall(r"^([A-Za-z0-9_.-]+)==([^\s#]+)", (ROOT / "requirements.txt")
                            .read_text(), flags=re.M))
-    wd = STAGE / "wheels"
-    if len(list(wd.glob("*.whl"))) != len(PINNED):
+    packages = PINNED_V5 if dataset == "v5" else PINNED
+    wd = resources(dataset)[0] / "wheels"
+    expected = {name.lower().replace("-", "_").replace(".", "_"): pins[name] for name in packages}
+
+    def complete():
+        files = list(wd.glob("*.whl"))
+        if dataset == "v4":
+            return len(files) == len(packages)
+        parts = [p.name.split("-") for p in files]
+        got = {name[0].lower(): name[1] for name in parts if len(name) >= 5}
+        return len(files) == len(expected) and got == expected
+
+    if not complete():
         shutil.rmtree(wd, ignore_errors=True)
         wd.mkdir(parents=True)
         plat = [a for p in PLATFORMS for a in ("--platform", p)]
+        # The +cpu build is hosted on the PyTorch index, not PyPI. No CUDA wheels are needed.
+        index = ["--extra-index-url", "https://download.pytorch.org/whl/cpu"] if dataset == "v5" else []
         subprocess.run(["uvx", "pip", "download", "-q", "--no-deps", "--only-binary=:all:",
                         "--python-version", "3.13", "--implementation", "cp", "--abi", "cp313",
-                        *plat, "-d", str(wd), *[f"{d}=={pins[d]}" for d in PINNED]], check=True)
+                        *plat, *index, "-d", str(wd), *[f"{d}=={pins[d]}" for d in packages]], check=True)
     got = sorted(p.name for p in wd.glob("*.whl"))
     print(f"{len(got)} wheels, {sum(p.stat().st_size for p in wd.glob('*.whl')) / 1e6:.0f} MB")
-    if len(got) != len(PINNED):
-        sys.exit(f"expected {len(PINNED)} wheels: {got}")
+    if not complete():
+        sys.exit(f"expected {len(packages)} wheels with the required pins: {got}")
     return wd
 
 
-def wheels():
-    upload(download_wheels(), WHEELS)
+def wheels(dataset="v4"):
+    upload(download_wheels(dataset), resources(dataset)[2])
 
 
 def bundle_state(stage, archive, dataset="v4"):
@@ -169,12 +204,14 @@ def parse_export_overrides(assignments):
     return validate_export_overrides(overrides)
 
 
-def bundle(stage=STAGE, slim=False, export_override=None, dataset="v4"):
-    """Build a v4 or v5 CPU archive (analysis plan v3 §3 for the v5 smoke run)."""
+def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
+    """Build the shared Kaggle/Colab CPU archive (analysis plan v3 §3 and R4)."""
     if dataset not in ("v4", "v5"):
         sys.exit(f"Unsupported CPU dataset {dataset!r}. Choose v4 or v5.")
     if dataset == "v5" and export_override:
         sys.exit("Export overrides are not supported for dataset v5 yet.")
+    if stage is None:
+        stage = resources(dataset)[0]
     overrides = validate_export_overrides(export_override)
     ds = stage / "dataset"
     target = ds.resolve()
@@ -243,38 +280,46 @@ def parse_env(assignments):
     return env
 
 
-def push(steps, budget, env_assignments=(), export_override=None):
+def push(steps, budget, env_assignments=(), export_override=None, dataset="v4"):
     env = parse_env(env_assignments)
+    if dataset == "v5" and export_override:
+        sys.exit("Export overrides are not supported for dataset v5 yet.")
+    stage, bundle_slug, wheel_slug, kernel_slug = resources(dataset)
     if env:
         print(f"kernel environment overrides: {json.dumps(env)}")
     u = user()
-    if "ready" not in kg("datasets", "status", f"{u}/{WHEELS}", check=False):
-        sys.exit(f"dataset {u}/{WHEELS} missing: run `scripts/kaggle_cpu.py wheels` first")
-    upload(bundle(stage=STAGE, export_override=export_override), BUNDLE)
-    kd = STAGE / "kernel"
+    if "ready" not in kg("datasets", "status", f"{u}/{wheel_slug}", check=False):
+        sys.exit(f"dataset {u}/{wheel_slug} missing: run `scripts/kaggle_cpu.py wheels --dataset {dataset}` first")
+    selected = {"dataset": dataset} if dataset != "v4" else {}
+    upload(bundle(stage=stage, export_override=export_override, **selected), bundle_slug)
+    kd = stage / "kernel"
     shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(parents=True)
     code = (ROOT / "scripts" / "kaggle_cpu_run.py").read_text()
     code = re.sub(r'"STEPS", ".*?"', f'"STEPS", "{steps}"', code, count=1)
     code = re.sub(r'"BUDGET_H", [\d.]+', f'"BUDGET_H", {budget}', code, count=1)
     code = code.replace("\nKERNEL_ENV = {}\n", f"\nKERNEL_ENV = {env!r}\n", 1)
+    if dataset == "v5":
+        code = code.replace('DATASET = os.environ.get("PFE_DATASET", "v4")',
+                            'DATASET = os.environ.get("PFE_DATASET", "v5")', 1)
     (kd / "kaggle_cpu_run.py").write_text(code)
     (kd / "kernel-metadata.json").write_text(json.dumps(
-        {"id": f"{u}/{KERNEL}", "title": KERNEL, "code_file": "kaggle_cpu_run.py",
+        {"id": f"{u}/{kernel_slug}", "title": kernel_slug, "code_file": "kaggle_cpu_run.py",
          "language": "python", "kernel_type": "script", "is_private": True,
          "enable_gpu": False, "enable_tpu": False, "enable_internet": False,
-         "dataset_sources": [f"{u}/{BUNDLE}", f"{u}/{WHEELS}"],
+         "dataset_sources": [f"{u}/{bundle_slug}", f"{u}/{wheel_slug}"],
          "competition_sources": [], "kernel_sources": [], "model_sources": []}, indent=1))
-    push_kernel()
+    push_kernel(**selected)
 
 
-def push_kernel(retry=True):
+def push_kernel(retry=True, dataset="v4"):
     """Push the staged kernel and watch its start; one more push if it dies at once, silently."""
-    kd = STAGE / "kernel"
+    stage, _, _, kernel_slug = resources(dataset)
+    kd = stage / "kernel"
     if not (kd / "kernel-metadata.json").exists():
         sys.exit("no staged kernel: run `scripts/kaggle_cpu.py push` first")
     print(kg("kernels", "push", "-p", str(kd)).strip())
-    ref = f"{user()}/{KERNEL}"
+    ref = f"{user()}/{kernel_slug}"
     for waited in range(0, WATCH_S, WATCH_STEP_S):
         time.sleep(WATCH_STEP_S)
         status = kg("kernels", "status", ref, check=False).lower()
@@ -285,7 +330,7 @@ def push_kernel(retry=True):
             if retry:
                 print(f"kernel ended in ERROR with an empty log after {waited + WATCH_STEP_S} s "
                       "(it did not start): pushing it once more")
-                return push_kernel(retry=False)
+                return push_kernel(retry=False, dataset=dataset)
             sys.exit("the kernel did not start twice: check https://www.kaggle.com/code/" + ref)
         if "complete" in status:
             print("kernel already complete: `scripts/kaggle_cpu.py pull`")
@@ -294,18 +339,21 @@ def push_kernel(retry=True):
           "(`scripts/kaggle_cpu.py status`, then `pull`)")
 
 
-def download_output(destination):
+def download_output(destination, dataset="v4"):
     u = user()
-    status = kg("kernels", "status", f"{u}/{KERNEL}")
+    kernel_slug = resources(dataset)[3]
+    status = kg("kernels", "status", f"{u}/{kernel_slug}")
     print(status.strip())
     if "running" in status.lower() or "queued" in status.lower():
         sys.exit("still running: pull when it has finished")
-    kg("kernels", "output", f"{u}/{KERNEL}", "-p", str(destination), "-o")
+    kg("kernels", "output", f"{u}/{kernel_slug}", "-p", str(destination), "-o")
 
 
-def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
+def pull(stage=None, results=V4, download=None, dataset="v4"):
     """Merge CPU results for the selected dataset and score finished runs only."""
     cpu_results = Path("results_cpu") / dataset
+    if stage is None:
+        stage = resources(dataset)[0]
     if dataset != "v4" and results == V4:
         results = ROOT / "results" / dataset
     incoming = stage / "output_incoming"
@@ -316,7 +364,7 @@ def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
         shutil.rmtree(incoming)
     incoming.mkdir(parents=True)
     if download is None:
-        download = download_output
+        download = download_output if dataset == "v4" else lambda dst: download_output(dst, dataset=dataset)
     download(incoming)
     if not (incoming / "run_kaggle_cpu.log").is_file():
         sys.exit(f"download is missing {incoming / 'run_kaggle_cpu.log'}")
@@ -349,6 +397,10 @@ def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
             # only: keep them without invoking evaluation.
             shutil.copytree(d, results / d.name, dirs_exist_ok=True)
             print("smoke checkpoints copied:" if d.name == "_smoke" else "diagnostics copied:", d.name)
+        elif dataset == "v5" and d.is_dir() and (d.name.startswith("p5_") or d.name == "_p4_logs"):
+            # Keep unfinished seeds and LWO folds too, so a budget stop loses no R4 work.
+            shutil.copytree(d, results / d.name, dirs_exist_ok=True)
+            print("R4 work copied:", d.name)
     print("finished runs copied:", " ".join(runs) or "none")
     if twins:
         print("twin runs copied:", ", ".join(twins))
@@ -373,7 +425,7 @@ def pull(stage=STAGE, results=V4, download=None, dataset="v4"):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("action", choices=["wheels", "push", "kernel", "status", "log", "pull"])
-    ap.add_argument("--steps", default=DEFAULT_STEPS, help="steps of scripts/run_v4_cpu.sh")
+    ap.add_argument("--steps", default=None, help="dispatcher steps (v4: baselines; v5: prepare_check)")
     ap.add_argument("--budget", type=float, default=11.0, help="hours before a clean stop")
     ap.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
                     help="override a dispatcher environment setting on push (repeatable)")
@@ -381,23 +433,23 @@ def main(argv=None):
                     help="bundle a chosen graph export folder on push (repeatable)")
     ap.add_argument("--dataset", choices=("v4", "v5"), default="v4")
     a = ap.parse_args(argv)
-    if a.dataset == "v5":
-        ap.error("Kaggle v5 needs a separate kernel and bundle dataset; only the existing v4 slugs are configured. "
-                 "Use scripts.colab_cli push-cpu --dataset v5 for now.")
     if a.env and a.action != "push":
         ap.error("--env is only supported by push")
     if a.export_override and a.action != "push":
         ap.error("--export-override is only supported by push")
+    selected = {"dataset": a.dataset} if a.dataset != "v4" else {}
+    steps = a.steps if a.steps is not None else "prepare_check" if a.dataset == "v5" else DEFAULT_STEPS
     if a.action == "wheels":
-        wheels()
+        wheels(**selected)
     elif a.action == "push":
-        push(a.steps, a.budget, a.env, parse_export_overrides(a.export_override))
+        push(steps, a.budget, a.env, parse_export_overrides(a.export_override), **selected)
     elif a.action == "kernel":
-        push_kernel()
+        push_kernel(**selected)
     elif a.action == "pull":
-        pull()
+        pull(**selected)
     else:
-        print(kg("kernels", "status" if a.action == "status" else "logs", f"{user()}/{KERNEL}"))
+        print(kg("kernels", "status" if a.action == "status" else "logs",
+                 f"{user()}/{resources(a.dataset)[3]}"))
 
 
 if __name__ == "__main__":

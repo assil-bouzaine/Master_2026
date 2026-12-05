@@ -1,12 +1,13 @@
-"""Offline checks of the Kaggle CPU runner for analysis plan v2, sections 5 and 14.
+"""Offline checks of the Kaggle CPU runner for analysis plan v2 and v3 R4 (docs/v5_runs.md §6).
 
-Run with PFE_DATASET=v4 python -m tests.test_kaggle_runner. Use temporary folders
+Run with PFE_DATASET=v5 python -m tests.test_kaggle_runner. Use temporary folders
 and stand-ins for Kaggle and for the shell's model commands.
 """
 import ast
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -21,7 +22,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from scripts import kaggle_cpu as local
-from scripts import kaggle_cpu_run as remote
+with patch.dict(os.environ, PFE_DATASET="v4"):
+    from scripts import kaggle_cpu_run as remote
 
 
 def test_dispatcher(root):
@@ -276,10 +278,27 @@ def test_v5_bundle(root):
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
         assert any(name.startswith("data/processed/dataset_v5/") for name in names)
-        assert "data/processed/kg/export_v5_main/controls/manifest.json" in names
+        folders = [local.ROOT / "data/processed/dataset_v5"]
+        folders += [local.ROOT / f"data/processed/kg/export_v5_{policy}" for policy in local.EXPORT_POLICIES]
+        expected = {path.relative_to(local.ROOT).as_posix() for folder in folders
+                    for path in folder.rglob("*") if path.is_file()}
+        expected.update({"data/raw/safran/grid_cells_66.parquet",
+                         "data/interim/pumping_weekly_cropcal_v5.parquet"})
+        assert expected <= set(names)
+        for policy in local.EXPORT_POLICIES:
+            base = f"data/processed/kg/export_v5_{policy}"
+            for relative in ("manifest.json", "nodes.parquet", "edges_C.parquet", "edges_D.parquet",
+                             "controls/manifest.json"):
+                assert f"{base}/{relative}" in names
         assert "scripts/run_v5_cpu.sh" in names and "src/models/hybrid_gnn.py" in names
+        assert "scripts/p4_queue.py" in names
         assert not any("dataset_v4" in name or name.startswith("results/v4/") for name in names)
-        assert not any(name.endswith("/best.json") for name in names)
+        assert not any("export_v4_" in name or name == "scripts/run_v4_cpu.sh" for name in names)
+        settings = sorted((local.ROOT / "results/v5").glob("hgnn_*_tuning/best.json"))
+        assert len(settings) == 4
+        for path in settings:
+            relative = path.relative_to(local.ROOT).as_posix()
+            assert relative in names and z.read(relative) == path.read_bytes()
         z.extractall(extracted)
     env = dict(os.environ, PY=sys.executable, STEPS="prepare_check", PFE_DATASET="v5",
                PYTHONPATH=str(extracted), PYTHONNOUSERSITE="1")
@@ -375,6 +394,19 @@ def test_v5_pull(root):
     best = fixture / "results_cpu/v5/hgnn_D_tuning/best.json"
     best.parent.mkdir(parents=True)
     best.write_text('{"arm": "D"}')
+    r4 = {
+        "p5_K_C_r1/predictions.parquet": b"predictions",
+        "p5_M2_D_r1_lwo/fold_0/seed_0.pt": b"LWO checkpoint",
+        "p5_L1_r1/seed_0.json": b"partial seed",
+        "_p4_logs/p5_L1_r1.log": b"queue log",
+    }
+    for relative, content in r4.items():
+        path = fixture / "results_cpu/v5" / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    v4 = fixture / "results_cpu/v4/frozen/seed_0.json"
+    v4.parent.mkdir(parents=True)
+    v4.write_text("v4 must stay out")
     (fixture / "results_cpu/v5/unfinished_tuning").mkdir()    # no best.json, no study.db: left out
     (fixture / "run_kaggle_cpu.log").write_text("v5 log\n")
     with patch.object(local.subprocess, "run") as evaluate:
@@ -382,28 +414,158 @@ def test_v5_pull(root):
                    download=lambda dst: shutil.copytree(fixture, dst, dirs_exist_ok=True))
         evaluate.assert_called_once()
         assert evaluate.call_args.kwargs["env"]["PFE_DATASET"] == "v5"
-        assert evaluate.call_args.args[0][-1] == "finished"
+        assert evaluate.call_args.args[0][3:] == ["finished", "p5_K_C_r1"]
     assert (results / "_smoke/hgnn_C/seed_0.pt").read_bytes() == b"smoke checkpoint"
     # Tuning studies are copied (the twin and the arms read best.json) but never scored.
     assert (results / "hgnn_D_tuning/best.json").read_text() == '{"arm": "D"}'
     assert not (results / "unfinished_tuning").exists()
+    assert not (results / "frozen").exists()
+    for relative, content in r4.items():
+        assert (results / relative).read_bytes() == content
     archive = root / "state.zip"
     assert local.bundle_state(stage, archive, dataset="v5")
     with zipfile.ZipFile(archive) as z:
         assert "results_cpu/v5/_smoke/hgnn_C/seed_0.pt" in z.namelist()
         assert not any("/v4/" in name for name in z.namelist())
-    with patch.object(local, "kg") as kg, patch.object(local, "user") as user:
-        for action in ("push", "pull"):
-            with redirect_stdout(io.StringIO()), patch.object(sys, "stderr", io.StringIO()):
+    print("  9. v5 pull and resume keep R4 runs, unfinished LWO folds, queue logs, smoke and tuning.")
+
+
+def test_v5_resources(root):
+    """Stage the real kernel with fake Kaggle calls, then run it with a fake dispatcher."""
+    extra = {"P5_CONFIRMED": "1", "P5_QUEUE_STEPS": "p5_K_ref p5_M3 p5_M5 p5_M6 p5_L",
+             "P5_PARALLEL": "4"}
+    args = [arg for key, value in extra.items() for arg in ("--env", f"{key}={value}")]
+    with (patch.object(local, "STAGE", root), patch.object(local, "user", return_value="fixture"),
+          patch.object(local, "kg", return_value="ready") as kg,
+          patch.object(local, "bundle", return_value=root / "bundle") as bundle,
+          patch.object(local, "upload") as upload, patch.object(local, "push_kernel") as kernel,
+          redirect_stdout(io.StringIO())):
+        assert local.resources() == (root, local.BUNDLE, local.WHEELS, local.KERNEL)
+        local.main(["push", "--dataset", "v5", "--steps", "p5_queue", *args])
+        kg.assert_called_once_with("datasets", "status", "fixture/pfe-wheels-cp313-v5", check=False)
+        bundle.assert_called_once_with(stage=root / "v5", export_override={}, dataset="v5")
+        upload.assert_called_once_with(root / "bundle", "pfe-v5-cpu-bundle")
+        kernel.assert_called_once_with(dataset="v5")
+        source = root / "v5/kernel/kaggle_cpu_run.py"
+        metadata = json.loads(source.with_name("kernel-metadata.json").read_text())
+        assert metadata["id"] == "fixture/pfe-v5-cpu"
+        assert metadata["dataset_sources"] == ["fixture/pfe-v5-cpu-bundle", "fixture/pfe-wheels-cp313-v5"]
+        assert metadata["enable_internet"] is False and metadata["enable_gpu"] is False
+        assert not (root / "kernel").exists()
+
+    # Exercise main through the staged source. Every external action is replaced before it runs.
+    fake = textwrap.dedent("""
+        import json
+        import runpy
+        import sys
+        from pathlib import Path
+        from unittest.mock import patch
+
+        ns = runpy.run_path(sys.argv[1])
+        expected = json.loads(sys.argv[2])
+        replacements = dict(unpack=lambda: None, restore=lambda: None, install=lambda: None,
+                            save=lambda: None)
+        with (patch.dict(ns['main'].__globals__, replacements),
+              patch.object(ns['subprocess'], 'Popen') as spawn):
+            spawn.return_value.stdout.__enter__.return_value = []
+            spawn.return_value.wait.return_value = 0
+            ns['main']()
+        assert spawn.call_args.args[0] == ['bash', 'scripts/run_v5_cpu.sh']
+        env = spawn.call_args.kwargs['env']
+        assert env['STEPS'] == 'p5_queue' and env['PFE_DATASET'] == 'v5'
+        assert {key: env[key] for key in expected} == expected
+        assert ns['RESULTS'].parts[-2:] == ('results', 'v5')
+        assert ns['OUT'].parts[-2:] == ('results_cpu', 'v5')
+        status = json.loads((ns['WORK'] / 'run_status.json').read_text())
+        assert status['exit'] == 0 and status['env'] == json.loads(sys.argv[2])
+    """)
+    env = dict(os.environ, KAGGLE_WORK=str(root / "work"), PFE_CODE=str(root / "code"))
+    for key in ("PFE_DATASET", "STEPS", "PIP_ONLINE"):
+        env.pop(key, None)
+    subprocess.run([sys.executable, "-c", fake, str(source), json.dumps(extra)], env=env, check=True)
+    # All other CLI actions must use the selected resources too.
+    with (patch.object(local, "STAGE", root), patch.object(local, "user", return_value="fixture"),
+          patch.object(local, "kg", return_value="complete") as kg, redirect_stdout(io.StringIO())):
+        local.main(["status", "--dataset", "v5"])
+        local.main(["log", "--dataset", "v5"])
+        local.download_output(root / "download", dataset="v5")
+        assert all("fixture/pfe-v5-cpu" in call.args for call in kg.call_args_list)
+        with patch.object(local.time, "sleep"):
+            local.main(["kernel", "--dataset", "v5"])
+        assert kg.call_args_list[-2].args == ("kernels", "push", "-p", str(root / "v5/kernel"))
+    with patch.object(local, "pull") as pull, patch.object(local, "wheels") as wheels:
+        local.main(["pull", "--dataset", "v5"])
+        local.main(["wheels", "--dataset", "v5"])
+        pull.assert_called_once_with(dataset="v5")
+        wheels.assert_called_once_with(dataset="v5")
+    print(" 11. v5 CLI uses separate slugs/staging; staged main forwards P5 env and selects run_v5_cpu.sh.")
+
+
+def test_v5_wheels(root):
+    """Record the download command and supply fixture wheels without a network request."""
+    pins = dict(re.findall(r"^([A-Za-z0-9_.-]+)==([^\s#]+)",
+                           (local.ROOT / "requirements.txt").read_text(), flags=re.M))
+    assert len(local.PINNED_V5) == len(set(local.PINNED_V5))
+    assert set(local.PINNED) < set(local.PINNED_V5)
+    required = {"torch_geometric": "2.8.1", "optuna": "5.0.0", "torch": "2.14.1+cpu"}
+    assert {name: pins[name] for name in required if name in local.PINNED_V5} == required
+
+    def fake_download(command, **kwargs):
+        assert command[:3] == ["uvx", "pip", "download"]
+        assert command[command.index("--python-version") + 1] == "3.13"
+        assert command[command.index("--abi") + 1] == "cp313"
+        assert "--no-deps" in command and "--only-binary=:all:" in command
+        assert all(platform in command for platform in local.PLATFORMS)
+        folder = Path(command[command.index("-d") + 1])
+        assert folder == root / "v5/wheels"
+        assert "https://download.pytorch.org/whl/cpu" in command
+        for name in local.PINNED_V5:
+            assert f"{name}=={pins[name]}" in command
+            normal = name.replace("-", "_").replace(".", "_")
+            tag = "cp313-cp313-manylinux_2_28_x86_64" if name == "torch" else "py3-none-any"
+            (folder / f"{normal}-{pins[name]}-{tag}.whl").touch()
+
+    with (patch.object(local, "STAGE", root), patch.object(local.subprocess, "run", side_effect=fake_download) as run,
+          redirect_stdout(io.StringIO())):
+        folder = local.download_wheels(dataset="v5")
+        local.download_wheels(dataset="v5")
+        assert run.call_count == 1       # A matching cache needs no download.
+        path = next(folder.glob("optuna-*.whl"))
+        path.rename(path.with_name(path.name.replace("5.0.0", "0.0.0")))
+        local.download_wheels(dataset="v5")
+        assert run.call_count == 2       # A stale pin with the same file count must be replaced.
+        with patch.object(local, "upload") as upload:
+            local.main(["wheels", "--dataset", "v5"])
+            upload.assert_called_once_with(folder, "pfe-wheels-cp313-v5")
+    print(f" 12. v5 pins {len(local.PINNED_V5)} offline wheels; cp313 command, pure Python wheels and stale cache checked.")
+
+
+def test_v5_offline_install(root):
+    """The v5 kernel must use offline wheels and reject a mismatched CPU torch before dispatch."""
+    inputs = root / "inputs"
+    inputs.mkdir(parents=True)
+    (inputs / "fixture.whl").touch()
+    versions = "numpy==2.2.6\ntorch==2.14.1+cpu\ntorch_geometric==2.8.1\noptuna==5.0.0\n"
+    with (patch.dict(os.environ, PIP_ONLINE="0"),
+          patch.multiple(remote, INPUT=inputs, CODE=local.ROOT, PINS=root / "pins",
+                         DATASET="v5", CHECKED=["numpy"]), patch.object(remote, "log")):
+        for version, good in (("2.14.1+cpu", True), ("0.0.0", False)):
+            output = [subprocess.CompletedProcess([], 0, "", ""),
+                      subprocess.CompletedProcess([], 0, versions.replace("2.14.1+cpu", version), "")]
+            with patch.object(remote.subprocess, "run", side_effect=output) as run:
                 try:
-                    local.main([action, "--dataset", "v5"])
+                    remote.install()
                 except SystemExit as error:
-                    assert error.code == 2
+                    assert not good and "torch 0.0.0 (pin 2.14.1+cpu)" in str(error)
                 else:
-                    raise AssertionError("v5 must not replace the configured v4 Kaggle resources")
-        kg.assert_not_called()
-        user.assert_not_called()
-    print("  9. v5 pull and resume keep smoke checkpoints and tuning studies; only finished predictions are scored.")
+                    assert good
+                install, check = run.call_args_list
+                assert "--no-index" in install.args[0] and "--no-deps" in install.args[0]
+                for module in ("src.models.hybrid_gnn", "src.models.response", "src.models.twin_v2",
+                               "src.models.tune_hgnn", "scripts.p4_queue", "src.analysis.rq2_soft_select"):
+                    assert module in check.args[0][2]
+                assert check.kwargs["env"]["PFE_DATASET"] == "v5"
+    print(" 13. v5 preflight imports the CPU modules offline and rejects a mismatched torch pin.")
 
 
 if __name__ == "__main__":
@@ -422,4 +584,7 @@ if __name__ == "__main__":
         test_v5_dispatcher(root / "v5_dispatcher")
         test_v5_pull(root / "v5_pull")
         test_v5_bundle(root / "v5_bundle")
+        test_v5_resources(root / "v5_resources")
+        test_v5_wheels(root / "v5_wheels")
+        test_v5_offline_install(root / "v5_install")
     print("test_kaggle_runner: all checks passed")

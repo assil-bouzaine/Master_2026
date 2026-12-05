@@ -604,3 +604,46 @@ model** (mean 450 epochs per trial, uniform over the grid, bf16 with checkpointi
 2.73 units/h): a trial ≈ 10–11 min (was 22–50); the full plan (24 trials per arm, 3-seed re-selection, R1 with 5 seeds
 for C and D) ≈ **12.5 L4-hours ≈ 34 units**; without width 64 ≈ 8.6 h ≈ 23 units. The run settings and the scope go to
 Assil (plan v3 §9 item 2).
+
+## 2026-12-05 — the twin v2 rerun, sturdier Colab and Kaggle plumbing, explanation and dashboard code
+
+### What was done
+- **The twin v2 of 2026-12-03 was lost.** It finished all 70 worlds (`kaggle_cpu_run.py exit 0` at 16:50 UTC), then
+  waited for its final pull; the session that was to pull it had ended, the local `colab exec` lost its connection at
+  17:56 UTC and Colab deleted the runtime with its files (≈ 18 units for nothing). Rerun from HEAD on 2026-12-05 from
+  17:37 UTC (Assil: "Rerun now"), with a **watcher that does not depend on any Claude session**
+  (`scripts/colab_watch.sh` under `systemd-run --user` and `systemd-inhibit`, sleep and lid suspend blocked): it pulls
+  every 15 min (partial results arrive as worlds finish), stops the session after the final pull, and force-stops after
+  10 h.
+- **Colab CLI 0.8.0 → 0.8.1** (0.8.0 got HTTP 403 on every `colab ssh`); `colab_cli up` accepts 0.8.1's exit 1 for an
+  unknown session; uploads are retried (the 64 MB bundle timed out twice before it went through); one `colab` command
+  at a time across sessions and processes (a global lock), so several sessions and watchers can run together in R4.
+- **Kaggle for v5, first real use:** the wheel dataset `pfe-wheels-cp313-v5` (69 wheels, 468 MB); the first preflight
+  failed because Kaggle's dataset upload drops "+" from file names (`torch-2.14.1+cpu` → `torch-2.14.1cpu`, which pip
+  refuses); the kernel now links such wheels back under their real name (test_kaggle_runner check 14). Preflight pushed
+  again.
+- **Committed after review:** T108 (Kaggle v5 code), T110 (explanations of Hybrid-GNN v2 runs, CQ10 result graph), T111
+  (black-box explanations: Integrated Gradients, relation occlusion, GNNExplainer's objective, fidelity, deletion curves,
+  randomisation checks), T112 (dashboard: skeleton, map, query console). Under way: T113 (black-box pumping label fix),
+  T114 (what-if engine, next for Neon), T115 (dashboard explanations tab).
+- **Decided by Assil:** the black-box tuning waits for Gate R3 (plan v3 §9 item 2b). R4 launch sheet in
+  `docs/v5_runs.md` §7 (dry-run counts: Colab 620 seed fits ≈ 17 units; Kaggle 220 ≈ 10.5 h).
+
+### Why it matters
+- A finished run is worth nothing until it is on the laptop: the pull must not depend on a chat session staying open.
+- Gate R3 needs the twin; R4's ≈ 840 fits are split over Colab and Kaggle, so both paths had to work before the gate,
+  not after it.
+- The explanation and dashboard code is written and tested now, on toy models, the smoke run and validation windows,
+  so that R5 and R6 can start as soon as R4's runs exist.
+
+### What to keep in mind
+- **Captum 0.9.0's `riemann_trapezoid`** gives step weights that sum to (n − 1)/n (0.75 at 4 steps: checked), a bias
+  of 1/n even on a linear function; the black box's Integrated Gradients use Captum's default Gauss–Legendre rule.
+- **PyG's GNNExplainer cannot reach `TemporalGraphConv`** (its sparse fast path skips `propagate`): the black box's
+  GNNExplainer is the same objective written on the edge weights, with PyG's default coefficients; checked against
+  relation occlusion to 1e-6 m.
+- In the black box, unattributed pumping is not a separate input: it is the `pumping_unattributed` relation. Its
+  facility inputs must be grouped per target well (attributed / unattributed / indirect), not all called
+  "attributed" (T113).
+- The black box is strictly causal with an exact receptive field: Integrated Gradients on the window
+  `[t0 − rf + 1, t1]` equal those on the full record to 4e-11 m and run ≈ 13 times faster.

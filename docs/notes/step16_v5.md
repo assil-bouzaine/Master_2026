@@ -773,3 +773,13 @@ for wells with a large sd. The gate's treatment of this goes to Assil.
   `src.analysis.rq2_signs_v5` found **0 wrong-signed gains on every hard-constrained run** (arms A, C, D; R1, R2, R3), exit
   0, 212 s. The unconstrained and soft runs' violation rates (RQ2, descriptive) are in `docs/rq2_signs_v5.md`; they are read
   with all the runs, after the gate. The full check reruns on every run when R4 is complete.
+- **Gate R4 criterion 3, early look** (the same 16 runs: 28 folders, 280 seeds; `scripts.replay_check_v5 --tol 1e-4
+  --workers 2`, 193 s, `results/logs/replay_check_v5_early_2026-12-08.csv`): **280 of 280 seeds replay on the laptop within
+  1e-4 m** (plan v3 §9 item 9, another CPU than Colab's AMD EPYC 7B12); median of the per-seed largest difference 1.7e-5 m,
+  largest **8.2e-5 m** (`p5_M2_C_r1_refit`; C's runs 2.6–8.2e-5 m, D's 1.6–3.6e-5 m). Contributions were not compared:
+  the interim pulls leave them on Colab; the final pulls bring them and the full check compares them too.
+  **To keep in mind:** the margin is narrow (the largest seed sits at 0.82 of the tolerance, 6 times the 1.4e-5 m of the
+  first look on 12-07). In model units these are 1e-6 to 1e-5 (float32 rounding through the 1,925-week recursion,
+  multiplied by the well's sd, up to 9.4 m), not a fault: a fault shows in centimetres (the smoke run's canal-slot drift was
+  0.567 m). If the full check finds a seed above 1e-4 m, the criterion fails by its letter and the treatment goes to
+  Assil, with the differences in model units beside the metres; the tolerance is not changed after seeing the results.

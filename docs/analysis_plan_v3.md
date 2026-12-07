@@ -371,3 +371,28 @@ result was read:
    - *The TPU run that was stopped.* The TPU came up at 19:42 local while the question was open and ran M1, M2 and M4a for
      13 minutes (≈ 0.75 units); it was stopped without a pull. Its few finished seeds came from another machine type and are
      not used; nothing of it was scored.
+
+Written on 2026-12-07 (Claude, before any R4 result and before any v5 explanation is read; it fixes what plan §6 and v2
+§12 leave open, and carries over v4's rule of `docs/notes/step15_explanations.md`, which was never applied):
+
+7. **R5's case studies and what-if mitigations.**
+   - *Model and reference.* The main model's R1 run `p5_M2_D_r1` (10 seeds, reconstruction 1); the statement rules of v2
+     §12 (stability across seeds, agreement with reconstructions 2 and 3 through `p5_M2_D_r2` and `p5_M2_D_r3`, size,
+     imputation share); the reference is average-year forcing (every input at its 2005–2019 seasonal mean, one forward pass
+     per seed), the output-space mean as a sensitivity.
+   - *Flagships.* (a) **NYLS-1** (`10964X0119/NYLS-1`), summer 2024 (2024-06-01 to 2024-09-30), against the average year and
+     against summer 2023 (reference window 2023-06-01 to 2023-09-30): the local Pliocene rise after reduced abstraction
+     (BRGM bulletin, 16 September 2024). (b) **The 2023 drop**: every core well of the Pliocene multilayer and of the
+     Corbières karst, summer 2023 against the average year, reported per well and as group medians of the driver-group
+     contributions. (c) **MILLAS C2-1** (`10906X0039/C2-1`, recent alluvium on the Têt), summer 2023 against summer 2022:
+     the Têt basin's canal intakes fell from 129.2 to 86.5 Mm³ (`docs/canal_basins.md`; 2.6 % imputed in 2023–2024).
+   - *Rule-selected sample* (ordinary cases and failures): per aquifer group, the core well at the median and the core well
+     with the lowest drought NSE of `p5_M2_D_r1` (ties broken by well code; a group with one core well gives one well),
+     each explained for summer 2023 against the average year.
+   - *What-if mitigations* (model responses under stated assumptions, with the range over the 10 seeds; never measured
+     effects): (i) Pliocene drinking-water pumping within 5 km of NYLS-1 cut by 15 % in summer 2024 (`pliocene_dw_cut15`
+     with that window); (ii) the Têt basin's 2023 canal diversions raised to their 2022 level (factor = the basin's 2022
+     total over its 2023 total in `canal_basins_weekly.parquet`, ≈ 1.49) for 2023, read at C2-1 and every connected well
+     in summer 2023; (iii) the crop change of `millas_orchard_to_vine_20ha` in summer 2023 (CQ16).
+   - *Order.* Nothing above is computed before Gate R4 passes (`docs/gate_r4_checklist.md`); then the test windows are
+     opened explicitly (`--allow-test-period`), and every case is computed by one script from this list.

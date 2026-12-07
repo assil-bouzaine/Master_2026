@@ -1,6 +1,7 @@
-"""Check Phase 4 figures (analysis plan §6 and §10) without real bootstraps.
+"""Check v4/v5 figures (plan v2 §10, plan v3 §9 item 4) without real bootstraps.
 
     PFE_DATASET=v4 python -m tests.test_phase4_figures
+    PFE_DATASET=v5 python -m tests.test_phase4_figures
 
 Synthetic rows follow arms_report's row dictionaries. Check that plotting
 preserves effects, pending cases are visible in the log, and the cache avoids
@@ -156,13 +157,71 @@ def test_per_well():
     print("  5. Per-well table reads D/C R1 metrics, pairs core wells and retains metre-valued RMSE.")
 
 
+def test_v5():
+    """Render the lean matrix and print its captions without touching saved runs."""
+    report, wells = fixture()
+    # Reconstructions 2 and 3 do not run outside R1 in the lean matrix.
+    for entry in report["families"]:
+        entry["reconstruction"] = 1
+    report["controls"] = [group for group in report["controls"] if group["regime"] == ""]
+    for group in report["controls"]:
+        for entry in group["rows"]:
+            for key in ("aggregate_seeds_a", "aggregate_seeds_b", "band_seeds_a", "band_seeds_b"):
+                entry[key] = tuple(range(5))
+            entry["starts_a"] = entry["starts_b"] = 5
+    captions = figures.DATASET_FIGURES["v5"]["captions"]
+    label = "exploratory: design informed by v4's test scores"
+    assert all(label in caption for caption in captions.values())
+    assert "R1 only" in captions["controls"] and "R1 and R2" not in captions["controls"]
+    assert "5 seeds per draw" in captions["controls"]
+    assert "soft strength chosen on R1 validation, reconstruction 1" in captions["contrasts"]
+    assert "reconstructions 2 and 3 run only in R1" in captions["contrasts"]
+    assert "ten-seed means" in captions["wells_dc"]
+    assert figures.CAPTIONS == figures.DATASET_FIGURES[figures.DATASET]["captions"]
+    assert figures.CACHE == arms.RESULTS / "arms_report_rows.json"
+    assert arms.CONFIG.name == {"v4": "phase4_contrasts.json", "v5": "phase5_contrasts.json"}[figures.DATASET]
+    with TemporaryDirectory() as tmp, patch.object(figures, "DATASET", "v5"), \
+            patch.object(arms, "compute", side_effect=AssertionError("real compute")), \
+            patch.object(arms.SavedRuns, "metrics", side_effect=AssertionError("real metrics")), \
+            patch.object(pd, "read_parquet", side_effect=AssertionError("real run")):
+        paths = figures.render_figures(report, wells, tmp)
+        for name, path in paths.items():
+            assert path.name == f"phase5_{name}_v5.png" and path.is_file()
+            with Image.open(path) as png:
+                assert png.format == "PNG"
+                assert png.size == tuple(round(size * figures.DPI) for size in figures.SIZES[name])
+                assert all(abs(dpi - figures.DPI) < 0.1 for dpi in png.info["dpi"])
+                png.verify()
+        config = Path(tmp) / "config.json"
+        config.write_text(json.dumps({"smallest_effect": 0.05}), encoding="utf-8")
+        output = io.StringIO()
+        with patch.object(arms, "CONFIG", config), \
+                patch.object(figures, "CAPTIONS", captions), \
+                patch.object(figures, "load_rows", return_value=report) as load, \
+                patch.object(figures, "well_table", return_value=wells) as paired, \
+                patch.object(figures, "render_figures", return_value=paths) as render, \
+                redirect_stdout(output):
+            figures.main([])
+        load.assert_called_once()
+        paired.assert_called_once()
+        render.assert_called_once_with(report, wells, smallest_effect=0.05)
+        assert output.getvalue().count(f"Caption: {label}") == 3
+        for name, path in paths.items():
+            assert str(path) in output.getvalue() and captions[name] in output.getvalue()
+    assert not plt.get_fignums()
+    print("  6. V5 renders three phase5 PNGs and prints exploratory, R1-only, validation-selected captions.")
+
+
 def main():
     started = time.perf_counter()
-    test_pngs()
-    test_effects()
-    test_pending()
-    test_cache()
-    test_per_well()
+    # Keep every original v4 check unchanged under either process dataset.
+    with patch.object(figures, "DATASET", "v4"):
+        test_pngs()
+        test_effects()
+        test_pending()
+        test_cache()
+        test_per_well()
+    test_v5()
     print(f"test_phase4_figures: all checks passed ({time.perf_counter() - started:.1f}s)")
 
 

@@ -1,11 +1,13 @@
-"""Draw the frozen Phase 4 contrasts (analysis plan §6, §10 and §14 item 18).
+"""Draw Phase 4 and v5 R4 contrasts (plan v2 §10 and plan v3 §9 item 4).
 
     PFE_DATASET=v4 python -m src.analysis.phase4_figures [--recompute]
+    PFE_DATASET=v5 python -m src.analysis.phase4_figures [--recompute]
 
 Cache arms_report.compute once: its bootstrap results are expensive and must
 not be estimated again by the plotting code. JSON keeps the nested control
 draws, same-arm unions and soft-penalty selection together without flattening
-them. Per-well drought scores use the same saved-start reader as arms_report.
+them. Per-well drought scores use the same saved-seed reader as arms_report.
+Keep v4's captions frozen and label v5's drought results as exploratory.
 """
 import argparse
 import json
@@ -28,17 +30,46 @@ from src.config import DATASET, FIGURES
 CACHE = arms.RESULTS / "arms_report_rows.json"
 DPI = 150
 SIZES = {"contrasts": (7, 9), "controls": (7, 4.8), "wells_dc": (7, 6.5)}
-CAPTIONS = {
-    "contrasts": "Drought contrasts: dots are median log RMSE ratios, lines are 95% cluster-bootstrap "
-                 "intervals, and shading is the union of same-arm bands. Dashed lines mark ±0.05; "
-                 "bold labels mark R1, reconstruction 1. RQ2 is declared only in R1 and R2.",
-    "controls": "Graph controls in R1 and R2, reconstruction 1: small dots show each graph draw's "
-                "median drought log RMSE ratio and lines show the draw range (not a confidence "
-                "interval). Counts show scored / declared draws; dashed lines mark ±0.05.",
-    "wells_dc": "Core-well drought RMSE of D against C in R1, reconstruction 1, in metres on log "
-                "axes. Colours show aquifer groups; the diagonal marks equal error. Short codes "
-                "label wells with |log(RMSE D / RMSE C)| > 0.3.",
+DATASET_FIGURES = {
+    "v4": {
+        "phase": "Phase 4",
+        "filename": "phase4_{name}_v4.png",
+        "captions": {
+            "contrasts": "Drought contrasts: dots are median log RMSE ratios, lines are 95% cluster-bootstrap "
+                         "intervals, and shading is the union of same-arm bands. Dashed lines mark ±0.05; "
+                         "bold labels mark R1, reconstruction 1. RQ2 is declared only in R1 and R2.",
+            "controls": "Graph controls in R1 and R2, reconstruction 1: small dots show each graph draw's "
+                        "median drought log RMSE ratio and lines show the draw range (not a confidence "
+                        "interval). Counts show scored / declared draws; dashed lines mark ±0.05.",
+            "wells_dc": "Core-well drought RMSE of D against C in R1, reconstruction 1, in metres on log "
+                        "axes. Colours show aquifer groups; the diagonal marks equal error. Short codes "
+                        "label wells with |log(RMSE D / RMSE C)| > 0.3.",
+        },
+    },
+    "v5": {
+        "phase": "R4 (v5)",
+        "filename": "phase5_{name}_v5.png",
+        "captions": {
+            "contrasts": "exploratory: design informed by v4's test scores. "
+                         "Drought contrasts: dots are median log RMSE ratios, lines are 95% cluster-bootstrap "
+                         "intervals, and shading is the union of same-arm bands. Dashed lines mark ±0.05; "
+                         "bold labels mark R1, reconstruction 1. RQ2 is declared only in R1 and R2; "
+                         "reconstructions 2 and 3 run only in R1. RQ2 uses the soft strength chosen on "
+                         "R1 validation, reconstruction 1: the strongest within one same-arm band "
+                         "half-width of the best median core validation NSE.",
+            "controls": "exploratory: design informed by v4's test scores. "
+                        "Graph controls in R1 only, reconstruction 1, with 5 seeds per draw: small dots show "
+                        "each graph draw's median drought log RMSE ratio and lines show the draw range "
+                        "(not a confidence interval). Counts show scored / declared draws; "
+                        "dashed lines mark ±0.05.",
+            "wells_dc": "exploratory: design informed by v4's test scores. "
+                        "Core-well drought RMSE of D against C in R1, reconstruction 1, from ten-seed means, "
+                        "in metres on log axes. Colours show aquifer groups; the diagonal marks equal error. "
+                        "Short codes label wells with |log(RMSE D / RMSE C)| > 0.3.",
+        },
+    },
 }
+CAPTIONS = DATASET_FIGURES.get(DATASET, DATASET_FIGURES["v4"])["captions"]
 EFFECT_LABEL = "Median drought log(RMSE a / RMSE b)\n← a better | b better →"
 WELL_COLUMNS = ["code_bss", "C", "D", "group", "short_code", "log_ratio"]
 
@@ -65,7 +96,8 @@ def load_rows(config, runs, cache=CACHE, recompute=False):
             raise ValueError(f"{cache}: configuration changed; use --recompute")
         print(f"Read cached rows: {cache}", flush=True)
         return saved["report"]
-    print("Computing Phase 4 rows once; the bootstrap may take 25–40 minutes.", flush=True)
+    phase = DATASET_FIGURES[DATASET]["phase"]
+    print(f"Computing {phase} rows once; the bootstrap may take 25–40 minutes.", flush=True)
     started = time.perf_counter()
     report = arms.compute(config, runs)
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +130,7 @@ def contrast_table(rows):
 
 
 def well_table(report, runs):
-    """Read paired core RMSE from the declared D/C runs and their ten-start means."""
+    """Read paired core RMSE from the declared D/C runs and their seed means."""
     row = next((r for r in report["families"] if r["family"] == "RQ1" and r["name"] == "D vs C"
                 and r["regime"] == "" and r["reconstruction"] == 1), None)
     if row is None or not _available(row):
@@ -249,7 +281,8 @@ def render_figures(report, wells, output_dir=FIGURES, smallest_effect=0.05):
     """Render supplied results, so fixture tests never read or bootstrap real runs."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    paths = {name: output_dir / f"phase4_{name}_v4.png" for name in SIZES}
+    settings = DATASET_FIGURES[DATASET]
+    paths = {name: output_dir / settings["filename"].format(name=name) for name in SIZES}
     with plt.rc_context({"font.size": 9, "text.color": INK, "axes.labelcolor": INK2}):
         plot_contrasts(contrast_table(report["families"]), paths["contrasts"], smallest_effect)
         plot_controls(report["controls"], paths["controls"], smallest_effect)
@@ -261,8 +294,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--recompute", action="store_true", help="replace the cached bootstrap rows")
     args = parser.parse_args(argv)
-    if DATASET != "v4":
-        parser.error("these frozen figures require PFE_DATASET=v4")
+    if DATASET not in DATASET_FIGURES:
+        parser.error("these figures require PFE_DATASET=v4 or v5")
     started = time.perf_counter()
     config = json.loads(arms.CONFIG.read_text(encoding="utf-8"))
     runs = arms.SavedRuns()

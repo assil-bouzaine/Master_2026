@@ -22,7 +22,7 @@ import zipfile
 from contextlib import contextmanager, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from . import colab_pull, kaggle_cpu
 from .colab_cpu import LOG_NAME, RUNNER, STATUS_NAME
@@ -225,18 +225,42 @@ def require_idle(name, stage):
         sys.exit(f"A job is still running for {name}. Check its status before pushing again.")
 
 
-def upload(name, path, remote):
-    with path.open("rb") as source:
-        digest = hashlib.file_digest(source, "md5").hexdigest()
-    # Uploads stall now and then ("The write operation timed out", 2026-12-05): retry, then give up.
+# The CLI sends a file as one base64 JSON request (about 4/3 of its size): the 77 MB v5 CPU bundle failed four
+# attempts in a row twice on 2026-12-07, so larger files go in parts that are joined on the runtime.
+UPLOAD_PART_BYTES = 32 * 1024 * 1024
+
+
+def upload_file(name, path, remote):
+    """One `colab upload`, retried: uploads stall now and then ("The write operation timed out", 2026-12-05)."""
     for attempt in range(1, 5):
         try:
             run_colab(["upload", "-s", name, str(path), remote], timeout=1800)
-            break
+            return
         except SystemExit:
             if attempt == 4:
                 raise
             print(f"upload of {path.name} failed (attempt {attempt}), retrying", flush=True)
+            time.sleep(10 * attempt)
+
+
+def upload(name, path, remote):
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "md5").hexdigest()
+    if path.stat().st_size <= UPLOAD_PART_BYTES:
+        upload_file(name, path, remote)
+    else:
+        remote_parts = []
+        with TemporaryDirectory() as folder, path.open("rb") as source:
+            while chunk := source.read(UPLOAD_PART_BYTES):
+                part = Path(folder) / f"{path.name}.part{len(remote_parts):03d}"
+                part.write_bytes(chunk)
+                remote_part = f"{remote}.part{len(remote_parts):03d}"
+                upload_file(name, part, remote_part)
+                part.unlink()
+                remote_parts.append(remote_part)
+        quoted = " ".join(shlex.quote(part) for part in remote_parts)
+        ssh(name, f"cat {quoted} > {shlex.quote(remote)} && rm -f {quoted}")
+        print(f"uploaded {path.name} in {len(remote_parts)} parts", flush=True)
     expected = ssh(name, f"md5sum {shlex.quote(remote)}").split()
     if not expected or expected[0] != digest.encode("ascii"):
         sys.exit(f"MD5 check failed for {path.name} on Colab.")

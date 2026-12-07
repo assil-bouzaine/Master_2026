@@ -67,6 +67,12 @@ class FakeColab:
             return f"nproc=24\ncpu_model={MODEL}\nmem_gb=32.0\ngpu=NVIDIA L4\n".encode()
         if command == "mkdir -p /content/input":
             return b""
+        if command.startswith("cat ") and " > " in command:
+            # the join of an upload sent in parts (colab_cli.upload): cat PARTS > FILE && rm -f PARTS
+            words = shlex.split(command)
+            parts, target = words[1:words.index(">")], words[words.index(">") + 1]
+            self.uploads[target] = b"".join(self.uploads.pop(part) for part in parts)
+            return b""
         if command.startswith("md5sum "):
             path = shlex.split(command)[1]
             digest = hashlib.md5(self.uploads[path]).hexdigest() if self.checksum_ok else "wrong"
@@ -262,8 +268,18 @@ def test_push_gpu(root):
         refuses("push-gpu", "gpu-job2", "--steps", "chronos2", contains="older than src/latest.py")
     check_heartbeat(stage / "launch.py", root / "vm", cli.GPU_RUNNER.as_posix(), "launch.out",
                     dict(PFE_DATASET="v4", PFE_DRIVE="/content/persist", STEPS="chronos2"))
+    # A file larger than one part goes in parts, joined on the runtime, then checked whole.
+    fake2 = FakeColab()
+    big = root / "big.zip"
+    big.write_bytes(bytes(range(256)) * 3)                      # 768 bytes
+    with patch.object(cli, "run_colab", fake2), patch.object(cli, "UPLOAD_PART_BYTES", 300):
+        digest = cli.upload("gpu-job", big, "/content/big.zip")
+    uploads = [call[4] for call in fake2.calls if call[0] == "upload"]
+    assert uploads == [f"/content/big.zip.part{i:03d}" for i in range(3)], uploads
+    assert fake2.uploads == {"/content/big.zip": big.read_bytes()}       # joined, parts removed
+    assert digest == hashlib.md5(big.read_bytes()).hexdigest()
     print("  3. GPU rejects missing, stale and mismatched bundles, launches a verified bundle, and uses a "
-          "session's pinned bundle as it is.")
+          "session's pinned bundle as it is; a large file is uploaded in parts and joined.")
 
 
 def test_v5_cpu(root):

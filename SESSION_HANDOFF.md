@@ -31,7 +31,34 @@ date.
 
 ---
 
-## ▶ START HERE (end of the session of 2026-12-05, ≈ 23:20 local)
+## ▶ START HERE (session of 2026-12-07, from ≈ 19:00 local; R4 launched)
+
+**Running (each survives the end of this Claude session; check `systemctl --user list-units 'colab-*'`):**
+- **Kaggle** kernel `pfe-v5-cpu` **version 3**, pushed 18:0x UTC: R4's Kaggle blocks `p5_K_ref p5_M3 p5_M5 p5_M6 p5_L`
+  (220 seed fits, 4 CPUs, budget 11 h; the queue resumes if it stops at the budget: push the same command again after a
+  pull). Check: `PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m scripts.kaggle_cpu status --dataset v5`, then
+  `pull --dataset v5` when COMPLETE.
+- **Colab TPU v5e1 `r4a`**: the TPU answered HTTP 503 (no capacity) at 18:0x UTC, so a detached unit
+  `colab-launch-r4a` (scripts/colab_launch_retry.sh) retries `up` every 5 min for up to 6 h, then pushes
+  `p5_queue p5_M4_select p5_queue2 naive lgbm_final lgbm_regimes pastas_trainobs pastas_reference` (queue 1 = M1, M2, M4a;
+  then the RQ2 soft choice on validation; queue 2 = M4b; then the CPU baselines; budget 10 h) and hands over to the watcher
+  (pull every 30 min, contributions only in the final pull, stop after it). Log `results/_colab_cli/r4a/launch.log`, then
+  `watch.log`. Expected ≈ 7 h, ≈ 25 units.
+- **Colab L4 `r4g`**: unit `colab-launch-r4g`, same pattern, GPU baselines (LSTM, distance ST-GNN, Taccari finals and
+  regimes; Chronos-2 ×3) from `gpu_bundle.zip` built 2026-12-07 19:2x local. Log `results/_colab_cli/r4g/launch.log`.
+- **Workers:** `neon` → T120 (black box: bf16 for the tuning, the tuning's crop/precision/chunk forwarded to its finals);
+  `sol` → T121 (CQ16: `?potentialAbstractionChangeM3`). Review both reports, rerun their tests, commit.
+
+**Done today (committed):** R4 launch fixes `2fb494a` (CPU bundle packs the frozen baseline selections, the RQ2 config and
+the daily SAFRAN; runner step `p5_queue2`; `colab_cli pull --interim-exclude`; the retry launcher); GPU bundle packs the
+panel identity records `091fccf`. Baseline selections staged in `results/v5/` (`scripts.v5_from_v4`).
+
+**If this session ends:** nothing to do for the runs (units and Kaggle run alone). When `r4a`'s watcher has stopped the
+session: copy `results/_colab_cli/r4a/state/results_cpu/v5/p5_M4_choice.json` to `results/v5/` (the importer copies run
+folders only), then `PFE_DATASET=v5 .venv/bin/python -m src.analysis.arms_report` and the baseline reports. Then the black
+box (full space, after T120; `HSTGNN_AMP=bf16`, L4, ≈ 34 units).
+
+## Earlier START HERE (end of the session of 2026-12-05, ≈ 23:20 local)
 
 **State at the stop**
 - **Gate R3 PASSED** (2026-12-05): twin v2 base cell, D's pumping-contribution error below C's in **30 of 30** worlds

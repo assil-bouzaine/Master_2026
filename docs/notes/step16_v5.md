@@ -746,3 +746,14 @@ head variability.
   the bundle kept in `results/_colab_cli/r4a/`.
 - **The black box waits** for T120 (bf16 for the tuning, as costed; the tuning's crop, precision and chunk forwarded to
   its finals), then the full search space on an L4 after R4's Colab part (plan v3 §9 item 2c; ≈ 34 units with 5 R1 seeds).
+
+### First real checkpoints replayed on the laptop (2026-12-07, ≈ 19:40 UTC; Gate R4 criterion 3, early look)
+The first interim pull of `r4m2` brought six finished seeds of `p5_M2_D_r1_lwo` (folds 0–2, seeds 0–1). Replayed on the laptop
+with `scripts/replay_check_v5.py` (`results/logs/replay_check_v5_early_2026-12-07.csv`), the rebuilt predictions differ from the
+saved ones by **1.0–1.4 × 10⁻⁵ m** (one seed at 9.998 × 10⁻⁶ m, five just above the gate's 1 × 10⁻⁵ m). Same torch (2.14.1+cpu)
+on both machines. Per well (fold 0, seed 1; scratch diagnosis): the largest difference in model units is 1–5 × 10⁻⁶ (a few
+dozen float32 rounding steps at |z| ≈ 1); in metres it is that times the well's sd, so the largest values sit at the wells
+with the largest sd (ROBOUL sd 5.9 m: 1.4 × 10⁻⁵ m; PZSTGL 9.4 m: 1.0 × 10⁻⁵ m). This is float32 arithmetic on a different CPU
+(Colab high-mem AMD EPYC 7B12 against the laptop), not a fault: a real fault shows in centimetres or more (the smoke run's
+canal-slot drift was 0.567 m). The smoke run had replayed at 4–6 × 10⁻⁶ m across machines; the tolerance in metres is tight
+for wells with a large sd. The gate's treatment of this goes to Assil.

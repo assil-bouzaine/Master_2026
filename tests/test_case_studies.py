@@ -26,6 +26,12 @@ small synthetic 5-well, 2-seed runs) to verify every pre-registered requirement:
    - every pre-registered case (flagship a1, a2, b summary + b core wells, c, sample wells, and
      all three mitigations) produces EN and FR Markdown files and an index line in ``README.md``
      and ``README_fr.md`` whose relative links resolve to existing files;
+   - every ``average_forcing`` case (flagship a1, every flagship b well, every sample well) also
+     produces EN and FR output-space sensitivity files (``reference="training_seasonal"``) in the
+     same section folder, listed under the separate sensitivity heading on both index pages, with
+     finite, non-negative ``max_abs_driver_group_diff_m`` recorded in ``manifest.json``;
+     reference-window cases (a2, c), the flagship b medians summary, and all three mitigations get
+     no sensitivity;
    - every flagship explanation writes pySHACL-validated CQ10 Turtle (0 violations);
    - mitigation 3 writes pySHACL-validated CQ16 Turtle (0 violations);
    - ``manifest.json`` records primary/sibling fingerprints, ``code_version()``, exact SHA-256
@@ -57,6 +63,7 @@ from torch_geometric.data import HeteroData
 from src.config import DATASET_DIR, ROOT
 from src.dataset import crop_demand as CD
 from src.explain import case_studies as CS_MOD
+from src.explain import contributions as C
 from src.explain import cropscenario as CROP
 from src.explain import report as RP
 from src.explain import result_graph as RG
@@ -759,6 +766,112 @@ def test_guards_and_end_to_end_synthetic():
         assert RP._translate_aquifer_group("Pliocene multilayer", "fr") in readme_fr
         assert RP._translate_aquifer_group("Corbières karst", "fr") in readme_fr
 
+        # Output-space reference sensitivity (reference="training_seasonal"):
+        # every average_forcing per-well case (a1, every flagship b well, every sample well)
+        # gets EN/FR sensitivity files, index lines under the separate heading, and finite >= 0
+        # max_abs_driver_group_diff_m in the manifest. Reference-window cases & mitigations get none.
+        sens_heading_en = "## 4. Sensitivity: output-space reference"
+        sens_heading_fr = "## 4. Sensibilité : référence dans l'espace des sorties"
+        assert sens_heading_en in readme_en, "Missing EN sensitivity heading in README.md"
+        assert sens_heading_fr in readme_fr, "Missing FR sensitivity heading in README_fr.md"
+        sens_sec_en = readme_en.split(sens_heading_en, 1)[1]
+        sens_sec_fr = readme_fr.split(sens_heading_fr, 1)[1]
+
+        sensitivities = manifest_disk["cases"]["sensitivity"]
+        expected_sens_bases = [
+            "flagship_a_nyls1_2024_vs_avg",
+            *[c["case_id"] for c in flagships if c["section"] == "flagship_b"],
+            *[c["case_id"] for c in samples],
+        ]
+        assert [s["base_case_id"] for s in sensitivities] == expected_sens_bases, (
+            [s["base_case_id"] for s in sensitivities],
+            expected_sens_bases,
+        )
+
+        # Direct unit check of max_driver_group_abs_diff on hand-made tables.
+        hand_diff = CS_MOD.max_driver_group_abs_diff(
+            {
+                "by_driver_group": pd.DataFrame([
+                    {"code_bss": "W1", "driver_group": "lulcw:RechargeProxies", "mean_m": -2.288},
+                    {"code_bss": "W1", "driver_group": "lulcw:SummerDemand", "mean_m": 0.120},
+                ])
+            },
+            {
+                "by_driver_group": pd.DataFrame([
+                    {"code_bss": "W1", "driver_group": "lulcw:RechargeProxies", "mean_m": -2.127},
+                    {"code_bss": "W1", "driver_group": "lulcw:SummerDemand", "mean_m": 0.118},
+                ])
+            },
+            "W1",
+        )
+        assert math.isclose(hand_diff, 0.161, rel_tol=0.0, abs_tol=1e-12), hand_diff
+
+        for s in sensitivities:
+            assert s["reference"] == "training_seasonal", s
+            assert s["case_id"] == f"{s['base_case_id']}_sensitivity", s
+            expected_folder = "sample" if s["section"] == "sample" else "flagships"
+            assert s["file_en"] == f"{expected_folder}/{s['case_id']}_en.md", s
+            assert s["file_fr"] == f"{expected_folder}/{s['case_id']}_fr.md", s
+            p_en = out_dir / s["file_en"]
+            p_fr = out_dir / s["file_fr"]
+            assert p_en.is_file() and p_en.stat().st_size > 0, f"Missing EN sensitivity file: {p_en}"
+            assert p_fr.is_file() and p_fr.stat().st_size > 0, f"Missing FR sensitivity file: {p_fr}"
+            txt_en = p_en.read_text(encoding="utf-8")
+            txt_fr = p_fr.read_text(encoding="utf-8")
+            assert "seasonal mean of the model's contributions" in txt_en, p_en
+            assert "moyenne saisonnière des contributions du modèle" in txt_fr, p_fr
+            assert s["file_en"] in sens_sec_en, f"{s['file_en']} missing from EN sensitivity index"
+            assert s["file_fr"] in sens_sec_fr, f"{s['file_fr']} missing from FR sensitivity index"
+            diff_val = s["max_abs_driver_group_diff_m"]
+            assert isinstance(diff_val, (int, float)) and np.isfinite(diff_val) and diff_val >= 0.0, s
+
+        # Cross-check NYLS-1 summer 2024 manifest difference against direct decompose() calls.
+        with (
+            patch.object(RT, "facility_volumes", env["base_facility_volumes"]),
+            patch.object(H, "_canal_basin_wide", env["base_canal_basin_wide"]),
+            patch.object(H, "prepare", env["syn_prepare"]),
+        ):
+            d_avg_chk = C.decompose(
+                r1_dir,
+                target=CS_MOD.DEFAULT_WINDOWS["summer_2024"],
+                reference="average_forcing",
+                wells=[WELL_NYLS],
+                dataset="v5",
+                dataset_dir=env["ds_dir"],
+                prep=env["prep_by_run"][r1_dir],
+            )
+            d_sens_chk = C.decompose(
+                r1_dir,
+                target=CS_MOD.DEFAULT_WINDOWS["summer_2024"],
+                reference="training_seasonal",
+                wells=[WELL_NYLS],
+                dataset="v5",
+                dataset_dir=env["ds_dir"],
+                prep=env["prep_by_run"][r1_dir],
+            )
+        expected_nyls_diff = CS_MOD.max_driver_group_abs_diff(d_avg_chk, d_sens_chk, WELL_NYLS)
+        assert math.isclose(
+            sensitivities[0]["max_abs_driver_group_diff_m"],
+            expected_nyls_diff,
+            rel_tol=0.0,
+            abs_tol=1e-12,
+        ), (sensitivities[0]["max_abs_driver_group_diff_m"], expected_nyls_diff)
+
+        # Reference-window cases, flagship (b) summary, and mitigations must get NO sensitivity.
+        no_sens_ids = [
+            "flagship_a_nyls1_2024_vs_2023",
+            "flagship_b_2023_drop_medians",
+            "flagship_c_c2_1_2023_vs_2022",
+            *[m["case_id"] for m in mitigations],
+        ]
+        sens_bases_set = {s["base_case_id"] for s in sensitivities}
+        for cid in no_sens_ids:
+            assert cid not in sens_bases_set, f"Unexpected sensitivity for {cid}"
+            assert cid not in sens_sec_en, f"Unexpected {cid} in EN sensitivity section"
+            assert cid not in sens_sec_fr, f"Unexpected {cid} in FR sensitivity section"
+            assert not list(out_dir.rglob(f"*{cid}*sensitivity*")), f"Unexpected sensitivity file for {cid}"
+        assert not list((out_dir / "mitigations").glob("*sensitivity*"))
+
         # 4b. Negative control: a SHACL violation exits 1 naming the case.
         bad_out = root / "out_bad_cq10"
         with (
@@ -841,7 +954,8 @@ def test_guards_and_end_to_end_synthetic():
 
     print(
         f"  3. guards, synthetic end-to-end, CQ10/CQ16 & manifest ({time.perf_counter() - t0:.2f}s): "
-        f"{len(all_cases)} cases EN/FR + {len(cq10_cases)} validated CQ10 graphs + CQ16 + "
+        f"{len(all_cases)} cases EN/FR + {len(sensitivities)} output-space sensitivities + "
+        f"{len(cq10_cases)} validated CQ10 graphs + CQ16 + "
         "refusals, negative control, and test-only windows passed"
     )
 

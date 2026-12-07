@@ -70,6 +70,14 @@ When `water_source_share` is a list of alternative values, `cropscenario.py` emi
 - [`tet_canal_plus20.json`](tet_canal_plus20.json): +20 % Têt river-basin canal diversion series (`canal:Tet`) during summer 2020 (`2020-06-01` to `2020-09-30`, validation period).
 - [`millas_orchard_to_vine_20ha.json`](millas_orchard_to_vine_20ha.json): CQ16 crop-change scenario replacing 20 ha of `orchard_deciduous` with `vine` in the 3 km `CropDemandZone` of `10906X0039/C2-1` (Millas, Têt valley) during summer 2020 (`water_source_share = 0.5`, `return_flow_fraction = 0.25`, `HeadChangeAtWell`).
 
+## Pre-registered R5 mitigations (`docs/analysis_plan_v3.md` §9 item 7)
+
+The three files below are R5's pre-registered what-if mitigations (`docs/analysis_plan_v3.md` §9 item 7), replayed together by `src/explain/case_studies.py`. Their windows lie in the 2023–2024 test period and open only after Gate R4 passes (explicit `--allow-test-period` required):
+
+- [`pliocene_dw_cut15_2024.json`](pliocene_dw_cut15_2024.json): R5 pre-registered mitigation (i) — −15 % drinking-water abstraction (`factor = 0.85`) at Pliocene multilayer facilities (`confident` or `probable`) within 5 km of `10964X0119/NYLS-1` during summer 2024 (`2024-06-01` to `2024-09-30`, test period; opens only after Gate R4).
+- [`tet_canal_2022_level_2023.json`](tet_canal_2022_level_2023.json): R5 pre-registered mitigation (ii) — Têt river-basin canal diversions (`canal:Tet`) for 2023 (`2023-01-01` to `2023-12-31`, test period; opens only after Gate R4) raised to their 2022 level with `factor = 1.4943942377104706`, computed as the basin's 2022 total (`129.18 Mm³`) divided by its 2023 total (`86.45 Mm³`) in `data/processed/dataset_v5/canal_basins_weekly.parquet` (`case_studies.canal_basin_factor`), read in summer 2023.
+- [`millas_orchard_to_vine_20ha_2023.json`](millas_orchard_to_vine_20ha_2023.json): R5 pre-registered mitigation (iii) — CQ16 crop substitution replacing 20 ha of `orchard_deciduous` with `vine` in the 3 km `CropDemandZone` of `10906X0039/C2-1` (Millas, Têt valley) during summer 2023 (`2023-06-01` to `2023-09-30`, test period; opens only after Gate R4; `water_source_share = 0.5`, `return_flow_fraction = 0.25`, `climate_case = 2023`, `HeadChangeAtWell`).
+
 ## Running from the CLI
 
 ```bash

@@ -33,8 +33,13 @@ Guards and outputs
 - Refuses if the primary run or either sibling (``_r1`` -> ``_r2``, ``_r3``) lacks a finished
   ``predictions.parquet``.
 - Writes English and French Markdown reports for every case, validated CQ10 RDF Turtle for every
-  flagship explanation (exiting with status 1 naming the case on any SHACL violation), bilingual
-  index pages (``README.md`` and ``README_fr.md``), and a provenance ``manifest.json``.
+  flagship explanation (exiting with status 1 naming the case on any SHACL violation), output-space
+  reference sensitivities (``reference="training_seasonal"``) in both languages for every
+  ``average_forcing`` case (flagship (a)'s first report, every well of flagship (b), and every
+  rule-selected sample well — never reference-window cases or mitigations), bilingual index pages
+  (``README.md`` and ``README_fr.md``), and a provenance ``manifest.json`` recording the largest
+  absolute driver-group contribution difference (m) between the two references for each sensitivity
+  case.
 """
 from __future__ import annotations
 
@@ -358,6 +363,37 @@ def compute_group_medians(
     return pd.DataFrame(driver_rows), pd.DataFrame(report_rows)
 
 
+def max_driver_group_abs_diff(
+    decomp_avg: Mapping[str, Any],
+    decomp_sens: Mapping[str, Any],
+    well: str,
+) -> float:
+    """Largest absolute difference (m) between two references' ontology driver-group contributions.
+
+    Compares ``by_driver_group["mean_m"]`` for ``well`` across all ontology driver groups
+    (e.g. ``lulcw:RechargeProxies``, ``lulcw:SummerDemand``, ``lulcw:RiverDischargeGroup``).
+    This is the sole sensitivity gap statistic reported alongside ``average_forcing``
+    (``docs/analysis_plan_v3.md`` §9 item 7; ``docs/notes/step15_explanations.md``).
+    """
+    dg_a: pd.DataFrame = decomp_avg["by_driver_group"]
+    dg_b: pd.DataFrame = decomp_sens["by_driver_group"]
+    sa = dg_a[dg_a["code_bss"] == well].set_index("driver_group")["mean_m"]
+    sb = dg_b[dg_b["code_bss"] == well].set_index("driver_group")["mean_m"]
+    if sa.empty or sb.empty:
+        raise ValueError(f"Missing driver-group contributions for well {well!r}")
+    if set(sa.index) != set(sb.index):
+        raise ValueError(
+            f"Driver-group mismatch for well {well!r}: {sorted(sa.index)} vs {sorted(sb.index)}"
+        )
+    groups = sorted(sa.index)
+    vals_a = sa.reindex(groups).to_numpy(dtype=np.float64)
+    vals_b = sb.reindex(groups).to_numpy(dtype=np.float64)
+    max_abs = float(np.max(np.abs(vals_a - vals_b)))
+    if not np.isfinite(max_abs):
+        raise ValueError(f"Non-finite driver-group difference for well {well!r}")
+    return max_abs
+
+
 # ---------------------------------------------------------------------------
 # Internal helpers: batched explanation rendering, CQ10, medians, index pages
 # ---------------------------------------------------------------------------
@@ -630,6 +666,7 @@ def _render_index(
     driver_medians: pd.DataFrame,
     sample_cases: list[dict[str, Any]],
     mitigation_cases: list[dict[str, Any]],
+    sensitivity_cases: list[dict[str, Any]],
 ) -> str:
     en = lang == "en"
     sib_str = ", ".join(f"`{s}`" for s in siblings)
@@ -725,6 +762,51 @@ def _render_index(
         lines.append(
             f"| `{c['case_id']}` | `{c['scenario_id']}` | {w_lbl} | "
             f"`{c['window']}` | {ref_lbl} | [{Path(f_rel).name}]({f_rel}) |"
+        )
+
+    lines.extend(
+        [
+            "",
+            (
+                "## 4. Sensitivity: output-space reference"
+                if en
+                else "## 4. Sensibilité : référence dans l'espace des sorties"
+            ),
+            "",
+            (
+                "Same wells and windows as the `average_forcing` cases above, recomputed against "
+                "the run's own training-period seasonal output mean (`reference=\"training_seasonal\"`; "
+                "`docs/analysis_plan_v3.md` §9 item 7; `docs/notes/step15_explanations.md`). "
+                "Reference-window cases and what-if mitigations have no sensitivity."
+                if en
+                else "Mêmes piézomètres et périodes que les cas `average_forcing` ci-dessus, "
+                "recalculés par rapport à la moyenne saisonnière de sortie de la période "
+                "d'apprentissage (`reference=\"training_seasonal\"` ; `docs/analysis_plan_v3.md` "
+                "§9 point 7 ; `docs/notes/step15_explanations.md`). Les cas à fenêtre de "
+                "référence et les scénarios de mesure n'ont pas de sensibilité."
+            ),
+            "",
+        ]
+    )
+
+    if en:
+        lines.append(
+            "| Base case | Well | Window | Reference | Max abs. driver-group diff (m) | Report |"
+        )
+        lines.append("|---|---|---|---|---:|---|")
+    else:
+        lines.append(
+            "| Cas de base | Piézomètre | Période | Référence | Écart abs. max. groupe (m) | Rapport |"
+        )
+        lines.append("|---|---|---|---|---:|---|")
+
+    for c in sensitivity_cases:
+        f_rel = c[f"file_{lang}"]
+        w_lbl = c.get(f"wells_label_{lang}", c["wells_label"])
+        diff_s = RP._fmt_num(c["max_abs_driver_group_diff_m"], 3, lang)
+        lines.append(
+            f"| `{c['base_case_id']}` | {w_lbl} | `{c['window']}` | "
+            f"`{c['reference']}` | {diff_s} | [{Path(f_rel).name}]({f_rel}) |"
         )
 
     lines.extend(["", f"> {RP.CAVEAT_LINE[lang]}"])
@@ -881,10 +963,36 @@ def run_case_studies(
         dataset_dir=ds_dir_arg,
         prep_by_run=prep_by_run,
     )
+    # Output-space sensitivity (reference="training_seasonal") for the average_forcing windows.
+    decomp_a1_sens, sib_a1_sens = _decompose_with_siblings(
+        run_dir,
+        sib_r2_dir,
+        sib_r3_dir,
+        wells=[NYLS_WELL],
+        target=summer_2024,
+        reference="training_seasonal",
+        dataset=dataset,
+        dataset_dir=ds_dir_arg,
+        prep_by_run=prep_by_run,
+    )
+    decomp_s23_sens, sib_s23_sens = _decompose_with_siblings(
+        run_dir,
+        sib_r2_dir,
+        sib_r3_dir,
+        wells=all_summer23_wells,
+        target=summer_2023,
+        reference="training_seasonal",
+        dataset=dataset,
+        dataset_dir=ds_dir_arg,
+        prep_by_run=prep_by_run,
+    )
 
     flagship_cases: list[dict[str, Any]] = []
-    # Cache rendered EN/FR texts for summer 2023 vs average_forcing wells already computed in flagship (b).
+    sensitivity_cases: list[dict[str, Any]] = []
+    # Cache rendered EN/FR texts for summer 2023 wells shared by flagship (b) and sample.
     rendered_s23_cache: dict[str, tuple[str, str]] = {}
+    rendered_s23_sens_cache: dict[str, tuple[str, str]] = {}
+    diff_s23_cache: dict[str, float] = {}
 
     # 4a. Flagship (a): NYLS-1 summer 2024 vs average year and vs summer 2023.
     for cid, ref_label, dec, sibs in (
@@ -925,6 +1033,44 @@ def run_case_studies(
                 "cq10": res["cq10"],
             }
         )
+        if ref_label == "average_forcing":
+            sens_cid = f"{cid}_sensitivity"
+            sens_rel_en = f"flagships/{sens_cid}_en.md"
+            sens_rel_fr = f"flagships/{sens_cid}_fr.md"
+            _explain_well_from_decomp(
+                sens_cid,
+                run_dir,
+                NYLS_WELL,
+                decomp_a1_sens,
+                sib_a1_sens,
+                en_out=out_root / sens_rel_en,
+                fr_out=out_root / sens_rel_fr,
+                cq10_out=None,
+                dataset=dataset,
+                dataset_dir=ds_dir_arg,
+                store=kg,
+                run_period=run_period,
+                run_code_ver=run_code_ver,
+                onto=onto,
+                edges=edges,
+            )
+            sensitivity_cases.append(
+                {
+                    "case_id": sens_cid,
+                    "base_case_id": cid,
+                    "section": "flagship_a",
+                    "well": NYLS_WELL,
+                    "wells": [NYLS_WELL],
+                    "wells_label": f"`{NYLS_WELL}`",
+                    "window": _fmt_win(summer_2024),
+                    "reference": "training_seasonal",
+                    "file_en": sens_rel_en,
+                    "file_fr": sens_rel_fr,
+                    "max_abs_driver_group_diff_m": max_driver_group_abs_diff(
+                        decomp_a1, decomp_a1_sens, NYLS_WELL
+                    ),
+                }
+            )
 
     # 4b. Flagship (b): 2023 drop (Pliocene multilayer & Corbières karst core wells + group medians).
     driver_medians, report_medians = compute_group_medians(decomp_s23, drop_group_wells)
@@ -968,6 +1114,47 @@ def run_case_studies(
             "cq10": res["cq10"],
         }
         drop_well_entries.append(entry)
+
+        sens_cid = f"{cid}_sensitivity"
+        sens_rel_en = f"flagships/{sens_cid}_en.md"
+        sens_rel_fr = f"flagships/{sens_cid}_fr.md"
+        res_sens = _explain_well_from_decomp(
+            sens_cid,
+            run_dir,
+            well,
+            decomp_s23_sens,
+            sib_s23_sens,
+            en_out=out_root / sens_rel_en,
+            fr_out=out_root / sens_rel_fr,
+            cq10_out=None,
+            dataset=dataset,
+            dataset_dir=ds_dir_arg,
+            store=kg,
+            run_period=run_period,
+            run_code_ver=run_code_ver,
+            onto=onto,
+            edges=edges,
+        )
+        rendered_s23_sens_cache[well] = (res_sens["text_en"], res_sens["text_fr"])
+        diff_m = max_driver_group_abs_diff(decomp_s23, decomp_s23_sens, well)
+        diff_s23_cache[well] = diff_m
+        sensitivity_cases.append(
+            {
+                "case_id": sens_cid,
+                "base_case_id": cid,
+                "section": "flagship_b",
+                "group": grp_name,
+                "well": well,
+                "wells": [well],
+                "wells_label": f"`{well}` ({grp_name})",
+                "wells_label_fr": f"`{well}` ({RP._translate_aquifer_group(grp_name, 'fr')})",
+                "window": _fmt_win(summer_2023),
+                "reference": "training_seasonal",
+                "file_en": sens_rel_en,
+                "file_fr": sens_rel_fr,
+                "max_abs_driver_group_diff_m": diff_m,
+            }
+        )
 
     med_rel_en = "flagships/flagship_b_2023_drop_medians_en.md"
     med_rel_fr = "flagships/flagship_b_2023_drop_medians_fr.md"
@@ -1095,6 +1282,55 @@ def run_case_studies(
                 "reference": "average_forcing",
                 "file_en": rel_en,
                 "file_fr": rel_fr,
+            }
+        )
+
+        sens_cid = f"{cid}_sensitivity"
+        sens_rel_en = f"sample/{sens_cid}_en.md"
+        sens_rel_fr = f"sample/{sens_cid}_fr.md"
+        if well in rendered_s23_sens_cache:
+            s_en, s_fr = rendered_s23_sens_cache[well]
+            (out_root / sens_rel_en).parent.mkdir(parents=True, exist_ok=True)
+            (out_root / sens_rel_en).write_text(s_en, encoding="utf-8")
+            (out_root / sens_rel_fr).write_text(s_fr, encoding="utf-8")
+        else:
+            res_ss = _explain_well_from_decomp(
+                sens_cid,
+                run_dir,
+                well,
+                decomp_s23_sens,
+                sib_s23_sens,
+                en_out=out_root / sens_rel_en,
+                fr_out=out_root / sens_rel_fr,
+                cq10_out=None,
+                dataset=dataset,
+                dataset_dir=ds_dir_arg,
+                store=kg,
+                run_period=run_period,
+                run_code_ver=run_code_ver,
+                onto=onto,
+                edges=edges,
+            )
+            rendered_s23_sens_cache[well] = (res_ss["text_en"], res_ss["text_fr"])
+        if well not in diff_s23_cache:
+            diff_s23_cache[well] = max_driver_group_abs_diff(decomp_s23, decomp_s23_sens, well)
+        grp_s = str(srow.group)
+        sensitivity_cases.append(
+            {
+                "case_id": sens_cid,
+                "base_case_id": cid,
+                "section": "sample",
+                "group": grp_s,
+                "roles": str(srow.roles),
+                "well": well,
+                "wells": [well],
+                "wells_label": f"`{well}` ({grp_s})",
+                "wells_label_fr": f"`{well}` ({RP._translate_aquifer_group(grp_s, 'fr')})",
+                "window": _fmt_win(summer_2023),
+                "reference": "training_seasonal",
+                "file_en": sens_rel_en,
+                "file_fr": sens_rel_fr,
+                "max_abs_driver_group_diff_m": diff_s23_cache[well],
             }
         )
 
@@ -1285,6 +1521,7 @@ def run_case_studies(
         driver_medians=driver_medians,
         sample_cases=sample_cases,
         mitigation_cases=mitigation_cases,
+        sensitivity_cases=sensitivity_cases,
     )
     readme_fr = _render_index(
         lang="fr",
@@ -1295,6 +1532,7 @@ def run_case_studies(
         driver_medians=driver_medians,
         sample_cases=sample_cases,
         mitigation_cases=mitigation_cases,
+        sensitivity_cases=sensitivity_cases,
     )
     (out_root / "README.md").write_text(readme_en, encoding="utf-8")
     (out_root / "README_fr.md").write_text(readme_fr, encoding="utf-8")
@@ -1318,6 +1556,7 @@ def run_case_studies(
             "flagships": flagship_cases,
             "sample": sample_cases,
             "mitigations": mitigation_cases,
+            "sensitivity": sensitivity_cases,
         },
     }
     manifest_path = out_root / "manifest.json"
@@ -1376,9 +1615,11 @@ def main(argv: list[str] | None = None) -> int:
     n_flag = len(manifest["cases"]["flagships"])
     n_samp = len(manifest["cases"]["sample"])
     n_mit = len(manifest["cases"]["mitigations"])
+    n_sens = len(manifest["cases"]["sensitivity"])
     print(
         f"Wrote R5 case studies to {args.out_dir} "
-        f"(run={manifest['run']}, flagships={n_flag}, sample={n_samp}, mitigations={n_mit})"
+        f"(run={manifest['run']}, flagships={n_flag}, sample={n_samp}, "
+        f"mitigations={n_mit}, sensitivity={n_sens})"
     )
     return 0
 

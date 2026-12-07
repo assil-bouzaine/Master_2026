@@ -251,9 +251,19 @@ def test_push_gpu(root):
                                     "--timeout", "3600"]]
         run("status", "gpu-job")
         assert "nvidia-smi --query-gpu=name,utilization.gpu" in fake.calls[-1][4]
+        # A bundle pinned in the session's stage folder is uploaded as it is, even when src/ is newer.
+        pinned_stage = cli.STAGE / "pinned-job"
+        pinned_stage.mkdir(parents=True)
+        (pinned_stage / "gpu_bundle.zip").write_bytes(b"pinned GPU bundle")
+        os.utime(pinned_stage / "gpu_bundle.zip", ns=(0, 0))
+        os.utime(archive, ns=(0, 0))                    # the default bundle is stale again
+        run("push-gpu", "pinned-job", "--steps", "chronos2")
+        assert fake.calls[-3][:4] == ["upload", "-s", "pinned-job", str(pinned_stage / "gpu_bundle.zip")]
+        refuses("push-gpu", "gpu-job2", "--steps", "chronos2", contains="older than src/latest.py")
     check_heartbeat(stage / "launch.py", root / "vm", cli.GPU_RUNNER.as_posix(), "launch.out",
                     dict(PFE_DATASET="v4", PFE_DRIVE="/content/persist", STEPS="chronos2"))
-    print("  3. GPU rejects missing, stale and mismatched bundles and launches a verified bundle.")
+    print("  3. GPU rejects missing, stale and mismatched bundles, launches a verified bundle, and uses a "
+          "session's pinned bundle as it is.")
 
 
 def test_v5_cpu(root):

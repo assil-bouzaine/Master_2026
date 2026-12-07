@@ -360,6 +360,15 @@ def gpu_environment(dataset, assignments=()):
 
 def push_gpu(name, stage, steps, dataset, assignments=()):
     env = gpu_environment(dataset, assignments)
+    # A bundle pinned for this session (<stage>/gpu_bundle.zip, e.g. built from a clean commit before workers edited
+    # the tree) is used as it is: the caller vouches for it, so the mtime test below does not apply (2026-12-07).
+    pinned = stage / "gpu_bundle.zip"
+    if pinned.is_file():
+        print(f"Using the bundle pinned for {name}: {pinned}")
+        require_idle(name, stage)
+        digest = upload(name, pinned, "/content/gpu_bundle.zip")
+        start_job(name, stage, "gpu", steps, env, digest)
+        return
     bundle = ROOT / "gpu_bundle.zip"
     rebuild = f"PFE_DATASET={dataset} .venv/bin/python scripts/make_gpu_bundle.py"
     if not bundle.is_file():

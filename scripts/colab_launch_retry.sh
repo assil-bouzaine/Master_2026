@@ -28,10 +28,13 @@ for (( i = 1; i <= tries; i++ )); do
       say "push done; handing over to the watcher"
       exec bash scripts/colab_watch.sh "$name" "${WATCH_INTERVAL:-900}" "$watch_h"
     fi
-    say "push failed: stopping $name (nothing was started)"
+    # A failed push (e.g. an upload that timed out four times) started nothing: release the session and try again
+    # (2026-12-07: 77 MB uploads fail now and then).
+    say "push failed: stopping $name (nothing was started); counts as try $i"
     $py -m scripts.colab_cli stop "$name" --force >> "$log" 2>&1
     say "stop exit $?"
-    exit 1
+    (( i < tries )) && sleep "$interval"
+    continue
   fi
   say "try $i: no session"
   (( i < tries )) && sleep "$interval"

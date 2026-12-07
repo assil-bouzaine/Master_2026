@@ -63,10 +63,15 @@ Fixed method implemented by this module
    terms declared in ``ontology/modules/lulcw-xai.ttl`` and ``lulcw-core.ttl``, validates with
    pySHACL against the CQ16 shapes in ``ontology/shapes/lulcw-shapes.ttl``, and queries with
    ``tests/cq/cq16_scenario.rq`` and ``tests/cq/cq16_status.rq`` over a bounded 1-hop context
-   copy (matching ``src/explain/result_graph.py``). Note: ``?abstractionChangeM3``,
+   copy (matching ``src/explain/result_graph.py``). Note: ``?potentialAbstractionChangeM3``,
    ``?returnFlowChangeM3``, and ``?pathwayReport`` are computed directly in
    ``cq16_scenario.rq`` from the ``ScenarioAssumption`` nodes rather than stored as extra RDF
-   properties.
+   properties. The potential abstraction change is the stated demand change times the stated
+   groundwater share, before it is spread over the zone's groundwater facilities. The applied
+   change can be smaller because each facility's weekly pumping is clipped at 0 m³, or there
+   is no facility pathway. It is reported as ``abstraction_change_applied_m3`` by this module,
+   not stored in RDF. ``?returnFlowChangeM3`` is the change implied by the stated return-flow
+   fraction and is never simulated.
 9. **Pre-Gate-R3 window guard:** refuses any target window or scenario period ending after
    ``2022-04-30`` unless ``allow_test_period=True`` / ``--allow-test-period`` is explicitly
    provided.
@@ -1638,13 +1643,13 @@ def verify_cq16_matches_pipeline(
                     float(row["waterSourceShare"]), float(var["water_source_share"]), rel_tol=0.0, abs_tol=tol
                 )
                 assert math.isclose(
-                    float(row["abstractionChangeM3"]),
+                    float(row["potentialAbstractionChangeM3"]),
                     float(var["abstraction_change_potential_m3"]),
                     rel_tol=0.0,
                     abs_tol=tol,
                 )
             else:
-                assert row["waterSourceShare"] is None and row["abstractionChangeM3"] is None
+                assert row["waterSourceShare"] is None and row["potentialAbstractionChangeM3"] is None
             if var["return_flow_fraction"] is not None:
                 assert math.isclose(
                     float(row["returnFlowFraction"]), float(var["return_flow_fraction"]), rel_tol=0.0, abs_tol=tol

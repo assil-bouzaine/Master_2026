@@ -1474,7 +1474,7 @@ def test_cq16_fixture():
 
     # Opposing pathways: both abstraction and return flow reported, not a sign
     opp = one(s, "cq16_scenario", scenario=r["sc_opp"])
-    assert opp["abstractionChangeM3"] == -60000.0 and opp["returnFlowChangeM3"] == -25000.0, opp
+    assert opp["potentialAbstractionChangeM3"] == -60000.0 and opp["returnFlowChangeM3"] == -25000.0, opp
     assert "less groundwater abstraction" in opp["pathwayReport"] and "less return flow" in opp["pathwayReport"], opp
     assert "net sign undetermined" in opp["pathwayReport"] and opp["missingAssumptions"] == "", opp
     assert opp["headChangeLowM"] <= opp["headChangeM"] <= opp["headChangeHighM"], opp
@@ -1483,13 +1483,13 @@ def test_cq16_fixture():
 
     # Surface-supplied: zero groundwater abstraction change; return-flow pathway only
     surf = one(s, "cq16_scenario", scenario=r["sc_surf"])
-    assert surf["abstractionChangeM3"] == 0.0 and surf["returnFlowChangeM3"] == -8000.0, surf
+    assert surf["potentialAbstractionChangeM3"] == 0.0 and surf["returnFlowChangeM3"] == -8000.0, surf
     assert "surface-supplied" in surf["pathwayReport"], surf
     assert one(s, "cq16_status", scenario=r["sc_surf"])["status"] == "supported"
 
     # No-change control: zero forcing changes and zero deterministic head change
     zero = one(s, "cq16_scenario", scenario=r["sc_zero"])
-    assert (zero["abstractionChangeM3"], zero["returnFlowChangeM3"], zero["headChangeM"],
+    assert (zero["potentialAbstractionChangeM3"], zero["returnFlowChangeM3"], zero["headChangeM"],
             zero["headChangeLowM"], zero["headChangeHighM"]) == (0.0, 0.0, 0.0, 0.0, 0.0), zero
 
     # Missing assumptions reported as unsupported

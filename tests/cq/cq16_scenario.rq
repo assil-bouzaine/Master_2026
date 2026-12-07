@@ -11,17 +11,24 @@
 #             substituted area (m²), period, eligibility flag and reason, stated assumptions
 #             (WaterSourceShare, ReturnFlowFraction, IrrigationDemandChange, ClimateCase), any
 #             missing required assumption kinds (?missingAssumptions), separate abstraction and
-#             return-flow pathway forcing changes (?abstractionChangeM3, ?returnFlowChangeM3,
+#             return-flow pathway forcing changes (?potentialAbstractionChangeM3, ?returnFlowChangeM3,
 #             ?pathwayReport — reporting both pathways rather than an a-priori net sign when lower
 #             crop demand reduces both abstraction and return flow), and optional modelled head
 #             change with [low, high] range and rank.
+# Potential   ?potentialAbstractionChangeM3 = stated demand change × stated groundwater share,
+#             before the change is spread over the zone's groundwater facilities. The change
+#             applied in a simulation can be smaller: each facility's weekly pumping is clipped
+#             at 0 m³, or there is no facility pathway. src/explain/cropscenario.py reports it as
+#             abstraction_change_applied_m3; the applied change is not stored in RDF.
+#             ?returnFlowChangeM3 is the change implied by the stated return-flow fraction;
+#             it is never simulated.
 PREFIX lulcw: <https://w3id.org/lulcw#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 SELECT ?scenario ?zone ?baselineCrop ?alternativeCrop ?substitutedAreaM2 ?periodStart ?periodEnd
        ?rankingMetric ?eligible ?eligibilityReason
        ?waterSourceShare ?returnFlowFraction ?demandChangeM3 ?climateCase
-       ?missingAssumptions ?abstractionChangeM3 ?returnFlowChangeM3 ?pathwayReport
+       ?missingAssumptions ?potentialAbstractionChangeM3 ?returnFlowChangeM3 ?pathwayReport
        ?result ?run ?well ?headChangeM ?headChangeLowM ?headChangeHighM ?rank
 WHERE {
     ?scenario a lulcw:CropChangeScenario ;
@@ -65,22 +72,22 @@ WHERE {
           IF(!BOUND(?waterSourceShare), "WaterSourceShare",
           IF(!BOUND(?returnFlowFraction), "ReturnFlowFraction", ""))) AS ?missingAssumptions)
     BIND (IF(BOUND(?demandChangeM3) && BOUND(?waterSourceShare),
-             ?demandChangeM3 * ?waterSourceShare, ?u1) AS ?abstractionChangeM3)
+             ?demandChangeM3 * ?waterSourceShare, ?u1) AS ?potentialAbstractionChangeM3)
     BIND (IF(BOUND(?demandChangeM3) && BOUND(?returnFlowFraction),
              ?demandChangeM3 * ?returnFlowFraction, ?u2) AS ?returnFlowChangeM3)
     BIND (IF(?missingAssumptions != "",
              CONCAT("unsupported assumptions: missing ", ?missingAssumptions),
           IF(!BOUND(?demandChangeM3),
              "irrigation-demand change assumption not stated",
-          IF(?abstractionChangeM3 < 0 && ?returnFlowChangeM3 < 0,
+          IF(?potentialAbstractionChangeM3 < 0 && ?returnFlowChangeM3 < 0,
              "opposing pathways: less groundwater abstraction (reduces drawdown) and less return flow (reduces recharge); net sign undetermined from crop demand alone",
-          IF(?abstractionChangeM3 > 0 && ?returnFlowChangeM3 > 0,
+          IF(?potentialAbstractionChangeM3 > 0 && ?returnFlowChangeM3 > 0,
              "opposing pathways: more groundwater abstraction (increases drawdown) and more return flow (increases recharge); net sign undetermined from crop demand alone",
-          IF(?abstractionChangeM3 = 0 && ?returnFlowChangeM3 = 0,
+          IF(?potentialAbstractionChangeM3 = 0 && ?returnFlowChangeM3 = 0,
              "no forcing change (zero groundwater abstraction change and zero return-flow change)",
-          IF(?abstractionChangeM3 = 0 && ?returnFlowChangeM3 != 0,
+          IF(?potentialAbstractionChangeM3 = 0 && ?returnFlowChangeM3 != 0,
              "surface-supplied: zero groundwater abstraction change; return-flow pathway only",
-          IF(?abstractionChangeM3 != 0 && ?returnFlowChangeM3 = 0,
+          IF(?potentialAbstractionChangeM3 != 0 && ?returnFlowChangeM3 = 0,
              "groundwater abstraction pathway only (zero return-flow fraction)",
              "single active pathway"))))))) AS ?pathwayReport)
 }

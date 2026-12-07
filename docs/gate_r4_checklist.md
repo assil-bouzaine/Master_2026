@@ -1,0 +1,22 @@
+# Gate R4 checklist (R4 → R5; written 2026-12-07, before any R4 result is read)
+
+Gate R4 closes R4 (`docs/v5_plan.md`): no R5 explanation of a real run, no case study and no black-box XAI benchmark is
+reported before it passes, or before Assil decides what a failed criterion means for R5. Criteria from
+`gemini_neon_review.md` (Phase R4, "Gate R4"), with the tool that gives the evidence. Started 2026-12-07 (Claude).
+
+| # | Criterion (review, Phase R4) | Evidence (tool) | Status |
+|---|---|---|---|
+| 1 | Every primary arm complete: 10 of 10 seeds in every planned run of M1, M2 and M4 (and 5 of 5 per control graph, M3); 0 support mismatches between the two sides of every contrast; same-arm bands computed | `PFE_DATASET=v5 .venv/bin/python -m src.analysis.arms_report` (T106: declared seeds from `configs/phase5_contrasts.json`, coverage per run and regime, exact paired support, same-arm bands) → `docs/results_arms_v5.md` | ⬜ runs launched 2026-12-07 |
+| 2 | 0 sign violations on every hard-constrained run (`--signs gate3`): recharge (three channels) ≥ 0, pumping (both channels) ≤ 0, river ≥ 0 and canal ≥ 0 on the wells whose edges are constrained; the soft and unconstrained runs (M4) give RQ2's descriptive violation rates | `src/analysis/rq2_signs_v5.py` (T122) → `docs/rq2_signs_v5.md`: saved gains of every seed (R2: each well from its held-out fold), counted where the channel is active for the well (`prepare()`'s `channel_mask`); the response sign then follows from the monotone bucket and kernels (Gate R3 criterion 1) | ⬜ tool to write (T122) |
+| 3 | Every checkpoint replayable: each seed's saved model, rebuilt from `config.json` and `seed_<k>.pt`, reproduces its saved predictions within 1e-5 m (as the smoke run did across machines, 2026-11-26) | `scripts/replay_check_v5.py` (T123): `hybrid_gnn.replay` + `seed_outputs` against `seed_<k>.parquet` for every seed of every `p5_` run (folds included) → a log under `results/logs/` and a summary table | ⬜ tool to write (T123) |
+
+Also recorded at the gate (descriptive, not pass/fail): the RQ2 soft strength chosen on validation by `p5_M4_select`
+(`results/v5/p5_M4_choice.json`, copied from the session's state after the pull); the machine of every block (Colab TPU
+v5e1 for M1, M2, M4; Kaggle CPU for K_ref, M3, M5, M6, L); budget stops and resumptions, if any.
+
+## Where the runs are
+- Colab TPU v5e1 `r4a` (M1, M2, M4a → `p5_M4_select` → M4b, then the CPU baselines): detached launcher
+  `colab-launch-r4a` since 2026-12-07 18:13 UTC (the TPU answered HTTP 503 at first); log
+  `results/_colab_cli/r4a/launch.log`, then `watch.log`.
+- Kaggle kernel `pfe-v5-cpu` version 3 (K_ref, M3, M5, M6, L), pushed 2026-12-07.
+- Colab L4 `r4g` (GPU baselines): detached launcher `colab-launch-r4g`.

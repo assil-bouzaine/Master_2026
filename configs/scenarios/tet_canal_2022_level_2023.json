@@ -1,0 +1,34 @@
+{
+  "id": "tet_canal_2022_level_2023",
+  "title_en": "Têt basin 2023 canal diversions raised to their 2022 level",
+  "title_fr": "Dérivations des canaux du bassin de la Têt en 2023 portées à leur niveau de 2022",
+  "assumptions": {
+    "en": [
+      "The Têt river-basin canal diversion series (canal:Tet) is multiplied by 1.4943942377104706 (the ratio of the Têt basin's 2022 total 129.18 Mm3 to its 2023 total 86.45 Mm3 in dataset_v5/canal_basins_weekly.parquet) during 2023-01-01 to 2023-12-31; all other basins, weeks, weather, pumping, and river inputs are unchanged.",
+      "Model parameters, graph structure, and fixed training-period centres stay identical to the baseline checkpoint; only the routed canal input changes.",
+      "Canal volumes are annual BNPE intake totals spread over April-October by the local climatic deficit, and serve as a proxy for conveyance seepage and irrigation return flow rather than a gauged canal discharge.",
+      "Only wells carrying a canal:Tet edge in the model's graph can move; unconnected wells have zero change by construction, not evidence of no physical effect."
+    ],
+    "fr": [
+      "La série de dérivations des canaux du bassin de la Têt (canal:Tet) est multipliée par 1,4943942377104706 (rapport du total 2022 du bassin de la Têt, 129,18 Mm3, sur son total 2023, 86,45 Mm3, dans dataset_v5/canal_basins_weekly.parquet) du 2023-01-01 au 2023-12-31 ; tous les autres bassins, semaines, forçages météorologiques, prélèvements et cours d'eau restent inchangés.",
+      "Les paramètres du modèle, la structure du graphe et les centres fixes de la période d'apprentissage restent identiques au modèle de référence ; seule l'entrée canal acheminée change.",
+      "Les volumes des canaux sont des totaux annuels BNPE répartis d'avril à octobre selon le déficit climatique local, utilisés comme indicateur des pertes en réseau et retours d'irrigation plutôt que comme débit jaugé.",
+      "Seuls les piézomètres reliés à canal:Tet dans le graphe du modèle peuvent réagir ; les piézomètres non reliés ont une variation nulle par construction, et non la preuve d'une absence d'effet physique."
+    ]
+  },
+  "changes": [
+    {
+      "stress": "canal",
+      "selector": {
+        "basin": [
+          "canal:Tet"
+        ]
+      },
+      "factor": 1.4943942377104706,
+      "period": {
+        "start": "2023-01-01",
+        "end": "2023-12-31"
+      }
+    }
+  ]
+}

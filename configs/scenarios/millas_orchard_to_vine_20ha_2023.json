@@ -1,0 +1,41 @@
+{
+  "kind": "crop_change",
+  "id": "millas_orchard_to_vine_20ha_2023",
+  "title_en": "Millas (10906X0039/C2-1): replace 20 ha of deciduous orchard with wine grapes (summer 2023)",
+  "title_fr": "Millas (10906X0039/C2-1) : remplacer 20 ha de vergers par de la vigne (été 2023)",
+  "zone_well": "10906X0039/C2-1",
+  "baseline_crop_class": "orchard_deciduous",
+  "alternative_crop_class": "vine",
+  "substituted_area_ha": 20.0,
+  "period": {
+    "start": "2023-06-01",
+    "end": "2023-09-30"
+  },
+  "ranking_metric": "HeadChangeAtWell",
+  "assumptions": {
+    "water_source_share": {
+      "value": 0.5,
+      "evidence_kind": "ExpertHypothesis"
+    },
+    "return_flow_fraction": {
+      "value": 0.25,
+      "evidence_kind": "ExpertHypothesis"
+    },
+    "climate_case": {
+      "value": 2023.0,
+      "unit": "year",
+      "label_en": "Observed SAFRAN weather of summer 2023 (drought test period)",
+      "label_fr": "Météo SAFRAN observée de l'été 2023 (période de test de sécheresse)"
+    },
+    "en": [
+      "Replaces 20 ha (~3.0% of the 673.8 ha deciduous orchards in RPG 2023) in the 3 km CropDemandZone around 10906X0039/C2-1 (Millas, Têt valley) during summer 2023 (drought test period).",
+      "Assumes 50% of the substituted irrigation demand is supplied by groundwater (expert hypothesis) and 25% returns as deep percolation (expert hypothesis, reported separately and not simulated).",
+      "Groundwater abstraction change is spread across groundwater irrigation facilities inside the 3 km zone in proportion to their 2023 declared irrigation volume; weekly volumes are clipped at 0 m3."
+    ],
+    "fr": [
+      "Remplace 20 ha (~3,0 % des 673,8 ha de vergers dans le RPG 2023) dans la zone de demande de 3 km autour de 10906X0039/C2-1 (Millas, vallée de la Têt) durant l'été 2023 (période de test de sécheresse).",
+      "Suppose que 50 % de la demande d'irrigation substituée provient des eaux souterraines (hypothèse d'expert) et que 25 % retourne en percolation profonde (hypothèse d'expert, rapportée séparément et non simulée).",
+      "La variation de prélèvement souterrain est répartie sur les ouvrages d'irrigation souterraine de la zone de 3 km au prorata de leur volume d'irrigation déclaré en 2023 ; les volumes hebdomadaires sont écrêtés à 0 m3."
+    ]
+  }
+}

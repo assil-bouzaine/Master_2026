@@ -44,15 +44,17 @@ date.
   without contributions, final full pull, stop):
   - `r4m2`: M2 (D vs C), then the CPU baselines (naive, LightGBM final and regimes, Pastas starts and reference); **running
     since 19:01 UTC**.
-  - `r4m1`: M1 (B vs A); retrying (the first draw was an Intel high-mem machine, stopped at once).
-  - `r4m4`: M4a → `p5_M4_select` (RQ2 soft strength on validation) → M4b (`p5_queue2`); retrying (same reason).
-  - Logs `results/_colab_cli/<name>/launch.log`, then `watch.log`.
+  - `r4m1`: M1 (B vs A); **running since 19:10 UTC**.
+  - `r4m4`: M4a → `p5_M4_select` (RQ2 soft strength on validation) → M4b (`p5_queue2`); its first two pushes failed on the
+    bundle upload (the CLI sends 77 MB as one base64 request); `colab_cli upload` now sends parts of 32 MB (`f5770ee`) and
+    the launcher keeps retrying after a failed push (`52d9740`).
+  - Logs `results/_colab_cli/<name>/launch.log`, then `watch.log`. Rate with the L4: 3.51 units/h.
 - **Colab L4 `r4g`**: GPU baselines (LSTM, distance ST-GNN, Taccari finals and regimes, Chronos-2 ×3), **running since 18:36
   UTC** from the bundle pinned at `091fccf` (`results/_colab_cli/r4g/gpu_bundle.zip`).
 - The TPU session `r4a` came up at 18:42 UTC, ran 13 minutes and was stopped (Assil's choice; nothing pulled or scored).
-- **Workers:** `neon` → T123 (`scripts/replay_check_v5.py`, Gate R4 criterion 3); `sol` → T122 (`src/analysis/rq2_signs_v5.py`,
-  criterion 2); queued: T124 (v4 → v5 table, `.agents/briefs/T124_v4_v5_table.md`). T120 committed `32aaec9`; T121 tests
-  rerunning before its commit.
+- **Workers:** `neon` → T125 (`src/explain/case_studies.py`: R5's pre-registered case studies, plan v3 §9 item 7); `sol` →
+  T124 (`src/analysis/v4_v5_table.py`). Done and committed today: T120 (`32aaec9`), T121 (`4cdffad`), T122 (`c1b06d0`),
+  T123 (`b1e00ea`).
 
 **Done today (committed):** R4 launch fixes `2fb494a` (CPU bundle packs the frozen baseline selections, the RQ2 config and
 the daily SAFRAN; runner step `p5_queue2`; `colab_cli pull --interim-exclude`; the retry launcher); GPU bundle packs the

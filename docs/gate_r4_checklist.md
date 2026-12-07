@@ -11,8 +11,8 @@ reported before it passes, or before Assil decides what a failed criterion means
 | 3 | Every checkpoint replayable: each seed's saved model, rebuilt from `config.json` and `seed_<k>.pt`, reproduces its saved predictions within 1e-5 m (as the smoke run did across machines, 2026-11-26) | `scripts/replay_check_v5.py` (T123): `hybrid_gnn.replay` + `seed_outputs` against `seed_<k>.parquet` for every seed of every `p5_` run (folds included) → a log under `results/logs/` and a summary table | ⬜ tool to write (T123) |
 
 Also recorded at the gate (descriptive, not pass/fail): the RQ2 soft strength chosen on validation by `p5_M4_select`
-(`results/v5/p5_M4_choice.json`, copied from the session's state after the pull); the machine of every block (Colab TPU
-v5e1 for M1, M2, M4; Kaggle CPU for K_ref, M3, M5, M6, L); budget stops and resumptions, if any.
+(`results/v5/p5_M4_choice.json`, copied from the session's state after the pull); the machine of every block (Colab
+high-mem CPU, AMD EPYC 7B12, for M1, M2, M4 (plan v3 §9 item 6); Kaggle CPU for K_ref, M3, M5, M6, L); budget stops and resumptions, if any.
 
 ## Where the runs are (plan v3 §9 item 6: high-mem CPU sessions, AMD EPYC 7B12 required)
 - `r4m1` (M1), `r4m2` (M2, then the CPU baselines), `r4m4` (M4a → `p5_M4_select` → M4b): Colab high-mem CPU, detached

@@ -396,3 +396,11 @@ Written on 2026-12-07 (Claude, before any R4 result and before any v5 explanatio
      in summer 2023; (iii) the crop change of `millas_orchard_to_vine_20ha` in summer 2023 (CQ16).
    - *Order.* Nothing above is computed before Gate R4 passes (`docs/gate_r4_checklist.md`); then the test windows are
      opened explicitly (`--allow-test-period`), and every case is computed by one script from this list.
+
+Written on 2026-12-07 (Claude; the run settings of item 2c, as costed, before any black-box trial):
+
+8. **The black box's run settings.** The tuning runs in bf16 with gradient checkpointing and cropped weeks
+   (`HSTGNN_AMP=bf16`; the cost estimate of item 2b assumed them), and every final fit uses the tuning's crop, precision and
+   chunk, read from its `best.json` (T120); R1 with 5 seeds for C and D, as in the approved estimate. One L4 session
+   (`r4bb`) from a bundle whose code is exactly commit `ef926c9`, queued on 2026-12-07 to start when R4's Colab sessions
+   (`r4m1`, `r4m2`, `r4m4`, `r4g`) have ended and been pulled (item 2c: after R4's Colab part).

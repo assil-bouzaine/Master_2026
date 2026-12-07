@@ -52,6 +52,10 @@ date.
 - **Colab L4 `r4g`**: GPU baselines (LSTM, distance ST-GNN, Taccari finals and regimes, Chronos-2 ×3), **running since 18:36
   UTC** from the bundle pinned at `091fccf` (`results/_colab_cli/r4g/gpu_bundle.zip`).
 - The TPU session `r4a` came up at 18:42 UTC, ran 13 minutes and was stopped (Assil's choice; nothing pulled or scored).
+- **Black box queued** (unit `colab-launch-r4bb`, plan v3 §9 item 8): waits until the four R4 Colab launchers are inactive,
+  then an L4 session `r4bb` runs `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (`HSTGNN_AMP=bf16`, 5 seeds; ≈ 12.5 h,
+  ≈ 34 units) from the bundle pinned at `ef926c9` (`results/_colab_cli/r4bb/gpu_bundle.zip`). Cancel with
+  `systemctl --user stop colab-launch-r4bb`.
 - **Workers:** `neon` → T125 (`src/explain/case_studies.py`: R5's pre-registered case studies, plan v3 §9 item 7); `sol` →
   T124 (`src/analysis/v4_v5_table.py`). Done and committed today: T120 (`32aaec9`), T121 (`4cdffad`), T122 (`c1b06d0`),
   T123 (`b1e00ea`).

@@ -757,3 +757,19 @@ with the largest sd (ROBOUL sd 5.9 m: 1.4 × 10⁻⁵ m; PZSTGL 9.4 m: 1.0 × 10
 (Colab high-mem AMD EPYC 7B12 against the laptop), not a fault: a real fault shows in centimetres or more (the smoke run's
 canal-slot drift was 0.567 m). The smoke run had replayed at 4–6 × 10⁻⁶ m across machines; the tolerance in metres is tight
 for wells with a large sd. The gate's treatment of this goes to Assil.
+
+## 2026-12-08 — R4 overnight: an ssh outage without losses; Gate R4's integrity checks on the first complete runs
+
+### What was done
+- **Colab ssh outage, ≈ 22:10–23:05 UTC on 12-07.** Every local `colab exec` client lost its connection ("Connection was
+  lost") and each watcher's pull failed twice (exit 255, then 1). Checked directly at 23:08 UTC: the three high-mem
+  runtimes still existed, their runners were alive, and their keep-alive cells were still running (the kernel process still
+  held the launcher cell's two handles on `launch.out`). Since `colab_cli pull` decides "final" from the remote runner, not
+  from the local exec client, the watchers' logic was intact; their next pulls (23:29–23:37 UTC) succeeded. Nothing to redo.
+- **The GPU baselines are in:** `r4g`'s final pull (21:59 UTC) imported the 18 runs (LSTM, distance ST-GNN, Taccari finals
+  and regimes, Chronos-2 ×3) into `results/v5/`; its watcher stopped the L4.
+- **Gate R4 criterion 2, early look** (16 runs complete at the 23:29–23:37 UTC pulls: M1's A on R1/f25/f50; M2's C on
+  R1/f25/f50/LWO/refit and D on R1/f25/LWO; M4a's none, soft λ 1/10/100 on R1 and none's LWO):
+  `src.analysis.rq2_signs_v5` found **0 wrong-signed gains on every hard-constrained run** (arms A, C, D; R1, R2, R3), exit
+  0, 212 s. The unconstrained and soft runs' violation rates (RQ2, descriptive) are in `docs/rq2_signs_v5.md`; they are read
+  with all the runs, after the gate. The full check reruns on every run when R4 is complete.

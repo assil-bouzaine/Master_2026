@@ -139,3 +139,9 @@ serialises its own `colab` calls (global lock, 2026-12-05), so several sessions 
 5. **Black box:** Assil chooses the full or the reduced search space at Gate R3 (plan v3 §9 item 2b), then its tuning
    on an L4 (≈ 34 or ≈ 23 units).
 6. Reports: `arms_report` on the `p5_` runs (`configs/phase5_contrasts.json`), the baseline reports, Gate R4.
+
+**Amended 2026-12-07 (plan v3 §9 item 6, Assil):** step 1 ran on three Colab high-mem CPU sessions instead of one TPU v5e1
+(no TPU capacity at launch): `r4m1` M1; `r4m2` M2, then the CPU baselines of step 3; `r4m4` M4a → `p5_M4_select` → M4b in
+one session (`p5_queue2`). Every session requires CPU model AMD EPYC 7B12, so the primary families share one machine
+type. Launched with `scripts/colab_launch_retry.sh` (retries while Colab has no capacity, then watches). Steps 2 and 4 ran
+as written (Kaggle version 3; L4 `r4g` from a bundle pinned at `091fccf`).

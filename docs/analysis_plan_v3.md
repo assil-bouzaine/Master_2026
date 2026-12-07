@@ -353,3 +353,21 @@ Written on 2026-12-03 (Claude, before any v5 baseline run):
    results. The legacy baselines keep their frozen v3/v4 settings (copied by `scripts/v5_from_v4.py`) and the plain-wide
    canal; Chronos-2's fine-tuning sees v5's longer pre-2005 history. These are reported as the baselines' definitions on
    v5, not as identical inputs to the main model.
+
+Decided by Assil on 2026-12-07, evening (AskUserQuestion, recommendation first; the recommended option), before any R4
+result was read:
+
+6. **R4's primary families run on Colab high-mem CPU runtimes instead of a TPU v5e1** (item 4's machine choice amended).
+   - *What happened.* At R4's launch (2026-12-07, ≈ 19:05 local) Colab answered HTTP 503 ("capacity temporarily
+     unavailable") for the TPU v5e1 and for the L4; a detached launcher retried every 5 minutes. Asked what the main runs
+     should use, Assil chose high-mem CPUs: about 6 times cheaper per fit (0.26 units/h for 8 CPUs against 3.43 for 24),
+     about 7 units instead of about 25, the results arriving overnight either way.
+   - *How.* Three high-mem sessions, each required to have the same CPU model (AMD EPYC 7B12; a session on another model
+     is stopped at once and retried): `r4m1` M1; `r4m2` M2, then the CPU baselines; `r4m4` M4a, then the soft strength
+     chosen on validation (`p5_M4_select`), then M4b. Both sides of every contrast still share one machine type: B and A
+     within `r4m1`, D and C within `r4m2`, M4's none and soft within `r4m4`, and its hard side (M2's D) on the same CPU
+     model. The Kaggle blocks (controls, policies, sensitivities, ladder, with Kaggle's own D and C references) are
+     unchanged.
+   - *The TPU run that was stopped.* The TPU came up at 19:42 local while the question was open and ran M1, M2 and M4a for
+     13 minutes (≈ 0.75 units); it was stopped without a pull. Its few finished seeds came from another machine type and are
+     not used; nothing of it was scored.

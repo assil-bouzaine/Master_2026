@@ -67,6 +67,8 @@ echo "dataset: $PFE_DATASET"
 if [ -n "${PFE_RESULTS:-}" ] && [ ! -f "$PFE_RESULTS/_cache/panel.parquet" ]; then
   mkdir -p "$PFE_RESULTS/_cache"
   cp results/"$PFE_DATASET"/_cache/panel*.parquet "$PFE_RESULTS/_cache/"
+  # their identity records, where bundled (features.check_panel_cache verifies the cache against the dataset)
+  for f in results/"$PFE_DATASET"/_cache/panel*.json; do [ -f "$f" ] && cp "$f" "$PFE_RESULTS/_cache/"; done
 fi
 # Bring bundled tuning choices and the final seeds' refit epoch records next to the results.
 # Keep files that are already there, including records from a resumed run.

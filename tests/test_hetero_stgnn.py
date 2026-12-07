@@ -722,6 +722,11 @@ def test_gpu_script_and_bundle():
         ROOT / "tests" / "test_hetero_stgnn.py",
     ):
         assert needed in files, f"missing from gpu bundle: {needed}"
+    # every bundled base panel travels with its identity record (features.check_panel_cache)
+    panels = [f for f in files if f.parent.name == "_cache" and f.suffix == ".parquet"]
+    for panel in panels:
+        if panel.with_suffix(".json").exists():
+            assert panel.with_suffix(".json") in files, f"identity record missing from gpu bundle: {panel}"
 
     print("  7. GPU runner & bundle: bash -n ok, hstgnn_tune/hstgnn steps + R2 assembly + "
           "HSTGNN_SEEDS ok, bundle includes nodes/edges_C/edges_D/controls")

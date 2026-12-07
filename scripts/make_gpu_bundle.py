@@ -48,8 +48,10 @@ def bundle_files():
                ROOT / "configs" / "align_prompt_hcat.md",
                INTERIM / "align_inputs_agrovoc.json",
                ROOT / "configs" / "align_prompt_agrovoc.md"]
-    include += sorted(p for p in (results / "_cache").glob("panel*.parquet")
-                      if not p.match("panel_lu_*"))
+    # the panels with their identity records (<cache>.json: dataset hashes, the v5 pre-record rule), so the GPU runtime
+    # checks the cache instead of reading it unchecked (src/models/features.check_panel_cache; docs/r4_baselines_v5.md)
+    include += sorted(p for p in (results / "_cache").glob("panel*")
+                      if p.suffix in (".parquet", ".json") and not p.match("panel_lu_*"))
     for pattern in ("*_tuning/best.json", "*_tuned/best.json", "*_tuned/seed_*.json"):
         include += sorted(results.glob(pattern))
     for item in include:

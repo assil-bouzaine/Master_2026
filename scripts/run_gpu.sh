@@ -155,17 +155,27 @@ os.execvp(python, cmd)
                  $PY "${extract_args[@]}" ;;
     hstgnn_tune:*)
                  # R3.2 (plan v3 §6): equal-budget validation-only tuning of Hetero-STGNN (C or D).
-                 # torch_geometric starts with "torch" so EXCL above skips it; install --no-deps if absent.
-                 $PY -c "import torch_geometric" 2>/dev/null || {
-                   if [ -n "${PIN_TARGET:-}" ]; then
-                     $PY -m pip install -q --no-deps --target "$PIN_TARGET" torch_geometric==2.8.1
-                   else
-                     $PY -m pip install -q --no-deps torch_geometric==2.8.1
-                   fi
-                 }
-                 PFE_ALLOW_TRAIN=1 $PY -m src.models.tune_hstgnn \
-                   --arm "${s#hstgnn_tune:}" --trials "${HSTGNN_TRIALS:-24}" \
-                   --policy "${HSTGNN_POLICY:-main}" ;;
+                 # HSTGNN_AMP selects mixed precision (none or bf16, default none); crop and chunk keep tuner defaults.
+                 hstgnn_amp=${HSTGNN_AMP:-none}
+                 case "$hstgnn_amp" in
+                   none|bf16)
+                     # torch_geometric starts with "torch" so EXCL above skips it; install --no-deps if absent.
+                     $PY -c "import torch_geometric" 2>/dev/null || {
+                       if [ -n "${PIN_TARGET:-}" ]; then
+                         $PY -m pip install -q --no-deps --target "$PIN_TARGET" torch_geometric==2.8.1
+                       else
+                         $PY -m pip install -q --no-deps torch_geometric==2.8.1
+                       fi
+                     }
+                     PFE_ALLOW_TRAIN=1 $PY -m src.models.tune_hstgnn \
+                       --arm "${s#hstgnn_tune:}" --trials "${HSTGNN_TRIALS:-24}" \
+                       --policy "${HSTGNN_POLICY:-main}" --amp "$hstgnn_amp"
+                     ;;
+                   *)
+                     echo "Invalid HSTGNN_AMP=$hstgnn_amp for $s (allowed: none, bf16)" >&2
+                     false
+                     ;;
+                 esac ;;
     hstgnn_profile)
                  # Plan v3 §9 item 2: seconds per step of the black box in variants (crop, bf16, no
                  # checkpointing); a timing diagnostic, never a result (src/models/hstgnn_profile.py).
@@ -218,7 +228,32 @@ best_candidates = [
 best_path = next((p for p in best_candidates if p.is_file()), None)
 if best_path is None:
     raise SystemExit(f"Missing tuning selection for arm {tune_arm}: checked {best_candidates}")
-params = json.loads(best_path.read_text(encoding="utf-8"))["params"]
+best_data = json.loads(best_path.read_text(encoding="utf-8"))
+params = best_data["params"]
+required_cfg = ("crop_weeks", "amp", "tcn_chunk")
+config = best_data.get("config")
+if not isinstance(config, dict):
+    req_str = ", ".join(required_cfg)
+    raise SystemExit(f"{best_path}: missing config section (required keys: {req_str})")
+missing_cfg = [k for k in required_cfg if k not in config or config[k] is None]
+if missing_cfg:
+    miss_str = ", ".join(missing_cfg)
+    raise SystemExit(f"{best_path}: config is missing required key(s): {miss_str}")
+crop_weeks = config["crop_weeks"]
+amp = config["amp"]
+tcn_chunk = config["tcn_chunk"]
+if not isinstance(crop_weeks, bool):
+    raise SystemExit(f"{best_path}: config.crop_weeks must be a boolean, got {crop_weeks!r}")
+if amp not in ("none", "bf16"):
+    raise SystemExit(f"{best_path}: config.amp must be none or bf16, got {amp!r}")
+if isinstance(tcn_chunk, bool) or not isinstance(tcn_chunk, int) or tcn_chunk < 0:
+    raise SystemExit(f"{best_path}: config.tcn_chunk must be an integer >= 0, got {tcn_chunk!r}")
+amp_env = os.environ.get("HSTGNN_AMP", "").strip()
+if amp_env and amp_env != amp:
+    raise SystemExit(
+        f"HSTGNN_AMP={amp_env!r} disagrees with tuning precision amp={amp!r} in {best_path}; "
+        "final fits must use the tuning precision"
+    )
 
 seeds_env = os.environ.get("HSTGNN_SEEDS", "").strip()
 if seeds_env:
@@ -240,6 +275,9 @@ base_cmd = [
     "--weight-decay", str(params["weight_decay"]),
     "--dropout", str(params["dropout"]),
     "--epochs", str(params["epochs"]),
+    "--crop-weeks" if crop_weeks else "--no-crop-weeks",
+    "--amp", amp,
+    "--tcn-chunk", str(tcn_chunk),
     "--seeds", *seeds,
 ]
 if regime == "R2":

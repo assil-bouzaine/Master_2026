@@ -651,15 +651,27 @@ def test_gpu_script_and_bundle():
         )
         stub.chmod(0o755)
         results = root / "results"
-        for arm, hidden in (("C", 16), ("D", 32)):
+        arm_specs = (
+            ("C", 16, {"crop_weeks": True, "amp": "bf16", "tcn_chunk": 256}),
+            ("D", 32, {"crop_weeks": False, "amp": "none", "tcn_chunk": 0}),
+        )
+        for arm, hidden, cfg in arm_specs:
             tdir = results / f"hstgnn_{arm}_tuning"
             tdir.mkdir(parents=True)
             (tdir / "best.json").write_text(json.dumps({
                 "params": {
                     "hidden": hidden, "receptive_field": 104,
                     "lr": 0.002, "weight_decay": 1e-4, "dropout": 0.1, "epochs": 200,
-                }
+                },
+                "config": cfg,
             }))
+
+        def check_fixed_flags(cmd, crop_weeks, amp, tcn_chunk):
+            want = "--crop-weeks" if crop_weeks else "--no-crop-weeks"
+            unwanted = "--no-crop-weeks" if crop_weeks else "--crop-weeks"
+            assert want in cmd and unwanted not in cmd, (want, cmd)
+            assert cmd[cmd.index("--amp") + 1] == amp, (amp, cmd)
+            assert cmd[cmd.index("--tcn-chunk") + 1] == str(tcn_chunk), (tcn_chunk, cmd)
 
         env = dict(
             os.environ,
@@ -672,6 +684,7 @@ def test_gpu_script_and_bundle():
         )
         env.pop("HSTGNN_SEEDS", None)
         env.pop("HSTGNN_N_SEEDS", None)
+        env.pop("HSTGNN_AMP", None)
         res = subprocess.run(
             ["bash", "scripts/run_gpu.sh"], cwd=ROOT, env=env,
             capture_output=True, text=True, check=True, timeout=30,
@@ -681,33 +694,119 @@ def test_gpu_script_and_bundle():
         # Expected: 1 tune + 1 arm C R1 + 1 arm E_degree:0 R1 + 5 folds of arm D R2 = 8 commands.
         assert len(model_lines) == 8, (len(model_lines), model_lines)
         assert all(ln[1] == "allow=1" for ln in model_lines)
-        assert model_lines[0][2:5] == ["-m", "src.models.tune_hstgnn", "--arm"]
-        assert model_lines[0][5] == "D"
-        # Default 10 seeds: 0..9.
+        tune_cmd = model_lines[0][2:]
+        assert tune_cmd[:4] == ["-m", "src.models.tune_hstgnn", "--arm", "D"]
+        assert tune_cmd[tune_cmd.index("--amp") + 1] == "none"
+        # Default 10 seeds: 0..9; arm C carries C's fixed settings.
         c_cmd = model_lines[1][2:]
         assert "--arm" in c_cmd and c_cmd[c_cmd.index("--arm") + 1] == "C"
         assert c_cmd[c_cmd.index("--hidden") + 1] == "16"
         assert c_cmd[c_cmd.index("--seeds") + 1:] == [str(i) for i in range(10)]
-        # E_degree:0 reuses D's hidden=32.
+        check_fixed_flags(c_cmd, True, "bf16", 256)
+        # E_degree:0 reuses D's hidden=32 and D's fixed settings.
         e_cmd = model_lines[2][2:]
         assert e_cmd[e_cmd.index("--arm") + 1] == "E_degree:0"
         assert e_cmd[e_cmd.index("--hidden") + 1] == "32"
         assert e_cmd[e_cmd.index("--run") + 1] == "hstgnn_E_degree_0"
-        # D:R2 runs folds 0..4 and calls assemble_lwo.
+        check_fixed_flags(e_cmd, False, "none", 0)
+        # D:R2 runs folds 0..4 with D's fixed settings and calls assemble_lwo.
         r2_folds = [ln[2:][ln[2:].index("--fold") + 1] for ln in model_lines[3:8]]
         assert r2_folds == ["0", "1", "2", "3", "4"]
+        for ln in model_lines[3:8]:
+            check_fixed_flags(ln[2:], False, "none", 0)
         assert any(ln.startswith("ASSEMBLE hstgnn_D_lwo") for ln in res.stdout.splitlines())
 
-        # Override seeds via HSTGNN_SEEDS.
+        # Override seeds via HSTGNN_SEEDS; f25 also carries D's fixed settings.
         env2 = dict(env, STEPS="hstgnn:D:R3_f25", HSTGNN_SEEDS="0 1 2")
         res2 = subprocess.run(
             ["bash", "scripts/run_gpu.sh"], cwd=ROOT, env=env2,
             capture_output=True, text=True, check=True, timeout=30,
         )
+        assert "failed, continuing" not in res2.stdout, res2.stdout + res2.stderr
         m2 = [shlex.split(ln) for ln in res2.stdout.splitlines() if ln.startswith("MODEL ")][0][2:]
         assert m2[m2.index("--regime") + 1] == "R3_f25"
         assert m2[m2.index("--run") + 1] == "hstgnn_D_f25"
         assert m2[m2.index("--seeds") + 1:] == ["0", "1", "2"]
+        check_fixed_flags(m2, False, "none", 0)
+
+        # HSTGNN_AMP=bf16 reaches tune_hstgnn as --amp bf16.
+        res_bf16 = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, STEPS="hstgnn_tune:D", HSTGNN_AMP="bf16"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "failed, continuing" not in res_bf16.stdout, res_bf16.stdout + res_bf16.stderr
+        m_bf16 = [shlex.split(ln) for ln in res_bf16.stdout.splitlines() if ln.startswith("MODEL ")]
+        assert len(m_bf16) == 1
+        assert m_bf16[0][2:][m_bf16[0][2:].index("--amp") + 1] == "bf16"
+
+        # Invalid HSTGNN_AMP=fp16 fails the tuning step before any MODEL line is printed.
+        res_fp16 = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, STEPS="hstgnn_tune:D", HSTGNN_AMP="fp16"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "!! step hstgnn_tune:D failed, continuing" in res_fp16.stdout, res_fp16.stdout + res_fp16.stderr
+        assert "Invalid HSTGNN_AMP=fp16" in res_fp16.stderr, res_fp16.stderr
+        assert not any(ln.startswith("MODEL ") for ln in res_fp16.stdout.splitlines()), res_fp16.stdout
+
+        # Missing config in best.json fails the final step with file name & missing keys, and no MODEL line.
+        results_nocfg = root / "results_nocfg"
+        nocfg_best = results_nocfg / "hstgnn_C_tuning" / "best.json"
+        nocfg_best.parent.mkdir(parents=True)
+        nocfg_best.write_text(json.dumps({
+            "params": {
+                "hidden": 16, "receptive_field": 104,
+                "lr": 0.002, "weight_decay": 1e-4, "dropout": 0.1, "epochs": 200,
+            }
+        }))
+        res_nocfg = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, PFE_RESULTS=str(results_nocfg), STEPS="hstgnn:C"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "!! step hstgnn:C failed, continuing" in res_nocfg.stdout, res_nocfg.stdout + res_nocfg.stderr
+        assert str(nocfg_best) in res_nocfg.stderr, res_nocfg.stderr
+        for key in ("crop_weeks", "amp", "tcn_chunk"):
+            assert key in res_nocfg.stderr, (key, res_nocfg.stderr)
+        assert not any(ln.startswith("MODEL ") for ln in res_nocfg.stdout.splitlines()), res_nocfg.stdout
+
+        # HSTGNN_AMP=none at a final step whose tuning used bf16 fails before any MODEL line.
+        res_mismatch = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, STEPS="hstgnn:C", HSTGNN_AMP="none"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "!! step hstgnn:C failed, continuing" in res_mismatch.stdout, res_mismatch.stdout + res_mismatch.stderr
+        assert "HSTGNN_AMP='none'" in res_mismatch.stderr and "amp='bf16'" in res_mismatch.stderr, res_mismatch.stderr
+        assert not any(ln.startswith("MODEL ") for ln in res_mismatch.stdout.splitlines()), res_mismatch.stdout
+
+        # Partial config (missing tcn_chunk) fails naming the file and the missing key; matching HSTGNN_AMP=bf16 succeeds.
+        nocfg_best.write_text(json.dumps({
+            "params": {
+                "hidden": 16, "receptive_field": 104,
+                "lr": 0.002, "weight_decay": 1e-4, "dropout": 0.1, "epochs": 200,
+            },
+            "config": {"crop_weeks": True, "amp": "bf16"},
+        }))
+        res_partial = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, PFE_RESULTS=str(results_nocfg), STEPS="hstgnn:C"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "!! step hstgnn:C failed, continuing" in res_partial.stdout, res_partial.stdout + res_partial.stderr
+        assert str(nocfg_best) in res_partial.stderr and "tcn_chunk" in res_partial.stderr, res_partial.stderr
+        assert not any(ln.startswith("MODEL ") for ln in res_partial.stdout.splitlines()), res_partial.stdout
+
+        res_match = subprocess.run(
+            ["bash", "scripts/run_gpu.sh"], cwd=ROOT,
+            env=dict(env, STEPS="hstgnn:C", HSTGNN_AMP="bf16"),
+            capture_output=True, text=True, check=True, timeout=30,
+        )
+        assert "failed, continuing" not in res_match.stdout, res_match.stdout + res_match.stderr
+        m_match = [shlex.split(ln) for ln in res_match.stdout.splitlines() if ln.startswith("MODEL ")]
+        assert len(m_match) == 1
+        check_fixed_flags(m_match[0][2:], True, "bf16", 256)
 
     from scripts.make_gpu_bundle import bundle_files
     from src.config import DATASET, PROCESSED

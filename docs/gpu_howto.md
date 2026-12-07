@@ -490,3 +490,13 @@ client and remote runner have both ended, run `pull NAME` and then `stop NAME`. 
 imports results using the existing CPU or GPU importer. Local session records and pulled
 archives are in `results/_colab_cli/NAME/`. Use `stop NAME --force` if you deliberately
 want to release the VM without a final pull.
+
+### Black-box Hetero-STGNN (v5)
+
+For the black-box tuning steps (`hstgnn_tune:C`, `hstgnn_tune:D`), set `HSTGNN_AMP` to `none`
+(the default) or `bf16` (for example `--env HSTGNN_AMP=bf16`); any other value fails the step
+before Python starts, while week cropping and the TCN chunk size keep the tuner's defaults.
+Every final step (`hstgnn:<arm>[:<regime>]`, including all five `R2` folds and the `E_*`/`F_*`
+controls that reuse arm D's tuning) reads `crop_weeks`, `amp` and `tcn_chunk` from the arm's
+`best.json["config"]` and forwards them to `src.models.hetero_stgnn`, stopping with an error if
+any key is missing or if `HSTGNN_AMP` is set to a different precision than the tuning used.

@@ -33,21 +33,26 @@ date.
 
 ## ▶ START HERE (session of 2026-12-07, from ≈ 19:00 local; R4 launched)
 
-**Running (each survives the end of this Claude session; check `systemctl --user list-units 'colab-*'`):**
-- **Kaggle** kernel `pfe-v5-cpu` **version 3**, pushed 18:0x UTC: R4's Kaggle blocks `p5_K_ref p5_M3 p5_M5 p5_M6 p5_L`
-  (220 seed fits, 4 CPUs, budget 11 h; the queue resumes if it stops at the budget: push the same command again after a
-  pull). Check: `PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m scripts.kaggle_cpu status --dataset v5`, then
-  `pull --dataset v5` when COMPLETE.
-- **Colab TPU v5e1 `r4a`**: the TPU answered HTTP 503 (no capacity) at 18:0x UTC, so a detached unit
-  `colab-launch-r4a` (scripts/colab_launch_retry.sh) retries `up` every 5 min for up to 6 h, then pushes
-  `p5_queue p5_M4_select p5_queue2 naive lgbm_final lgbm_regimes pastas_trainobs pastas_reference` (queue 1 = M1, M2, M4a;
-  then the RQ2 soft choice on validation; queue 2 = M4b; then the CPU baselines; budget 10 h) and hands over to the watcher
-  (pull every 30 min, contributions only in the final pull, stop after it). Log `results/_colab_cli/r4a/launch.log`, then
-  `watch.log`. Expected ≈ 7 h, ≈ 25 units.
-- **Colab L4 `r4g`**: unit `colab-launch-r4g`, same pattern, GPU baselines (LSTM, distance ST-GNN, Taccari finals and
-  regimes; Chronos-2 ×3) from `gpu_bundle.zip` built 2026-12-07 19:2x local. Log `results/_colab_cli/r4g/launch.log`.
-- **Workers:** `neon` → T120 (black box: bf16 for the tuning, the tuning's crop/precision/chunk forwarded to its finals);
-  `sol` → T121 (CQ16: `?potentialAbstractionChangeM3`). Review both reports, rerun their tests, commit.
+**Running (each survives the end of this Claude session; check `systemctl --user list-units 'colab-*'` and
+`timeout 120 colab sessions`):**
+- **Kaggle** kernel `pfe-v5-cpu` **version 3** (pushed ≈ 18:0x UTC): `p5_K_ref p5_M3 p5_M5 p5_M6 p5_L` (220 seed fits, 4 CPUs,
+  budget 11 h; resumable: after a pull, push the same command again if blocks remain). `kaggle_cpu status --dataset v5`,
+  then `pull --dataset v5` when COMPLETE.
+- **Colab high-mem CPU sessions** (Assil's decision of 2026-12-07, plan v3 §9 item 6: no TPU capacity at launch; ≈ 7 units
+  instead of ≈ 25), each under a detached launcher `colab-launch-<name>` (`scripts/colab_launch_retry.sh`: retries `up`
+  every 5 min, requires CPU model **AMD EPYC 7B12** for all three, pushes, then becomes the watcher: pull every 30 min
+  without contributions, final full pull, stop):
+  - `r4m2`: M2 (D vs C), then the CPU baselines (naive, LightGBM final and regimes, Pastas starts and reference); **running
+    since 19:01 UTC**.
+  - `r4m1`: M1 (B vs A); retrying (the first draw was an Intel high-mem machine, stopped at once).
+  - `r4m4`: M4a → `p5_M4_select` (RQ2 soft strength on validation) → M4b (`p5_queue2`); retrying (same reason).
+  - Logs `results/_colab_cli/<name>/launch.log`, then `watch.log`.
+- **Colab L4 `r4g`**: GPU baselines (LSTM, distance ST-GNN, Taccari finals and regimes, Chronos-2 ×3), **running since 18:36
+  UTC** from the bundle pinned at `091fccf` (`results/_colab_cli/r4g/gpu_bundle.zip`).
+- The TPU session `r4a` came up at 18:42 UTC, ran 13 minutes and was stopped (Assil's choice; nothing pulled or scored).
+- **Workers:** `neon` → T123 (`scripts/replay_check_v5.py`, Gate R4 criterion 3); `sol` → T122 (`src/analysis/rq2_signs_v5.py`,
+  criterion 2); queued: T124 (v4 → v5 table, `.agents/briefs/T124_v4_v5_table.md`). T120 committed `32aaec9`; T121 tests
+  rerunning before its commit.
 
 **Done today (committed):** R4 launch fixes `2fb494a` (CPU bundle packs the frozen baseline selections, the RQ2 config and
 the daily SAFRAN; runner step `p5_queue2`; `colab_cli pull --interim-exclude`; the retry launcher); GPU bundle packs the

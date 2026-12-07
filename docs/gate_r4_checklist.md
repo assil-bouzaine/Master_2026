@@ -14,9 +14,8 @@ Also recorded at the gate (descriptive, not pass/fail): the RQ2 soft strength ch
 (`results/v5/p5_M4_choice.json`, copied from the session's state after the pull); the machine of every block (Colab TPU
 v5e1 for M1, M2, M4; Kaggle CPU for K_ref, M3, M5, M6, L); budget stops and resumptions, if any.
 
-## Where the runs are
-- Colab TPU v5e1 `r4a` (M1, M2, M4a → `p5_M4_select` → M4b, then the CPU baselines): detached launcher
-  `colab-launch-r4a` since 2026-12-07 18:13 UTC (the TPU answered HTTP 503 at first); log
-  `results/_colab_cli/r4a/launch.log`, then `watch.log`.
+## Where the runs are (plan v3 §9 item 6: high-mem CPU sessions, AMD EPYC 7B12 required)
+- `r4m1` (M1), `r4m2` (M2, then the CPU baselines), `r4m4` (M4a → `p5_M4_select` → M4b): Colab high-mem CPU, detached
+  launchers `colab-launch-r4m1/2/4`; logs `results/_colab_cli/<name>/launch.log`, then `watch.log`.
 - Kaggle kernel `pfe-v5-cpu` version 3 (K_ref, M3, M5, M6, L), pushed 2026-12-07.
-- Colab L4 `r4g` (GPU baselines): detached launcher `colab-launch-r4g`.
+- Colab L4 `r4g` (GPU baselines).

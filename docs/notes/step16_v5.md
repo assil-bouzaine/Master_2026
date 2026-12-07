@@ -702,3 +702,47 @@ head variability.
   the timing confound, and G is the stated limit.
 - **Cost:** base and slices together ran on one TPU v5e1 runtime from 17:37 to 22:04 UTC. The watcher pulled at 22:10 and
   stopped the session; the balance went from 118.65 to 102.93 units (≈ 15.7 used; ≈ 18 expected).
+
+## 2026-12-07 — R4 launched: Kaggle running, the Colab TPU and L4 waiting for capacity
+
+### What was done
+- **R4 started** (planned for the morning of 2026-12-06; it slipped one day). Kaggle kernel `pfe-v5-cpu` version 3 runs the
+  blocks that need no Colab: `p5_K_ref` (Kaggle's own D and C references), `p5_M3` (the control graphs), `p5_M5` (pump-link
+  policies), `p5_M6` (sensitivity rows) and `p5_L` (the ladder), 220 seed fits on 4 CPUs, budget 11 h; the queue resumes if
+  the budget stops it.
+- **The Colab TPU v5e1 answered HTTP 503** ("capacity temporarily unavailable") from 18:0x UTC. Rather than wait at the
+  keyboard, a small launcher (`scripts/colab_launch_retry.sh`, run detached with `systemd-run`) retries `colab_cli up`
+  every 5 minutes, then pushes the job and becomes the watcher. One attempt takes up to 10 minutes before Colab answers.
+- **Four fixes found while preparing the push** (each tested, committed before any run started):
+  1. the v5 CPU bundle lacked the frozen baseline selections, `configs/phase5_contrasts.json` (read by the remote RQ2
+     choice) and the daily SAFRAN files (read by the Pastas reference): the CPU baselines and the M4 choice would have
+     failed on the runtime (`2fb494a`);
+  2. a second queue step (`p5_queue2`), so the TPU session runs M1, M2, M4a, then chooses the soft strength on validation
+     (`p5_M4_select`), then M4b, then the CPU baselines, all on one runtime: no second TPU allocation while TPUs are
+     scarce, no upload of gigabytes of state, and the hard side of RQ2 (M2's D) shares the runtime with its soft side;
+  3. the watcher's interim pulls no longer copy the per-seed contributions (`--interim-exclude`); the final pull still
+     takes everything. A v5 seed leaves ≈ 5 MB (contributions 3.2 MB): every 15-minute snapshot of the whole session would
+     have copied up to 2.4 GB again and kept two copies on disk;
+  4. the GPU bundle now carries the panels' identity records, so the GPU runtime checks its cached features against the
+     dataset (`091fccf`); and `push-gpu` accepts a bundle pinned in the session's folder, because the workers' edits to
+     `src/` made the clean bundle look "stale" to its date test (`599a22a`).
+- **Gate R4 checklist** (`docs/gate_r4_checklist.md`), written before any result: complete seeds, support and bands
+  (`arms_report`), zero wrong signs on hard runs (`rq2_signs_v5`, T122), every checkpoint replayable within 1e-5 m
+  (`replay_check_v5`, T123).
+- **T110's doubts settled (no change):** `average_forcing` keeps `lulcw:TrainingSeasonalMean` (its label, "an average year
+  at the same time", fits both readings; a separate individual would need an ontology release during R4); `startSdM` 0.0
+  only on one-seed runs, which R4 does not have (10 seeds); the withheld notices and the window SGI (mean of the monthly
+  SGI, classified with the frozen bounds) stay; the smoke run's canal-slot drift cannot affect R4, whose runs are built
+  against the current export.
+
+### Why it matters
+- The two sides of every contrast run on one machine type: M1, M2 and M4 on the TPU (one session), the controls, policies,
+  sensitivities and ladder on Kaggle with Kaggle's own D and C references.
+- Nothing in R4 is scored before its runs are complete: the gate's three checks come first, then the contrasts.
+
+### What to keep in mind
+- **The CPU bundle is built when the push happens**, from the working tree, so it may contain the workers' unreviewed
+  edits to files the fits never import (`src/explain/`, `tests/`, new `src/analysis/` reports). The exact code that ran is
+  the bundle kept in `results/_colab_cli/r4a/`.
+- **The black box waits** for T120 (bf16 for the tuning, as costed; the tuning's crop, precision and chunk forwarded to
+  its finals), then the full search space on an L4 after R4's Colab part (plan v3 §9 item 2c; ≈ 34 units with 5 R1 seeds).

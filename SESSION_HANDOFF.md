@@ -31,7 +31,25 @@ date.
 
 ---
 
-## ▶ START HERE (end of the session of 2026-12-07, ≈ 21:00 local; R4 running overnight)
+## ▶ START HERE (stop of 2026-12-08 ≈ 00:50 local at Assil's request, "stop here"; R4 still running overnight)
+
+**State at the stop (23:50 UTC on 12-07):** the R4 runs and their watchers keep going as planned below (not stopped: the
+watchers make the final pulls and stop the sessions; stopping them would leave sessions billing or lose results). The
+black box `r4bb` is still queued (starts by itself when `r4m1`, `r4m2`, `r4m4` end, ≈ 04:00 UTC; ≈ 12.5 h, ≈ 34 units).
+Stopped on the laptop: the Neon worker (closed after it finished T128) and Claude's waiter. Balance 89.82 units at 23:10
+UTC. Nothing pushed (local commits since `47ce904`).
+- **T128 done by neon, NOT yet reviewed or committed:** the dashboard's what-if tab (R6.1 tab 4). Uncommitted files:
+  `src/dashboard/whatif_tab.py` (new), `src/dashboard/app.py`, `src/dashboard/README.md`, `tests/test_dashboard.py`;
+  report `results/_agents/reports/T128.md` (13 dashboard checks pass, 144.8 s). Next session: review the diff against
+  `.agents/briefs/T128_dashboard_whatif_tab.md`, rerun `PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m
+  tests.test_dashboard`, commit naming the worker.
+- `docs/rq2_signs_v5.md` (untracked) is the early criterion-2 look on 16 runs; the full run in the morning rewrites it.
+- **Early looks at Gate R4 (16 complete runs, step 16 note, last section):** criterion 2: 0 wrong signs on every hard run;
+  criterion 3: 280 of 280 seeds replay within 1e-4 m (largest 8.2e-5 m: a narrow margin, see the note).
+- **Then the morning list below**, unchanged (pulls, Kaggle, `p5_M4_choice.json`, Gate R4's three checks on every run,
+  the reading).
+
+## Earlier START HERE (end of the session of 2026-12-07, ≈ 21:00 local; R4 running overnight)
 
 **Running overnight (everything detached; the laptop must stay on, plugged in and online: the watchers run on it).**
 Check with `systemctl --user list-units 'colab-*'`, `timeout 120 colab sessions`, `timeout 60 colab usage`.

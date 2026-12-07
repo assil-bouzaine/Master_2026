@@ -31,43 +31,43 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-07, from ≈ 19:00 local; R4 launched)
+## ▶ START HERE (end of the session of 2026-12-07, ≈ 21:00 local; R4 running overnight)
 
-**Running (each survives the end of this Claude session; check `systemctl --user list-units 'colab-*'` and
-`timeout 120 colab sessions`):**
-- **Kaggle** kernel `pfe-v5-cpu` **version 3** (pushed ≈ 18:0x UTC): `p5_K_ref p5_M3 p5_M5 p5_M6 p5_L` (220 seed fits, 4 CPUs,
-  budget 11 h; resumable: after a pull, push the same command again if blocks remain). `kaggle_cpu status --dataset v5`,
-  then `pull --dataset v5` when COMPLETE.
-- **Colab high-mem CPU sessions** (Assil's decision of 2026-12-07, plan v3 §9 item 6: no TPU capacity at launch; ≈ 7 units
-  instead of ≈ 25), each under a detached launcher `colab-launch-<name>` (`scripts/colab_launch_retry.sh`: retries `up`
-  every 5 min, requires CPU model **AMD EPYC 7B12** for all three, pushes, then becomes the watcher: pull every 30 min
-  without contributions, final full pull, stop):
-  - `r4m2`: M2 (D vs C), then the CPU baselines (naive, LightGBM final and regimes, Pastas starts and reference); **running
-    since 19:01 UTC**.
-  - `r4m1`: M1 (B vs A); **running since 19:10 UTC**.
-  - `r4m4`: M4a → `p5_M4_select` (RQ2 soft strength on validation) → M4b (`p5_queue2`); its first two pushes failed on the
-    bundle upload (the CLI sends 77 MB as one base64 request); `colab_cli upload` now sends parts of 32 MB (`f5770ee`) and
-    the launcher keeps retrying after a failed push (`52d9740`).
-  - Logs `results/_colab_cli/<name>/launch.log`, then `watch.log`. Rate with the L4: 3.51 units/h.
-- **Colab L4 `r4g`**: GPU baselines (LSTM, distance ST-GNN, Taccari finals and regimes, Chronos-2 ×3), **running since 18:36
-  UTC** from the bundle pinned at `091fccf` (`results/_colab_cli/r4g/gpu_bundle.zip`).
-- The TPU session `r4a` came up at 18:42 UTC, ran 13 minutes and was stopped (Assil's choice; nothing pulled or scored).
-- **Black box queued** (unit `colab-launch-r4bb`, plan v3 §9 item 8): waits until the four R4 Colab launchers are inactive,
-  then an L4 session `r4bb` runs `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (`HSTGNN_AMP=bf16`, 5 seeds; ≈ 12.5 h,
-  ≈ 34 units) from the bundle pinned at `ef926c9` (`results/_colab_cli/r4bb/gpu_bundle.zip`). Cancel with
-  `systemctl --user stop colab-launch-r4bb`.
-- **Workers:** `neon` → T125 (`src/explain/case_studies.py`: R5's pre-registered case studies, plan v3 §9 item 7); `sol` →
-  T124 (`src/analysis/v4_v5_table.py`). Done and committed today: T120 (`32aaec9`), T121 (`4cdffad`), T122 (`c1b06d0`),
-  T123 (`b1e00ea`).
+**Running overnight (everything detached; the laptop must stay on, plugged in and online: the watchers run on it).**
+Check with `systemctl --user list-units 'colab-*'`, `timeout 120 colab sessions`, `timeout 60 colab usage`.
+| What | Where | Started (UTC) | Expected end (UTC) | Then |
+|---|---|---|---|---|
+| M2 (D vs C), then CPU baselines (naive, LightGBM, Pastas starts + reference) | Colab high-mem `r4m2` (AMD EPYC 7B12) | 19:01 | ≈ 03:00 | watcher pulls, stops |
+| M1 (B vs A) | Colab high-mem `r4m1` | 19:10 | ≈ 04:30 | idem |
+| M4a → `p5_M4_select` → M4b | Colab high-mem `r4m4` | 19:19 | ≈ 03:00 | idem |
+| GPU baselines (LSTM, ST-GNN, Taccari finals + regimes, Chronos-2 ×3) | Colab L4 `r4g` | 18:36 | ≈ 00:30–01:30 | idem |
+| K_ref, M3, M5, M6, L (220 seed fits) | Kaggle `pfe-v5-cpu` version 3 | ≈ 18:05 | ≤ 05:05 (11 h budget) | `kaggle_cpu pull --dataset v5`; push again if blocks remain |
+| Black box: `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (bf16, 5 seeds) | Colab L4 `r4bb`, queued (unit `colab-launch-r4bb`) | when the 4 R4 Colab units end | ≈ +12.5 h | idem |
+A seed fit takes ≈ 15 min on the high-mem CPUs (≈ 1.3 × the TPU's). Logs: `results/_colab_cli/<name>/launch.log`, `watch.log`.
+Rate tonight ≈ 3.5 units/h; balance 100.08 at 19:20 UTC.
 
-**Done today (committed):** R4 launch fixes `2fb494a` (CPU bundle packs the frozen baseline selections, the RQ2 config and
-the daily SAFRAN; runner step `p5_queue2`; `colab_cli pull --interim-exclude`; the retry launcher); GPU bundle packs the
-panel identity records `091fccf`. Baseline selections staged in `results/v5/` (`scripts.v5_from_v4`).
+**Tomorrow, in order**
+1. Check every R4 session ended and was pulled (`watch.log`: "final pull done", "stop exit 0"); `PYTHONIOENCODING=utf-8
+   PFE_DATASET=v5 .venv/bin/python -m scripts.kaggle_cpu status --dataset v5`, then `pull --dataset v5` (push again with the
+   same command if its blocks are unfinished).
+2. Copy `results/_colab_cli/r4m4/state/results_cpu/v5/p5_M4_choice.json` to `results/v5/` (the importer copies run folders only).
+3. **Gate R4** (`docs/gate_r4_checklist.md`): `PFE_DATASET=v5 .venv/bin/python -m src.analysis.arms_report` (criterion 1;
+   bootstrap ≈ 25–40 min), `-m src.analysis.rq2_signs_v5` (criterion 2), `-m scripts.replay_check_v5 --tol 1e-4 --workers 3`
+   (criterion 3, plan v3 §9 item 9). Then `-m src.analysis.v4_v5_table`, `-m src.analysis.phase4_figures` (v5), the baseline
+   reports (`src.analysis.baseline_report`, `src.analysis.hydro_errors`).
+4. The reading (step 16 note; tell Assil in plain words); every drought number labelled exploratory (plan v3 §0 point 2).
+5. After Gate R4: `PFE_DATASET=v5 .venv/bin/python -m src.explain.case_studies --allow-test-period` (R5's pre-registered
+   cases, plan v3 §9 item 7), the result graphs, the dashboard's test windows.
 
-**If this session ends:** nothing to do for the runs (units and Kaggle run alone). When `r4a`'s watcher has stopped the
-session: copy `results/_colab_cli/r4a/state/results_cpu/v5/p5_M4_choice.json` to `results/v5/` (the importer copies run
-folders only), then `PFE_DATASET=v5 .venv/bin/python -m src.analysis.arms_report` and the baseline reports. Then the black
-box (full space, after T120; `HSTGNN_AMP=bf16`, L4, ≈ 34 units).
+**Decided today by Assil** (plan v3 §9): item 6 R4's primary families on three high-mem CPU sessions (no TPU capacity; ≈ 7
+units instead of ≈ 25); item 9 replay tolerance 1e-4 m across CPUs (1e-5 m on the same machine type). **Written by Claude
+before any result:** item 7 (R5's case studies and mitigations), item 8 (the black box's run settings, as costed).
+
+**Done today (all committed; 40 commits ahead of origin, not pushed):** launch fixes (bundle selections, RQ2 config, daily
+SAFRAN, `p5_queue2`, interim pulls without contributions, the retrying launcher, split uploads, pinned GPU bundles); workers
+T120 (black-box settings), T121 (CQ16 potential), T122 (`rq2_signs_v5`), T123 (`replay_check_v5`), T124 (`v4_v5_table`), T125
++ T127 (`case_studies`), T126 (v5 figures); Gate R4 checklist; explainer. Workers closed (Neon ≈ 20 %, Sol ≈ 10 % of their 5-h
+windows).
 
 ## Earlier START HERE (end of the session of 2026-12-05, ≈ 23:20 local)
 

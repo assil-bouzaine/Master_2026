@@ -63,7 +63,7 @@ Rate tonight ≈ 3.5 units/h; balance 100.08 at 19:20 UTC.
 units instead of ≈ 25); item 9 replay tolerance 1e-4 m across CPUs (1e-5 m on the same machine type). **Written by Claude
 before any result:** item 7 (R5's case studies and mitigations), item 8 (the black box's run settings, as costed).
 
-**Done today (all committed; 40 commits ahead of origin, not pushed):** launch fixes (bundle selections, RQ2 config, daily
+**Done today (all committed; 37 commits ahead of origin, not pushed):** launch fixes (bundle selections, RQ2 config, daily
 SAFRAN, `p5_queue2`, interim pulls without contributions, the retrying launcher, split uploads, pinned GPU bundles); workers
 T120 (black-box settings), T121 (CQ16 potential), T122 (`rq2_signs_v5`), T123 (`replay_check_v5`), T124 (`v4_v5_table`), T125
 + T127 (`case_studies`), T126 (v5 figures); Gate R4 checklist; explainer. Workers closed (Neon ≈ 20 %, Sol ≈ 10 % of their 5-h

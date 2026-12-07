@@ -872,14 +872,18 @@
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
   <p class="short">The data gate has passed. Finish the Roussillon map checks, freeze the analysis plan, then tune and test the new model. The transfer and annotation work can proceed alongside it.</p>
-  <h3>Where we are · 5 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <h3>Where we are · 7 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p><strong>R4, the first real-data comparisons of v5, started on 7 December.</strong> Colab had no TPU free that evening, so the main comparisons (facts B against A, the graph D against C, and the sign rules) run on three cheaper high-memory CPU machines of one model, overnight, for about 7 units instead of about 25<!-- src: docs/analysis_plan_v3.md -->. Kaggle runs the control graphs, the pumping-link policies, the sensitivity rows and the step-by-step ladder, and an L4 runs the older baseline models<!-- src: docs/v5_runs.md -->. Every machine downloads its own results and switches itself off at the end.</p>
+  <p><strong>Before any result exists</strong>, three things were fixed: the checks of Gate R4 (every seed complete, no wrong sign where a sign is required, every saved model rebuilt to within a hundredth of a millimetre)<!-- src: docs/gate_r4_checklist.md -->, the case studies and what-if questions that R5 will explain<!-- src: docs/analysis_plan_v3.md -->, and the black box's run settings; the black box starts by itself when the main runs are done<!-- src: docs/analysis_plan_v3.md -->.</p>
+  <h3>Earlier · 5 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
   <p><strong>The Roussillon side of Gate R2 passed on 28 November</strong> and the plan was tagged <code>analysis-plan-v3</code><!-- src: docs/v5_plan.md --> before any tuning. The first tuning blew up in about half of its fits; the cause was found (invented pumping years made mirror-image ramps the model could chase), those years are now held flat, and the re-tune finished with no blow-up in 96<!-- src: docs/hgnn_tuning_v5.md --> trials. Best validation scores: A 0.591, B 0.632, C 0.641, D 0.640<!-- src: docs/hgnn_tuning_v5.md --> (median NSE over 3 starts).</p>
   <p><strong>Gate R3 passed on 5 December.</strong> The twin had to be run again (its first run was lost before it was downloaded), and then D beat C in all 30<!-- src: docs/results_twin_v5.md --> practice worlds: see "Twin v2: the verdict" in the previous chapter. A helper on the laptop now downloads Colab results every 15 minutes and stops the machine at the end, whether or not a chat is open<!-- src: docs/notes/step16_v5.md -->.</p>
   <p><strong>The explanation and dashboard code is written and tested</strong> on practice runs and on the validation years only: the black box's explanations (gradients along a path, switching relations off, the mask search), the checks that compare both models' explanations, a what-if tool that replays the model with changed pumping or canal water, and a dashboard with a map, a question console and an explanation page<!-- src: docs/v5_plan.md -->. They wait for the real runs.</p>
   <h3>Next</h3>
   <ol>
-    <li>The real-data comparisons of R4 on Colab and Kaggle (about 840<!-- src: docs/v5_runs.md --> model fits) and the baselines, once Assil gives the go; the black box's tuning after he chooses its search space.</li>
-    <li>Then the explanations, case studies and what-if statements on the real runs (R5), and the dashboard on them (R6).</li>
+    <li>Read R4's results on 8 December: first the three Gate R4 checks, then the comparisons (all drought numbers are labelled exploratory, because v5 was designed after seeing v4's drought scores)<!-- src: docs/analysis_plan_v3.md -->.</li>
+    <li>The black box's tuning, about 12.5 hours on an L4, starts when the main runs end<!-- src: docs/analysis_plan_v3.md -->.</li>
+    <li>Then the explanations, the fixed case studies and the what-if statements on the real runs (R5), and the dashboard on them (R6).</li>
   </ol>
   <h3>The remaining phases</h3>
   <ol>
@@ -896,7 +900,6 @@
     <li><strong>The Track 1<!-- src: SESSION_HANDOFF.md --> pilot review.</strong> Open <code>data/interim/track1_review_pilot.xlsx</code><!-- src: SESSION_HANDOFF.md -->, read the Guide sheet, and accept or reject each statement with a reason.</li>
     <li><strong>The AGROVOC gold labels.</strong> Fill <code>data/interim/agrovoc_gold_worksheet.xlsx</code>, development codes first.</li>
     <li><strong>The dashboard's French questions.</strong> A worker translated the sixteen questions; read them in the query console (for example "puits W" or "piézomètre W").</li>
-    <li><strong>The black box's search space,</strong> when Gate R3 passes: the full space (about 34<!-- src: docs/notes/step16_v5.md --> units) or without its widest setting (about 23<!-- src: docs/notes/step16_v5.md -->).</li>
   </ul>
   <p class="nextlink"><a href="#decisions">Next: the decisions board</a></p>
 </section>
@@ -906,6 +909,12 @@
   <p class="chapter-no">Chapter 11</p>
   <h2>The decisions board</h2>
   <p class="short">The latest choices that settle how we test the model, followed by the earlier decisions.</p>
+  <h3>Starting R4 · 7 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">Which machines (changed)</div><div class="a">The main comparisons on three high-memory CPU machines of one model instead of one TPU (7 December).</div><p class="because">Why: no TPU was free at the start, and a CPU machine costs about six times less per fit<!-- src: docs/analysis_plan_v3.md -->; the results arrive overnight either way, and both sides of every comparison still run on the same kind of machine.</p></li>
+    <li><div class="q">Case studies chosen in advance</div><div class="a">The wells, summers and what-if questions that R5 will explain were written down before any result (NYLS-1 in 2024, the 2023 drop, the Millas canal well in 2023, the median and worst well of each layer, three what-if changes).</div><p class="because">Why: choosing examples after seeing which ones look good would make the explanations look better than they are<!-- src: docs/analysis_plan_v3.md -->.</p></li>
+    <li><div class="q">The black box's settings</div><div class="a">Its tuning uses the faster half-precision arithmetic it was priced with, its final runs use exactly the tuning's settings, 5 seeds; it starts by itself after the main runs.</div><p class="because">Why: the price Assil approved assumed these settings, and a competitor tuned one way and run another would not be a fair rival<!-- src: docs/analysis_plan_v3.md -->.</p></li>
+  </ul>
   <h3>Running the model · 28 November to 5 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
   <ul class="decisions">
     <li><div class="q">Invented pumping years</div><div class="a">Hold the invented (filled-in) pumping years flat and train normally.</div><p class="because">Why: hiding them from the gradient let declared and invented years form mirror-image ramps that the model chased; about half the first tuning's fits blew up. With flat years, none of 14<!-- src: docs/notes/step16_v5.md --> re-run fits did.</p></li>

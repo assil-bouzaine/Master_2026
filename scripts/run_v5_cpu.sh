@@ -253,9 +253,9 @@ if [[ -n ${STATUS_FILE:-} ]]; then
   : > "$STATUS_FILE" || exit 1
 fi
 for step in $STEPS; do
-  if [[ ${P5_DRYRUN:-0} == 1 && ( $step != p5_* || $step == p5_queue || $step == p5_M4_select ) ]]; then
+  if [[ ${P5_DRYRUN:-0} == 1 && ( $step != p5_* || $step == p5_queue || $step == p5_queue2 || $step == p5_M4_select ) ]]; then
     # A dry run must never start a fit: only the R4 blocks print their commands.
-    echo "P5_DRYRUN=1 accepts only R4 blocks (p5_ steps other than p5_queue and p5_M4_select), not $step" >&2
+    echo "P5_DRYRUN=1 accepts only R4 blocks (p5_ steps other than p5_queue, p5_queue2 and p5_M4_select), not $step" >&2
     exit 1
   fi
   echo "== $step"
@@ -293,6 +293,14 @@ PY
         echo "R4 is locked until Gate R3 and Assil's scope decision (docs/v5_runs.md)"
       else
         PFE_ALLOW_TRAIN=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 $PY -m scripts.p4_queue run           --steps "${P5_QUEUE_STEPS:?P5_QUEUE_STEPS names the R4 blocks}" --jobs "${P5_PARALLEL:-4}"           ${P5_SHARD:+--shard "$P5_SHARD"}
+      fi ;;
+    p5_queue2)
+      # A second queue in the same session (P5_QUEUE2_STEPS), for blocks that need an earlier step's output: p5_M4b
+      # after p5_M4_select, on the same runtime as M2's hard side, without a second runtime or a state upload.
+      if [[ ${P5_CONFIRMED:-0} != 1 ]]; then
+        echo "R4 is locked until Gate R3 and Assil's scope decision (docs/v5_runs.md)"
+      else
+        PFE_ALLOW_TRAIN=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 $PY -m scripts.p4_queue run           --steps "${P5_QUEUE2_STEPS:?P5_QUEUE2_STEPS names the R4 blocks of the second queue}" --jobs "${P5_PARALLEL:-4}"           ${P5_SHARD:+--shard "$P5_SHARD"}
       fi ;;
     p5_M4_select)
       PFE_DATASET=v5 $PY -m src.analysis.rq2_soft_select ;;

@@ -62,10 +62,17 @@ def test_locked_and_refused():
         fake = Path(directory) / "fake_python"
         fake.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(marker))}\n")
         fake.chmod(0o755)
-        result = run({"PY": str(fake), "P5_DRYRUN": "1", "P5_CONFIRMED": "1"}, "twin_v2")
-        assert result.returncode == 1 and "accepts only R4 blocks" in result.stderr, result.stderr
+        for step in ("twin_v2", "p5_queue", "p5_queue2", "p5_M4_select"):
+            result = run({"PY": str(fake), "P5_DRYRUN": "1", "P5_CONFIRMED": "1",
+                          "P5_QUEUE_STEPS": "p5_M2", "P5_QUEUE2_STEPS": "p5_M4b"}, step)
+            assert result.returncode == 1 and "accepts only R4 blocks" in result.stderr, (step, result.stderr)
+            assert not marker.exists(), step
+        # the second queue is locked like the first
+        result = run({"PY": str(fake), "P5_QUEUE2_STEPS": "p5_M4b"}, "p5_queue2")
+        assert result.returncode == 0 and "R4 is locked" in result.stdout, result.stdout + result.stderr
         assert not marker.exists()
-    print("  1-2. locked without P5_CONFIRMED; a dry run refuses non-R4 steps before starting anything")
+    print("  1-2. locked without P5_CONFIRMED (both queues); a dry run refuses non-R4 steps (the queues and the "
+          "RQ2 choice included) before starting anything")
 
 
 def test_m2_dry_run():

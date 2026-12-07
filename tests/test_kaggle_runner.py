@@ -296,9 +296,18 @@ def test_v5_bundle(root):
         assert not any("export_v4_" in name or name == "scripts/run_v4_cpu.sh" for name in names)
         settings = sorted((local.ROOT / "results/v5").glob("hgnn_*_tuning/best.json"))
         assert len(settings) == 4
+        # the frozen legacy selections staged by scripts/v5_from_v4.py (the CPU baselines read lgbm_noclim_tuned)
+        settings += [path for name in ("lgbm_noclim_tuned", "lstm_tuning", "ealstm_tuning", "stgnn_tuning",
+                                       "taccari_tuning")
+                     if (path := local.ROOT / "results/v5" / name / "best.json").is_file()]
         for path in settings:
             relative = path.relative_to(local.ROOT).as_posix()
             assert relative in names and z.read(relative) == path.read_bytes()
+        # the remote RQ2 choice (step p5_M4_select) reads the contrast configuration
+        assert "configs/phase5_contrasts.json" in names
+        # the Pastas reference (step pastas_trainobs) reads the daily SAFRAN files, also in a slim v5 bundle
+        daily = sorted((local.ROOT / "data/raw/safran").glob("sim2_66_[0-9]*.parquet"))
+        assert daily and all(path.relative_to(local.ROOT).as_posix() in names for path in daily)
         z.extractall(extracted)
     env = dict(os.environ, PY=sys.executable, STEPS="prepare_check", PFE_DATASET="v5",
                PYTHONPATH=str(extracted), PYTHONNOUSERSITE="1")

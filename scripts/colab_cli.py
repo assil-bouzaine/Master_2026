@@ -412,7 +412,7 @@ def status(name, stage):
     print(redact(output_text(ssh(name, command)).rstrip(), secret_values(job.get("env", {}))))
 
 
-def pull(name, stage, exclude=()):
+def pull(name, stage, exclude=(), interim_exclude=()):
     job = job_for(stage, required=True)
     kind = job["kind"]
     # A snapshot qualifies for a normal stop only if both clients were done
@@ -420,6 +420,11 @@ def pull(name, stage, exclude=()):
     # Final = the dispatcher has ended on Colab. The launcher cell stays alive afterwards on purpose
     # (keep-alive until this pull), so the local exec process is no longer part of the test.
     final = not remote_running(name, kind)
+    if not final:
+        # --interim-exclude: left out of snapshots taken while the job runs, never out of the final pull
+        # (2026-12-07: every 15-min snapshot of an R4 session would copy all contributions and checkpoints again,
+        # about 2.4 GB at the end, twice on disk per pull).
+        exclude = (*exclude, *interim_exclude)
     root, folder = PULL[kind]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     archive = stage / f"pull_{stamp}.tgz"
@@ -514,6 +519,9 @@ def main(argv=None):
         elif action == "pull":
             commands.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
                                   help="tar pattern of files to leave on Colab (repeatable)")
+            commands.add_argument("--interim-exclude", action="append", default=[], metavar="PATTERN",
+                                  help="tar pattern left out only while the job still runs; the final pull "
+                                       "takes everything (repeatable)")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.name):
         parser.error("NAME must start with a letter or digit and use only letters, digits, dots, underscores or hyphens")
@@ -536,7 +544,7 @@ def main(argv=None):
         elif args.action == "push-gpu":
             push_gpu(args.name, stage, args.steps, args.dataset, args.env)
         elif args.action == "pull":
-            pull(args.name, stage, exclude=args.exclude)
+            pull(args.name, stage, exclude=args.exclude, interim_exclude=args.interim_exclude)
         else:
             stop(args.name, stage, args.force)
 

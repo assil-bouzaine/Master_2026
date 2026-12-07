@@ -229,7 +229,10 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
     for path in routing_inputs:
         if not path.is_file():
             raise FileNotFoundError(f"required routing input is missing: {path}")
-    daily = [] if slim or dataset == "v5" else sorted((RAW / "safran").glob("sim2_66_[0-9]*.parquet"))
+    # v5: the daily SAFRAN files (≈ 15 MB, 1990–) always, because the Pastas reference (step pastas_trainobs) reads
+    # them; v4 keeps its rule (left out of slim bundles).
+    daily = ([] if slim and dataset == "v4"
+             else sorted((RAW / "safran").glob("sim2_66_[0-9]*.parquet")))
     results = V4 if dataset == "v4" else ROOT / "results" / dataset
     panels = sorted(p for p in (results / "_cache").glob("panel*.parquet")
                     if not slim or not p.match("panel_lu_*.parquet"))
@@ -243,8 +246,12 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
                *sorted((results / "_cache").glob("panel*.json"))]  # land-use identity records
     if dataset == "v4":
         include.extend([*sorted(V4.glob("*_tuning/best.json")), *sorted(V4.glob("*_tuned/best.json"))])
-    else:   # v5: the Hybrid-GNN v2 settings of src.models.tune_hgnn, read by the twin v2 (TWIN_V2_SETTINGS)
-        include.extend(sorted(results.glob("hgnn_*_tuning/best.json")))
+    else:
+        # v5: the Hybrid-GNN v2 settings of src.models.tune_hgnn (read by the R4 blocks and the twin v2), the frozen
+        # legacy selections staged by scripts/v5_from_v4.py (the CPU baselines' lgbm_noclim_tuned among them), and the
+        # contrast configuration that the remote step p5_M4_select reads (src/analysis/rq2_soft_select.py).
+        include.extend([*sorted(results.glob("*_tuning/best.json")), *sorted(results.glob("*_tuned/best.json")),
+                        ROOT / "configs" / "phase5_contrasts.json"])
     shutil.rmtree(ds, ignore_errors=True)
     ds.mkdir(parents=True)
     with zipfile.ZipFile(ds / "cpu_bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:

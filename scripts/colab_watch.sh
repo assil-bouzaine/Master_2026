@@ -18,7 +18,10 @@ deadline=$(( $(date +%s) + max_h * 3600 ))
 say "watching $name every ${interval}s, at most ${max_h} h"
 while :; do
   sleep "$interval"
-  $py -m scripts.colab_cli pull "$name" >> "$log" 2>&1; say "pull exit $?"
+  # Snapshots while the job runs leave out the per-seed contributions (rebuilt by replay, ~65 % of an R4 run's
+  # bytes); the final pull after the job has ended takes everything (colab_cli pull --interim-exclude).
+  $py -m scripts.colab_cli pull "$name" --interim-exclude 'contrib_seed_*.parquet' >> "$log" 2>&1
+  say "pull exit $?"
   if final; then
     say "final pull done, stopping $name"
     $py -m scripts.colab_cli stop "$name" >> "$log" 2>&1; say "stop exit $?"

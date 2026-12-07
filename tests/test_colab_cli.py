@@ -368,11 +368,16 @@ def test_pull_stop():
         run("pull", "cpu-job")
         refuses("stop", "cpu-job", contains="Pull after the job ends")
 
+        # --interim-exclude applies to snapshots of a running job only
+        run("pull", "cpu-job", "--interim-exclude", "contrib_seed_*.parquet", "--exclude", "fold_*/x")
+        assert fake.calls[-1][4] == ("tar czf - --exclude='fold_*/x' --exclude='contrib_seed_*.parquet' "
+                                     "-C /content work"), fake.calls[-1][4]
+
         fake.remote_pids = b""
-        run("pull", "cpu-job")
-        assert fake.calls[-2][4] == "tar czf - -C /content work"
+        run("pull", "cpu-job", "--interim-exclude", "contrib_seed_*.parquet")
+        assert fake.calls[-2][4] == "tar czf - -C /content work"    # the final pull takes everything
         assert fake.calls[-1][4] == f"touch {cli.PULLED_FLAG}"     # a final pull ends the keep-alive
-        assert shared_pull.call_count == 3
+        assert shared_pull.call_count == 4
         assert all(path.read_bytes() == fake.archive for path in cpu_stage.glob("pull_*.tgz"))
         job = json.loads((cpu_stage / "job.json").read_text())
         assert job["pull_after_exit"] and job["pull_utc"] > job["start_utc"]

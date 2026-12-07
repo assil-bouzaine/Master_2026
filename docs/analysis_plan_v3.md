@@ -404,3 +404,15 @@ Written on 2026-12-07 (Claude; the run settings of item 2c, as costed, before an
    chunk, read from its `best.json` (T120); R1 with 5 seeds for C and D, as in the approved estimate. One L4 session
    (`r4bb`) from a bundle whose code is exactly commit `ef926c9`, queued on 2026-12-07 to start when R4's Colab sessions
    (`r4m1`, `r4m2`, `r4m4`, `r4g`) have ended and been pulled (item 2c: after R4's Colab part).
+
+Decided by Assil on 2026-12-07, evening (AskUserQuestion, recommendation first; the recommended option), before Gate R4 is
+evaluated:
+
+9. **Replay tolerance across machines** (Gate R4 criterion 3; Gate R3 criterion 2's 1 × 10⁻⁵ m stays the aim).
+   - *What happened.* The first six real R4 checkpoints (`p5_M2_D_r1_lwo`, folds 0–2, seeds 0–1; Colab high-mem AMD EPYC 7B12),
+     rebuilt on the laptop with the same torch (2.14.1+cpu), reproduce their saved predictions within 1.0–1.4 × 10⁻⁵ m: 1–5 × 10⁻⁶
+     in model units (float32 rounding on another CPU), multiplied by the well's sd (largest at wells with sd 6–9 m). A real fault
+     shows in centimetres or more (the smoke run's canal-slot drift: 0.567 m).
+   - *Rule.* A checkpoint rebuilt on the machine type that made it must reproduce its predictions within 1 × 10⁻⁵ m; rebuilt on
+     another CPU (the laptop, for every R4 run), within **1 × 10⁻⁴ m** (0.1 mm). The gate reports the largest difference over all
+     seeds beside the verdict. Command: `PFE_DATASET=v5 python -m scripts.replay_check_v5 --tol 1e-4 --workers 3`.

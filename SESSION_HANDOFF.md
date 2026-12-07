@@ -207,6 +207,20 @@ session is not stored anywhere (`sudo -k` run at the end).
 
 ## Session log
 
+### 2026-12-08 (Claude Opus 5.5, from ≈ 00:05 local = 23:05 UTC on 12-07; "let's continue where we left off")
+- **R4 check at 23:07 UTC:** `r4g` (GPU baselines) finished; its watcher made the final pull at 21:59 UTC and stopped the
+  session; the importer copied all 18 runs (LSTM, distance ST-GNN, Taccari finals + regimes, Chronos-2 ×3) and the tuning
+  folders into `results/v5/`. Kaggle version 3 still RUNNING. Balance 89.82 units, rate 0.78/h (three high-mem sessions).
+- **Colab ssh outage ≈ 22:10–23:05 UTC:** every `colab exec` client lost its connection ("Connection was lost": r4m2 at
+  19:28 UTC, r4m1 and r4m4 at ≈ 22:29 UTC) and the watchers' pulls failed twice each (exit 255, then 1). Nothing lost: at
+  23:08 UTC ssh worked again, all three runtimes still exist, their runners are alive and **their keep-alive cells still
+  run** (the kernel process holds the two `launch.out` handles of the launcher cell), so the final-pull logic is intact
+  (`pull` decides "final" from the remote runner, not from the local exec client). Progress at 23:09 UTC: M1 11 of 24 jobs
+  done (8 running, 5 waiting; B's LWO folds take ≈ 203 min); M2 18 of 24 done (6 running, then the CPU baselines); M4a and
+  `p5_M4_select` done, M4b 11 done (6 running, 1 waiting).
+- **T128 (neon):** the dashboard's what-if tab (R6.1 tab 4), code only, tested on the smoke run with the test period
+  closed; brief `.agents/briefs/T128_dashboard_whatif_tab.md`. Sol not opened (no easy task tonight).
+
 ### 2026-12-05 (Claude Opus 5.5, from ≈ 18:00 local; details as written during the session)
 **Gate R3 PASSED (2026-12-05 ≈ 21:50 local):** twin v2 base cell, D below C in 30 of 30 worlds (p = 9.3e-10); `docs/results_twin_v5.md`, `docs/gate_r3_checklist.md`, step 16 note. The slices finished at 22:04 UTC (≈ 23:04 local); the watcher pulled at 22:10 UTC and stopped `dg` (balance 102.93 units); `twin_v2_report` rerun with both runs, the slices read in the step 16 note (D below C in 10 of 10 at π 0.1, π 0.5 and independent timing; 9 of 10 in G, margin 0.024) and committed. **Decided by Assil ≈ 21:55 local:** R4 starts **tomorrow morning (2026-12-06)** with the launch sheet (`docs/v5_runs.md` §7: Colab TPU `r4a` for M1, M2, M4a with a watcher; Kaggle for K_ref, M3, M5, M6, L); the black box gets the **full search space** after R4's Colab part (plan v3 §9 item 2c). Nothing more runs tonight except the twin's slices.
 

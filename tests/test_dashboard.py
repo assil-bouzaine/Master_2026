@@ -12,6 +12,7 @@ load averages beside timings help identify a busy measurement.
 """
 from datetime import date
 import json
+import math
 import os
 from pathlib import Path
 import resource
@@ -27,9 +28,10 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from src.config import DATASET, DATASET_DIR, ROOT
-from src.dashboard import cq_cards, data, explain_tab
-from src.explain import contributions, report, result_graph
+from src.dashboard import cq_cards, data, explain_tab, whatif_tab
+from src.explain import contributions, cropscenario, report, result_graph, whatif
 from src.kg import cq
+from src.models import hybrid_gnn as H
 
 
 APP = ROOT / "src" / "dashboard" / "app.py"
@@ -499,6 +501,341 @@ def test_explanations(store, disk_store):
               f"queries={disk_timings['queries']:.1f} ms; answers equal memory")
 
 
+def test_whatif_runs_and_guard():
+    t0 = perf_counter()
+    smoke = ROOT / "results/v5/_smoke/hgnn_D"
+    # Empty run root: tab 4 shows just the one info line, matching tab 2.
+    with TemporaryDirectory() as tmp:
+        with patch.object(data, "RUN_ROOT", Path(tmp)):
+            empty_app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert_clean(empty_app)
+        tab4 = empty_app.tabs[3]
+        assert [i.value for i in tab4.info] == [explain_tab.TEXT["en"]["none"]]
+        assert not tab4.selectbox and not tab4.button and not tab4.dataframe
+
+    app = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert_clean(app)
+    assert str(smoke) in [r["path"] for r in data.explanation_runs()]
+    app.selectbox(key="whatif_run").set_value(str(smoke)).run()
+    assert [w.value for w in app.tabs[3].warning] == [explain_tab.TEXT["en"]["smoke"]]
+    assert any(whatif_tab.TEXT["en"]["guard"] in i.value for i in app.tabs[3].info)
+    assert app.date_input(key="whatif_target_start").value == date(2020, 6, 1)
+    assert app.date_input(key="whatif_target_end").value == date(2020, 9, 30)
+
+    # Stored 2023/2024 scenarios are listed but disabled with reason while test period is closed.
+    stored_labels = app.selectbox(key="whatif_stored").options
+    stored_ids = {e["id"] for e in whatif_tab.cached_stored_scenarios()}
+    locked_expected = {
+        "pliocene_dw_cut15_2024",
+        "tet_canal_2022_level_2023",
+        "millas_orchard_to_vine_20ha_2023",
+    }
+    assert locked_expected.issubset(stored_ids)
+    assert sum(whatif_tab.TEXT["en"]["stored_locked_tag"] in lbl for lbl in stored_labels) >= len(locked_expected)
+
+    with patch.object(whatif, "run_scenario", side_effect=AssertionError("whatif must not run")) as wi_run, \
+         patch.object(cropscenario, "run_crop_scenario", side_effect=AssertionError("crop must not run")) as cs_run, \
+         patch.object(H, "prepare", side_effect=AssertionError("prepare must not run")) as prep_fn:
+        for sid in sorted(locked_expected):
+            app.selectbox(key="whatif_stored").set_value(sid).run()
+            assert not app.exception
+            assert app.button(key="run_whatif").disabled
+            assert any("2022-04-30" in e.value for e in app.tabs[3].error), (sid, [e.value for e in app.tabs[3].error])
+            assert not app.tabs[3].dataframe
+
+        # Target window past 2022-04-30 refused in both languages with zero computation.
+        app.selectbox(key="whatif_stored").set_value("pliocene_dw_cut15").run()
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            app.date_input(key="whatif_target_end").set_value(date(2022, 5, 1)).run()
+            assert not app.exception
+            assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT[lang]["guard"]]
+            assert app.button(key="run_whatif").disabled
+            assert not app.tabs[3].dataframe
+            assert len(app.tabs[0].dataframe) == 4
+
+        # Custom scenario period past 2022-04-30 is also refused with zero calls.
+        app.selectbox(key="language").set_value("English").run()
+        app.date_input(key="whatif_target_end").set_value(date(2020, 9, 30)).run()
+        app.radio(key="whatif_source").set_value("custom").run()
+        app.date_input(key="whatif_custom_end").set_value(date(2022, 5, 1)).run()
+        assert not app.exception and app.button(key="run_whatif").disabled
+        assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT["en"]["guard"]]
+
+        # Custom scenario validation errors surface the engine's own message.
+        app.date_input(key="whatif_custom_end").set_value(date(2020, 9, 30)).run()
+        app.radio(key="whatif_custom_kind").set_value("crop").run()
+        app.selectbox(key="whatif_crop_alt").set_value(app.selectbox(key="whatif_crop_base").value).run()
+        assert not app.exception
+        assert app.button(key="run_whatif").disabled
+        assert any("must differ" in e.value for e in app.tabs[3].error)
+        assert wi_run.call_count == cs_run.call_count == prep_fn.call_count == 0
+
+    # Custom crop dict builder labels both user assumptions ExpertHypothesis with no source,
+    # and multi-seed weekly figures render a min-max band while 1-seed renders only the median.
+    multi_crop = whatif_tab.build_custom_crop_scenario(
+        "10906X0039/C2-1",
+        "orchard_deciduous",
+        "vine",
+        20.0,
+        whatif_tab.parse_gw_shares("0.0, 0.5, 1.0", "en"),
+        0.25,
+        "HeadChangeAtWell",
+        ("2020-06-01", "2020-09-30"),
+    )
+    assert multi_crop["id"].startswith("custom_crop_")
+    assert multi_crop["assumptions"]["water_source_share"]["value"] == [0.0, 0.5, 1.0]
+    assert multi_crop["assumptions"]["water_source_share"]["evidence_kind"] == "ExpertHypothesis"
+    assert multi_crop["assumptions"]["water_source_share"]["source"] is None
+    assert multi_crop["assumptions"]["return_flow_fraction"]["evidence_kind"] == "ExpertHypothesis"
+    assert multi_crop["assumptions"]["return_flow_fraction"]["source"] is None
+    assert whatif_tab.diverging_color(0.0, 1.0) == list(whatif_tab.MID_RGB)
+    assert whatif_tab.diverging_color(1.0, 1.0) == list(whatif_tab.POS_RGB)
+    assert whatif_tab.diverging_color(-1.0, 1.0) == list(whatif_tab.NEG_RGB)
+    wks_syn = pd.date_range("2020-06-07", periods=3, freq="W-SUN")
+    fig1 = whatif_tab.weekly_head_figure(
+        {"codes": ["W0"], "weeks": wks_syn, "seeds": [0], "delta_head_m": [[[0.1, 0.2, 0.3]]]},
+        "W0", ("2020-06-01", "2020-09-30"), "en",
+    )
+    fig2 = whatif_tab.weekly_head_figure(
+        {"codes": ["W0"], "weeks": wks_syn, "seeds": [0, 1], "delta_head_m": [[[0.1, 0.2, 0.3]], [[0.2, 0.3, 0.4]]]},
+        "W0", ("2020-06-01", "2020-09-30"), "fr",
+    )
+    assert len(fig1.data) == 1 and len(fig2.data) == 3
+    print(f"  10. what-if runs & guard ({perf_counter() - t0:.2f} s): smoke labelled, empty root = info line, "
+          "2023/2024 stored disabled, >2022-04-30 refused in EN/FR with 0 calls, engine validation & ExpertHypothesis checked")
+
+
+def test_whatif_stored_pumping(base_prep):
+    t0 = perf_counter()
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    target = ("2020-06-01", "2020-09-30")
+    whatif_tab.cached_whatif_run.clear()
+
+    app = AppTest.from_file(str(APP), default_timeout=180).run()
+    app.selectbox(key="whatif_run").set_value(str(run)).run()
+    app.radio(key="whatif_source").set_value("stored").run()
+    app.selectbox(key="whatif_stored").set_value("pliocene_dw_cut15").run()
+    began = perf_counter()
+    app.button(key="run_whatif").click().run()
+    run_s = perf_counter() - began
+    assert_clean(app)
+
+    direct = whatif.run_scenario(
+        run, "pliocene_dw_cut15", target, dataset="v5", allow_test_period=False, baseline_prep=base_prep
+    )
+    exp_conn = direct["by_well"][direct["by_well"]["connected"]].reset_index(drop=True)
+    exp_unconn = direct["by_well"][~direct["by_well"]["connected"]].reset_index(drop=True)
+
+    # Switching languages must reuse cached results with zero recomputation.
+    with patch.object(whatif, "run_scenario", side_effect=AssertionError("uncached whatif run")):
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            assert_clean(app)
+            tab4 = app.tabs[3]
+            tables = [d.value for d in tab4.dataframe]
+            conn_tbl = next(t for t in tables if "rank" in t.columns)
+            unconn_tbl = next(t for t in tables if "status" in t.columns)
+
+            assert conn_tbl["rank"].tolist() == exp_conn["rank"].astype(int).tolist()
+            assert conn_tbl["code_bss"].tolist() == exp_conn["code_bss"].tolist()
+            for col in ("delta_head_median_m", "delta_head_min_m", "delta_head_max_m", "delta_head_mean_m"):
+                assert all(
+                    math.isclose(a, b, rel_tol=0.0, abs_tol=1e-12)
+                    for a, b in zip(conn_tbl[col], exp_conn[col])
+                ), col
+            for ch in direct["channels"]:
+                col = f"delta_ch_{ch}_mean_m"
+                assert col in conn_tbl.columns
+                assert all(
+                    math.isclose(a, b, rel_tol=0.0, abs_tol=1e-12)
+                    for a, b in zip(conn_tbl[col], exp_conn[col])
+                ), col
+            ch_cols = [f"delta_ch_{ch}_mean_m" for ch in direct["channels"]]
+            max_ch_err = float((conn_tbl[ch_cols].sum(axis=1) - conn_tbl["delta_head_mean_m"]).abs().max())
+            assert max_ch_err <= direct["channel_check"]["tol_m"]
+
+            assert unconn_tbl["code_bss"].tolist() == exp_unconn["code_bss"].tolist()
+            assert (unconn_tbl["status"] == whatif.NOT_CONNECTED_NOTE[lang]).all()
+            assert not any("no effect" in s.lower() for s in unconn_tbl["status"])
+
+            assert any(direct["caveat"][lang] in i.value for i in tab4.info)
+            md_text = "\n".join(m.value for m in tab4.markdown)
+            for stmt in direct["assumptions"][lang]:
+                assert stmt in md_text
+            for line in whatif.format_report(direct, lang=lang).splitlines():
+                if line.startswith(("Timing:", "Durée :")):
+                    continue
+                assert line in md_text, line
+            app_res = app.session_state["whatif_answer"][1]["result"]
+            assert whatif.format_report(app_res, lang=lang) in md_text
+            assert len(tab4.get("plotly_chart")) == 1
+
+            # Strict map JSON check: 65 wells, unconnected grey, no NaN.
+            def refuse_constant(value):
+                raise AssertionError(f"invalid map JSON: {value}")
+            deck = json.loads(tab4.get("deck_gl_json_chart")[0].proto.json, parse_constant=refuse_constant)
+            points = deck["layers"][0]["data"]
+            assert len(points) == 65
+            conn_set = set(exp_conn["code_bss"])
+            for pt in points:
+                if pt["code_bss"] not in conn_set:
+                    assert pt["color"] == data.GREY
+                else:
+                    assert pt["spread_text"] == whatif_tab.TEXT[lang]["one_seed"]
+
+        # Picking another connected well updates the weekly chart without re-running.
+        if len(exp_conn) > 1:
+            second = exp_conn.loc[1, "code_bss"]
+            app.selectbox(key="whatif_weekly_well_pliocene_dw_cut15").set_value(second).run()
+            assert_clean(app)
+
+    print(f"  11. stored pliocene_dw_cut15 ({perf_counter() - t0:.2f} s; button {run_s:.2f} s): "
+          f"{len(exp_conn)} connected + {len(exp_unconn)} unconnected match direct whatif.run_scenario in EN/FR; "
+          "map, channel sum, weekly chart & cache verified")
+
+
+def test_whatif_custom_canal(base_prep):
+    t0 = perf_counter()
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    target = ("2020-06-01", "2020-09-30")
+    whatif_tab.cached_whatif_run.clear()
+
+    app = AppTest.from_file(str(APP), default_timeout=180).run()
+    app.selectbox(key="whatif_run").set_value(str(run)).run()
+    app.radio(key="whatif_source").set_value("custom").run()
+    app.radio(key="whatif_custom_kind").set_value("canal").run()
+    app.multiselect(key="whatif_canal_basins").set_value(["canal:Tet"]).run()
+    app.slider(key="whatif_canal_factor").set_value(1.2).run()
+    app.date_input(key="whatif_custom_start").set_value(date(2020, 6, 1)).run()
+    app.date_input(key="whatif_custom_end").set_value(date(2020, 9, 30)).run()
+    began = perf_counter()
+    app.button(key="run_whatif").click().run()
+    run_s = perf_counter() - began
+    assert_clean(app)
+
+    direct = whatif.run_scenario(
+        run, "tet_canal_plus20", target, dataset="v5", allow_test_period=False, baseline_prep=base_prep
+    )
+    exp_conn = direct["by_well"][direct["by_well"]["connected"]].reset_index(drop=True)
+    exp_unconn = direct["by_well"][~direct["by_well"]["connected"]].reset_index(drop=True)
+
+    tab4 = app.tabs[3]
+    tables = [d.value for d in tab4.dataframe]
+    conn_tbl = next(t for t in tables if "rank" in t.columns)
+    unconn_tbl = next(t for t in tables if "status" in t.columns)
+    assert conn_tbl["rank"].tolist() == exp_conn["rank"].astype(int).tolist()
+    assert conn_tbl["code_bss"].tolist() == exp_conn["code_bss"].tolist()
+    for col in ("delta_head_median_m", "delta_head_min_m", "delta_head_max_m", "delta_ch_canal_mean_m"):
+        assert all(
+            math.isclose(a, b, rel_tol=0.0, abs_tol=1e-12)
+            for a, b in zip(conn_tbl[col], exp_conn[col])
+        ), col
+    assert unconn_tbl["code_bss"].tolist() == exp_unconn["code_bss"].tolist()
+    assert app.session_state["whatif_answer"][1]["result"]["scenario"]["id"].startswith("custom_canal_")
+    print(f"  12. custom canal == tet_canal_plus20 ({perf_counter() - t0:.2f} s; button {run_s:.2f} s): "
+          f"{len(exp_conn)} connected wells match stored file exactly")
+
+
+def test_whatif_stored_crop(store, base_prep):
+    t0 = perf_counter()
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    target = ("2020-06-01", "2020-09-30")
+    whatif_tab.cached_crop_run.clear()
+    whatif_tab.cached_cq16_facts.clear()
+
+    app = AppTest.from_file(str(APP), default_timeout=180).run()
+    app.selectbox(key="whatif_run").set_value(str(run)).run()
+    app.radio(key="whatif_source").set_value("stored").run()
+    app.selectbox(key="whatif_stored").set_value("millas_orchard_to_vine_20ha").run()
+    began = perf_counter()
+    app.button(key="run_whatif").click().run()
+    run_s = perf_counter() - began
+    assert_clean(app)
+
+    direct = cropscenario.run_crop_scenario(
+        run, "millas_orchard_to_vine_20ha", target=target, dataset="v5",
+        allow_test_period=False, baseline_prep=base_prep,
+    )
+    g_cq, refs = cropscenario.build_cq16_graph(direct, store=store)
+    direct_cq16 = cropscenario.query_cq16(g_cq, refs, base_store=store)
+    exp_var = direct["variants"][0]
+    exp_conn = exp_var["by_well"][exp_var["by_well"]["connected"]].reset_index(drop=True)
+    exp_unconn = exp_var["by_well"][~exp_var["by_well"]["connected"]].reset_index(drop=True)
+
+    with patch.object(cropscenario, "run_crop_scenario", side_effect=AssertionError("uncached crop run")), \
+         patch.object(cropscenario, "query_cq16", side_effect=AssertionError("uncached CQ16")):
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            assert_clean(app)
+            tab4 = app.tabs[3]
+            tables = [d.value for d in tab4.dataframe]
+            md_text = "\n".join(m.value for m in tab4.markdown)
+            cap_text = "\n".join(c.value for c in tab4.caption)
+
+            assert any(direct["caveat"][lang] in i.value for i in tab4.info)
+            assert direct["eligibility"][f"reason_{lang}"] in md_text
+
+            # Weekly demand table matches direct engine demand.
+            dem_tbl = next(t for t in tables if "delta_demand_m3" in t.columns)
+            assert_frame_equal(
+                dem_tbl.reset_index(drop=True),
+                direct["demand"]["weekly"][["week", "demand_base_m3", "demand_alt_m3", "delta_demand_m3"]].reset_index(drop=True),
+            )
+
+            # Pathway table matches potential/applied abstraction, clipping, and return flow marked not simulated.
+            pw_tbl = next(t for t in tables if "abstraction_change_potential_m3" in t.columns)
+            assert len(pw_tbl) == 1
+            for field in (
+                "delta_demand_m3",
+                "abstraction_change_potential_m3",
+                "abstraction_change_routed_requested_m3",
+                "abstraction_change_applied_m3",
+                "clipped_m3",
+                "return_flow_change_m3",
+            ):
+                assert math.isclose(float(pw_tbl.loc[0, field]), float(exp_var[field]), rel_tol=0.0, abs_tol=1e-9), field
+            assert pw_tbl.loc[0, "return_flow_status"] == cropscenario.RETURN_FLOW_NOTE[lang]
+
+            # Per-share connected & unconnected well tables match direct engine output.
+            conn_tbl = next(t for t in tables if "ranking_score" in t.columns)
+            unconn_tbl = next(t for t in tables if list(t.columns) == ["code_bss", "libelle_pe", "status", "delta_head_median_m"])
+            assert conn_tbl["rank"].tolist() == exp_conn["rank"].astype(int).tolist()
+            assert conn_tbl["code_bss"].tolist() == exp_conn["code_bss"].tolist()
+            for col in ("delta_head_median_m", "delta_head_min_m", "delta_head_max_m", "ranking_score"):
+                assert all(
+                    math.isclose(a, b, rel_tol=0.0, abs_tol=1e-12)
+                    for a, b in zip(conn_tbl[col], exp_conn[col])
+                ), col
+            assert unconn_tbl["code_bss"].tolist() == exp_unconn["code_bss"].tolist()
+            assert (unconn_tbl["status"] == whatif.NOT_CONNECTED_NOTE[lang]).all()
+
+            # CQ16 table matches direct query_cq16 rows & status; query time in ms shown; collapsed expanders.
+            cq16_tbl = next(t for t in tables if "potentialAbstractionChangeM3" in t.columns)
+            status_tbl = next(t for t in tables if "resultCount" in t.columns)
+            same_rows(cq16_tbl, data.display_table(direct_cq16["scenario_rows"]))
+            same_rows(status_tbl, data.display_table([v["status"] for v in direct_cq16["by_variant"].values()]))
+            assert " ms" in cap_text and "potentialAbstractionChangeM3" in cap_text
+            assert cropscenario.format_report(direct, lang=lang) in md_text
+            assert len([e for e in tab4.expander if not e.proto.expanded]) == 2
+
+    # Failures inside tab 4 stay local and leave tabs 1-3 intact.
+    with patch.object(whatif_tab, "cached_cq16_facts", side_effect=RuntimeError("intentional CQ16 failure")):
+        app.button(key="run_whatif").click().run()
+    assert not app.exception and any("intentional CQ16 failure" in e.value for e in app.tabs[3].error)
+    assert any("ranking_score" in d.value.columns for d in app.tabs[3].dataframe)
+    assert len(app.tabs[0].dataframe) == 4
+
+    with patch.object(whatif_tab, "cached_crop_run", side_effect=RuntimeError("intentional crop failure")):
+        app.button(key="run_whatif").click().run()
+    assert not app.exception and any("intentional crop failure" in e.value for e in app.tabs[3].error)
+    assert not app.tabs[3].dataframe and len(app.tabs[0].dataframe) == 4
+
+    print(f"  13. stored millas_orchard_to_vine_20ha ({perf_counter() - t0:.2f} s; button {run_s:.2f} s): "
+          f"eligibility, demand, ΔA/ΔR, {len(exp_conn)} connected wells & CQ16 rows/status match direct calls in EN/FR; "
+          "cache & isolated errors verified")
+
+
 def main():
     start = perf_counter()
     assert DATASET == "v5", "set PFE_DATASET=v5"
@@ -515,7 +852,14 @@ def main():
         test_explanation_runs()
         test_explanation_window_guard()
         test_explanations(store, disk_store)
-    print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s (target about 240 s)")
+        smoke_run = ROOT / "results/v5/_smoke/hgnn_D"
+        smoke_cfg = json.loads((smoke_run / "config.json").read_text(encoding="utf-8"))
+        base_prep = H.prepare(H.args_from_config(smoke_cfg), verbose=False)
+        test_whatif_runs_and_guard()
+        test_whatif_stored_pumping(base_prep)
+        test_whatif_custom_canal(base_prep)
+        test_whatif_stored_crop(store, base_prep)
+    print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s")
 
 
 if __name__ == "__main__":

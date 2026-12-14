@@ -73,9 +73,9 @@ epochs and one seed; it only checks the pipeline's structure.
 The well picker is the same core-first list of 65 wells used by the Map tab,
 with NYLS-1 selected by default. Dates default to 2020-06-01 → 2020-09-30.
 **Every window ending after 2022-04-30 is refused before any computation.**
-`src/dashboard/explain_tab.py:TEST_WINDOWS_OPEN` stays `False` until the lead
-switches it after Gate R3. No v5 test-period score is computed by this tab.
-The What-if tab still awaits the R4/R5 model runs.
+The Explanations and What-if tabs share `src/dashboard/explain_tab.py:TEST_WINDOWS_OPEN`,
+which stays `False` until the lead switches it after Gate R3. No v5 test-period
+score or post-2022-04-30 scenario replay is computed while it is closed.
 
 Press **Build explanation** to use `build_report_data` with its default
 average-year forcing reference. The tab shows observed and saved simulated
@@ -110,6 +110,76 @@ data. Restart the app or clear Streamlit's cache after replacing a run's
 files. The build timing measures the last button press, including cache
 lookups when results already exist. Failures show their messages inside the
 tab. A provenance or hydrograph failure still allows the report to appear.
+
+The What-if tab (`src/dashboard/whatif_tab.py`) drives the two reviewed scenario
+engines (`src/explain/whatif.py` for pumping and canal interventions;
+`src/explain/cropscenario.py` for CQ16 crop-change scenarios) over the same
+Hybrid-GNN v2 runs discovered by `data.explanation_runs()`. An empty run root
+produces just one info line, and `_smoke/hgnn_D` carries the same
+**smoke run: structure only, numbers meaningless** label and warning banner.
+Both target windows and scenario periods ending after `2022-04-30` are refused
+while `explain_tab.TEST_WINDOWS_OPEN` is `False`, and `allow_test_period` is
+always forwarded from that single switch.
+
+Users choose between **Stored scenario** and **Build your own**:
+
+- **Stored scenarios** come from `whatif.list_scenarios()` and
+  `cropscenario.list_crop_scenarios()`, showing each scenario's kind, period and
+  assumptions in the chosen language before running. Pre-registered 2023/2024
+  scenarios (`pliocene_dw_cut15_2024`, `tet_canal_2022_level_2023`,
+  `millas_orchard_to_vine_20ha_2023`) are listed with a disabled notice and
+  blocked from running while the test period is closed.
+- **Build your own** builds a scenario dict with a deterministic hash ID,
+  fixed-template EN/FR titles and assumptions, and validates every dict through
+  `whatif.load_scenario` or `cropscenario.load_crop_scenario` (surfacing the
+  engine's own validation error message on invalid inputs; never writing to
+  `configs/scenarios/`, `results/` or `data/`):
+  - *Pumping:* multiselects populated from the v5 facility tables (groundwater
+    uses, rank-1 attributed unit groups, and the engine's valid confidence
+    levels `confident`/`probable`/`possible`), optional core-first centre well
+    with a radius slider (km), multiplicative factor slider (`0.0–1.5`, step
+    `0.05`, default `0.85`), and scenario period.
+  - *Canal:* export canal basins (`canal:Agly`, `canal:Reart`, `canal:Tech`,
+    `canal:Tet`), multiplicative factor slider (`0.0–2.0`, default `1.20`), and
+    period.
+  - *Crop change (CQ16):* core-first zone well, baseline and alternative crop
+    classes loaded from `configs/lu_crop_classes.csv`, substituted area (ha),
+    single or comma-separated groundwater share(s), return-flow fraction,
+    CQ16 ranking metric (`HeadChangeAtWell`, `HeadChangePerHectare`,
+    `TotalHeadChange`), and period. Both user-supplied assumptions carry
+    `evidence_kind: "ExpertHypothesis"` and never an external source.
+
+Press **Run what-if scenario** to replay the selected checkpoint (measured on
+the 1-seed smoke run at ≈ 16–18 s on a first run, and ≈ 8–10 s once the
+unchanged baseline preparation is cached per run; results are cached with
+`st.cache_data` per run, sorted scenario JSON, target window and ranking
+direction). Results display, in order:
+
+1. The engine's caveat and every assumption in the chosen language above all
+   numbers.
+2. A 65-well PyDeck spatial impact map: connected wells use a symmetric
+   diverging scale centred at `0 m` (red negative to blue positive) with a
+   numeric legend; unconnected wells (and the 1 outside-plain well absent from
+   the 64-well model, `BSS003IGLM/X`) appear in grey. Tooltips show the well,
+   status, rank, median head change, seed min–max spread (or `"one seed: no
+   spread"`), and routed input changes.
+3. The ranked table of connected wells (rank, well, median/mean/min/max head
+   change, seed spread, moved pathways, routed input deltas, and additive
+   per-channel mean changes), followed by the unconnected wells under the
+   engine's exact status (`"not connected to the changed drivers in this
+   graph"` / `"non relié aux forçages modifiés dans ce graphe"`, never `"no
+   effect"`), and the one-line channel sum check (`channel_check`).
+4. A Plotly weekly head-change chart for a picked connected well over the
+   target window (median line with seed min–max band when `n_seeds > 1`).
+5. For crop scenarios: the zone eligibility verdict and reason, weekly and
+   total LU-3 irrigation demand change, one separate block per groundwater
+   share (no shared ranking across shares) showing potential vs routed
+   requested vs applied abstraction change (with clipped volume) separately from
+   return-flow change marked `"not simulated"`, and a collapsed CQ16 section
+   running `build_cq16_graph` + `validate_cq16_graph` + `query_cq16` with
+   timings in ms (noting the T121 rename: `potentialAbstractionChangeM3` is the
+   potential abstraction change before clipping).
+6. The engine's full `format_report` output in a collapsed section.
 
 The Queries tab has one expandable card for each CQ1–CQ16. English titles
 copy the catalogue in `docs/competency_questions.md` §3. The French question
@@ -176,9 +246,12 @@ PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m tests.test_store
 
 These checks read real v5 data and use Streamlit's headless AppTest. They
 compare smoke-window explanation numbers and CQ10 answers with direct
-pipeline calls in both languages, reject test dates without computation,
+pipeline calls in both languages, compare stored pumping (`pliocene_dw_cut15`),
+custom canal (`tet_canal_plus20` settings) and stored crop-change
+(`millas_orchard_to_vine_20ha` + CQ16) tab 4 results with direct engine calls,
+reject test dates and disabled 2023/2024 scenarios without computation,
 and verify empty runs, caching and isolated failures. The module prints its
-total time (target about four minutes) and the smoke-button time. It does
+total time (about 160 s on the laptop) and individual tab timings. It does
 not fit a model or run the slow full CQ test suite. The latency check runs
 all 40 active console query files with their default parameters twice in
 memory, prints the slowest five on each pass with `os.getloadavg()`, and

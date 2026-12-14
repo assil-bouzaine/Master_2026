@@ -1,7 +1,7 @@
-"""Explore observed wells and the read-only knowledge graph (v5 plan R6.1).
+"""Explore observed wells, explanations, KG queries and what-if scenarios (v5 plan R6.1).
 
 Run with PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py.
-The explanation tab is limited to validation windows until Gate R3 passes.
+The explanation and what-if tabs are limited to validation windows until Gate R3 passes.
 """
 from pathlib import Path
 import argparse
@@ -22,7 +22,7 @@ import pyoxigraph as ox
 import streamlit as st
 
 from src.config import DATASET
-from src.dashboard import cq_cards, data, explain_tab
+from src.dashboard import cq_cards, data, explain_tab, whatif_tab
 from src.kg import cq
 
 
@@ -33,7 +33,6 @@ TEXT = {
         "roussillon": "Roussillon (France)", "manouba": "Manouba (Tunisia)",
         "tabs": ["Map", "Explanations", "Queries", "What-if"],
         "manouba_info": "The Manouba graph is not built yet (it waits for the aquifer papers).",
-        "scenario_wait": "The what-if simulator needs the R4/R5 model runs.",
         "well": "Well", "unit": "Unit", "choose_unit": "Select a unit", "year": "Year", "policy": "Export policy",
         "radius": "Search radius (m)", "window": "Training window", "pair": "Well pair",
         "start": "Period start", "end": "Period end", "yearStart": "First season year",
@@ -74,7 +73,6 @@ TEXT = {
         "roussillon": "Roussillon (France)", "manouba": "Manouba (Tunisie)",
         "tabs": ["Carte", "Explications", "Requêtes", "Scénarios"],
         "manouba_info": "Le graphe de Manouba n’est pas encore construit (il attend les articles sur l’aquifère).",
-        "scenario_wait": "Le simulateur de scénarios nécessite les simulations R4/R5 du modèle.",
         "well": "Puits", "unit": "Unité", "choose_unit": "Sélectionner une unité", "year": "Année", "policy": "Politique d’export",
         "radius": "Rayon de recherche (m)", "window": "Fenêtre d’apprentissage", "pair": "Paire de puits",
         "start": "Début de la période", "end": "Fin de la période", "yearStart": "Première année de saison",
@@ -340,7 +338,7 @@ def main():
     with tabs[2]:
         queries_tab(store, table, text, language)
     with tabs[3]:
-        st.info(text["scenario_wait"])
+        whatif_tab.render(store, table, text, language, well_picker)
 
 
 if __name__ == "__main__":

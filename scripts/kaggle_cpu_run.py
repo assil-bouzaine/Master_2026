@@ -275,6 +275,11 @@ def main():
         skipped = [s for s in steps.split() if "ealstm" in s]
         steps = " ".join(s for s in steps.split() if s not in skipped)
     log(f"{env['JOBS']} CPUs; steps {steps}; budget {BUDGET_H} h")
+    # Kaggle chooses the machine; record its CPU model so a resumed block's fits can be told apart from the first
+    # session's (one machine type per contrast, docs/v5_runs.md; 2026-12-14: version 3's model was not recorded).
+    model = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                  if line.startswith("model name")), "unknown") if Path("/proc/cpuinfo").exists() else "unknown"
+    log(f"CPU model: {model}")
     stop = threading.Event()
     sync = threading.Thread(target=sync_loop, args=(stop,), daemon=True)
     sync.start()

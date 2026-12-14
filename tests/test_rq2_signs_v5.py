@@ -227,6 +227,24 @@ def test_invalid_support():
     print("  6. malformed gains, flags, well support and inconsistent fold seeds fail closed")
 
 
+def test_response_model_run_skipped():
+    """Ladder rung 1 (v4's response model, no "model" key, a "mode") is skipped with its reason, never counted and
+    never an error; the Hybrid-GNN v2 runs beside it are counted as usual."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        make_run(root, "p5_M2_D_r1")
+        rung1 = root / "p5_L1_r1"
+        rung1.mkdir()
+        (rung1 / "config.json").write_text(json.dumps({"mode": "pooled", "signs": "gate3", "seeds": [0, 1],
+                                                       "arm": "D", "run": "p5_L1_r1"}))
+        status, output, report, calls = invoke(root, [])
+        assert status == 0, output
+        assert "SKIP not a Hybrid-GNN v2 run: p5_L1_r1" in output and "ERROR" not in output
+        text = report.read_text()
+        assert "p5_L1_r1" in text and "p5_M2_D_r1" in text
+    print("  7. a response-model run (ladder rung 1) is skipped with its reason; hybrid runs are still counted")
+
+
 if __name__ == "__main__":
     started = time.perf_counter()
     # Any accidental unpatched real preparation is a test failure.
@@ -237,4 +255,5 @@ if __name__ == "__main__":
         test_incomplete_and_discovery()
         test_free_canal_and_references()
         test_invalid_support()
+        test_response_model_run_skipped()
     print(f"test_rq2_signs_v5: all checks passed ({time.perf_counter() - started:.2f}s)")

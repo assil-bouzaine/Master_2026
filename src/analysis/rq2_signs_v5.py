@@ -27,6 +27,17 @@ class IncompleteRun(ValueError):
     """Missing files must skip the whole run, rather than shrink support."""
 
 
+class NotHybridRun(ValueError):
+    """A run of another model (ablation ladder rung 1: v4's response model on v5 data, ``p5_L1_r1``) has no
+    Hybrid-GNN v2 gain table to count, so it is skipped with its reason instead of failing the check
+    (2026-12-14: the full Gate R4 run stopped on it)."""
+
+
+def is_response_config(cfg):
+    """True for v4-style response-model runs (as scripts/replay_check_v5.py tells them apart)."""
+    return cfg.get("model") != "hybrid_gnn_v2" and "mode" in cfg
+
+
 def read_table(path, verbose=True):
     """Print the schema and a sample before using a saved table's columns."""
     frame = pd.read_csv(path) if path.suffix == ".csv" else pd.read_parquet(path)
@@ -147,6 +158,9 @@ def load_run(run, core, lwo, verbose=True):
         if not config.is_file():
             raise IncompleteRun(f"{folder}: missing config.json")
         cfg = json.loads(config.read_text())
+        if is_response_config(cfg):
+            raise NotHybridRun(f"{run.name}: not a Hybrid-GNN v2 run (v4's response model, mode {cfg['mode']!r}, "
+                               "ablation ladder rung 1); its signs are not this tool's channels")
         setting = validate_config(cfg, folder, fold)
         # Fold fingerprints differ. All model options and seed lists must agree.
         options = vars(H.args_from_config(cfg))
@@ -282,6 +296,11 @@ def main(argv=None):
             except IncompleteRun as error:
                 reason = str(error)
                 print(f"SKIP incomplete run: {reason}", flush=True)
+                skipped.append(reason)
+                continue
+            except NotHybridRun as error:
+                reason = str(error)
+                print(f"SKIP not a Hybrid-GNN v2 run: {reason}", flush=True)
                 skipped.append(reason)
                 continue
             summary = summarise(params)

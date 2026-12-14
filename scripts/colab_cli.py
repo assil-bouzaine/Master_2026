@@ -405,8 +405,10 @@ def push_restore(name, stage, folder):
     """Upload a restore folder (see restore_archive) and unpack it into /content/persist before the job starts."""
     archive = stage / "restore.tgz"
     names = restore_archive(folder, archive)
-    upload(name, archive, "/content/input/restore.tgz")
-    ssh(name, "mkdir -p /content/persist && tar -xzf /content/input/restore.tgz -C /content/persist")
+    # /content/input exists on CPU runtimes only (push_cpu creates it): a GPU runtime takes the archive in /content
+    # (2026-12-14: four uploads to /content/input failed on a fresh L4).
+    upload(name, archive, "/content/restore.tgz")
+    ssh(name, "mkdir -p /content/persist && tar -xzf /content/restore.tgz -C /content/persist")
     print(f"Restored {len(names)} file(s) into /content/persist: " + ", ".join(names[:5])
           + (" ..." if len(names) > 5 else ""))
 

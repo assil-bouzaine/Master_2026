@@ -67,9 +67,9 @@ class FakeColab:
             return f"nproc=24\ncpu_model={MODEL}\nmem_gb=32.0\ngpu=NVIDIA L4\n".encode()
         if command == "mkdir -p /content/input":
             return b""
-        if command == "mkdir -p /content/persist && tar -xzf /content/input/restore.tgz -C /content/persist":
+        if command == "mkdir -p /content/persist && tar -xzf /content/restore.tgz -C /content/persist":
             # push-gpu --restore: unpack the uploaded archive into the runtime's persist folder
-            with tarfile.open(fileobj=io.BytesIO(self.uploads["/content/input/restore.tgz"])) as tar:
+            with tarfile.open(fileobj=io.BytesIO(self.uploads["/content/restore.tgz"])) as tar:
                 self.restored = {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}
             return b""
         if command.startswith("cat ") and " > " in command:
@@ -283,9 +283,9 @@ def test_push_gpu(root):
         run("push-gpu", "pinned-job", "--steps", "hstgnn_tune:C", "--restore", str(root / "restore"))
         sent = [c for c in fake.calls[calls_before:] if not (c[0] == "ssh" and c[4].startswith("pgrep"))]
         assert [c[0] for c in sent] == ["upload", "ssh", "upload", "ssh", "ssh", "exec"], sent
-        assert sent[2][3:] == [str(pinned_stage / "restore.tgz"), "/content/input/restore.tgz"]
-        assert sent[3][4] == "md5sum /content/input/restore.tgz"
-        assert sent[4][4].startswith("mkdir -p /content/persist && tar -xzf /content/input/restore.tgz")
+        assert sent[2][3:] == [str(pinned_stage / "restore.tgz"), "/content/restore.tgz"]   # no /content/input on GPUs
+        assert sent[3][4] == "md5sum /content/restore.tgz"
+        assert sent[4][4].startswith("mkdir -p /content/persist && tar -xzf /content/restore.tgz")
         assert fake.restored == {"results_gpu/v5/hstgnn_C_tuning/study.log": b"journal of 7 trials"}
         refuses("push-gpu", "gpu-job2", "--steps", "chronos2", contains="older than src/latest.py")
     check_heartbeat(stage / "launch.py", root / "vm", cli.GPU_RUNNER.as_posix(), "launch.out",

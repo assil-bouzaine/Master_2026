@@ -14,6 +14,15 @@ Also recorded at the gate (descriptive, not pass/fail): the RQ2 soft strength ch
 (`results/v5/p5_M4_choice.json`, copied from the session's state after the pull); the machine of every block (Colab
 high-mem CPU, AMD EPYC 7B12, for M1, M2, M4 (plan v3 §9 item 6); Kaggle CPU for K_ref, M3, M5, M6, L); budget stops and resumptions, if any.
 
+## Decisions (Assil)
+
+- **2026-12-14, criterion 3 (plan v3 §9 item 10, the recommended option):** the full cross-CPU check on the new desktop replayed
+  790 seeds: all 190 Kaggle seeds within 8.5e-6 m and 590 of 600 Colab seeds within 1e-4 m; 10 seeds of M1's two refit
+  runs fail by its letter (1.1–5.3e-4 m, one well per run; float32 differences between AMD and Intel CPUs; a replay on one
+  CPU is bit-identical). Every Colab seed is therefore replayed on its own machine type (Colab high-mem, AMD EPYC 7B12) against
+  1e-5 m, and the Kaggle seeds on Kaggle; criterion 3 passes if every seed passes on its own machine type, with the cross-CPU
+  gaps reported beside it as a documented deviation.
+
 ## Where the runs are (plan v3 §9 item 6: high-mem CPU sessions, AMD EPYC 7B12 required)
 - `r4m1` (M1), `r4m2` (M2, then the CPU baselines), `r4m4` (M4a → `p5_M4_select` → M4b): Colab high-mem CPU, detached
   launchers `colab-launch-r4m1/2/4`; logs `results/_colab_cli/<name>/launch.log`, then `watch.log`.

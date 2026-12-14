@@ -416,3 +416,21 @@ evaluated:
    - *Rule.* A checkpoint rebuilt on the machine type that made it must reproduce its predictions within 1 × 10⁻⁵ m; rebuilt on
      another CPU (the laptop, for every R4 run), within **1 × 10⁻⁴ m** (0.1 mm). The gate reports the largest difference over all
      seeds beside the verdict. Command: `PFE_DATASET=v5 python -m scripts.replay_check_v5 --tol 1e-4 --workers 3`.
+
+Decided by Assil on 2026-12-14 (AskUserQuestion, recommendation first; the recommended option):
+
+10. **Gate R4 criterion 3 is judged on the machine type that made each checkpoint** (item 9's same-machine rule, 1 × 10⁻⁵ m),
+    with the cross-CPU replay reported beside it.
+    - *What happened.* The full cross-CPU check, run on the project's new desktop (Intel Core i5-10400F, torch 2.14.1+cpu, the
+      laptop being retired), replayed 790 R4 seeds: all 190 Kaggle seeds within 8.5 × 10⁻⁶ m, and 590 of the 600 Colab seeds
+      (high-mem AMD EPYC 7B12) within item 9's 1 × 10⁻⁴ m; 10 seeds of M1's two refit runs (`p5_M1_A_r1_refit`,
+      `p5_M1_B_r1_refit`) differ by 1.1–5.3 × 10⁻⁴ m, each at one well (BSS003FATM/X in arm A, 10963X0090/CARRIE in arm B;
+      up to 1.2 × 10⁻⁴ in model units, median over all cells 4 × 10⁻⁷). A replay repeated on one CPU is bit-identical, and the
+      gap appears only from AMD to Intel (the Kaggle seeds, made on an Intel CPU, replay here at the same-machine level): float32
+      differences between CPU vendors' maths libraries, sub-millimetre, not a fault (a fault shows in centimetres). By item 9's
+      letter criterion 3 fails for those 10 seeds (`results/logs/replay_check_v5_colab.csv`, `..._kaggle.csv`).
+    - *Rule.* Every Colab seed (M1, M2, M4: 600) is replayed on a Colab high-mem runtime with CPU model AMD EPYC 7B12, the type
+      that made it, against 1 × 10⁻⁵ m (`run_v5_cpu.sh` step `replay_check`); the Kaggle seeds by a Kaggle kernel's
+      `replay_check` (Kaggle does not let us choose the CPU model; its model is logged since 2026-12-14). Criterion 3 passes if
+      every seed passes on its own machine type; the cross-CPU differences (largest 5.3 × 10⁻⁴ m) are reported beside the verdict
+      as a documented deviation from item 9's cross-CPU tolerance. The tolerances themselves are unchanged.

@@ -292,6 +292,7 @@ def test_v5_bundle(root):
                 assert f"{base}/{relative}" in names
         assert "scripts/run_v5_cpu.sh" in names and "src/models/hybrid_gnn.py" in names
         assert "scripts/p4_queue.py" in names
+        assert "scripts/replay_check_v5.py" in names        # the replay_check step's module (2026-12-14)
         assert not any("dataset_v4" in name or name.startswith("results/v4/") for name in names)
         assert not any("export_v4_" in name or name == "scripts/run_v4_cpu.sh" for name in names)
         settings = sorted((local.ROOT / "results/v5").glob("hgnn_*_tuning/best.json"))

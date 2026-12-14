@@ -236,8 +236,11 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
     results = V4 if dataset == "v4" else ROOT / "results" / dataset
     panels = sorted(p for p in (results / "_cache").glob("panel*.parquet")
                     if not slim or not p.match("panel_lu_*.parquet"))
-    # scripts/p4_queue.py: the Phase 4 queue that the p4_queue step of run_v4_cpu.sh calls
+    # scripts/p4_queue.py: the Phase 4 queue that the p4_queue step of run_v4_cpu.sh calls; v5 also packs
+    # scripts/replay_check_v5.py, which the replay_check step runs (2026-12-14: the step failed with "No module named
+    # scripts.replay_check_v5" on Colab because the bundle did not carry it)
     include = [ROOT / "src", ROOT / "scripts" / f"run_{dataset}_cpu.sh", ROOT / "scripts" / "p4_queue.py",
+               *([ROOT / "scripts" / "replay_check_v5.py"] if dataset == "v5" else []),
                ROOT / "requirements.txt",
                ROOT / "tests" / "__init__.py", ROOT / "tests" / "test_ealstm.py",
                PROCESSED / f"dataset_{dataset}", *daily,

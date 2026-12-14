@@ -891,3 +891,10 @@ graph's links −0.001 m and unattributed pumping +0.03 m, both withheld (under 
 summer 2024 after reduced abstraction is not visible at this scale; whether the model's pumping channel misses a shorter or
 more local signal is the question for the case's reading (the routed pumping at NYLS-1 in 2023 against 2024, and the
 `pliocene_dw_cut15_2024` mitigation).
+
+### Stop of 2026-12-14 (≈ 15:45 local): the black box paused on purpose
+Assil closed the PC. The black box's `colab exec` client runs on it, so the runtime would have died with it (as on 12-08) and lost
+everything after the last pull: the watcher was stopped, a last pull taken (arm C: 12 complete trials, trial 12 running; best
+validation median NSE 0.599, hidden 32, receptive field 156), the journal copied to the restore folder and the session stopped
+(balance 78.30 units). The next session resumes it with `push-gpu --restore` (`SESSION_HANDOFF.md`). Kaggle version 4 (ladder
+L3–L5) runs on Kaggle independently.

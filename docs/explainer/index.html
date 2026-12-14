@@ -871,8 +871,16 @@
 <section id="next" data-title="What comes next" data-depth="90 m">
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
-  <p class="short">The data gate has passed. Finish the Roussillon map checks, freeze the analysis plan, then tune and test the new model. The transfer and annotation work can proceed alongside it.</p>
-  <h3>Where we are · 7 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p class="short">The real-data comparisons (R4) are done: the knowledge does not make the model more accurate, but it makes its reasons right. Next come the explanations (R5) and the dashboard (R6).</p>
+  <h3>Where we are · 14 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p><strong>R4, the real-data comparisons of v5, is complete, and Gate R4 passed on 14 December.</strong> Its main runs finished overnight on 7–8 December; two seeds lost when Colab's connection failed that night were redone on 14 December on the same kind of machine<!-- src: docs/notes/step16_v5.md -->. Gate R4's checks: every planned seed exists and both sides of every comparison are scored on the same wells and weeks<!-- src: docs/results_arms_v5.md -->; no run with sign rules has a single response pointing the wrong way (64 runs)<!-- src: docs/rq2_signs_v5.md -->; and every saved model is rebuilt to check that it gives back its own predictions (on the kind of machine that made it, all 620 Colab models gave back their predictions exactly; see the decisions board)<!-- src: docs/gate_r4_checklist.md -->.</p>
+  <p><strong>What R4 says</strong> (drought numbers are exploratory, because v5 was designed after seeing v4's drought scores)<!-- src: docs/analysis_plan_v3.md -->:</p>
+  <ul>
+    <li><strong>More accurate? No.</strong> Facts about the wells do not help (in the drought the model with facts is about 10 % worse than the one without, not a clear result), and the knowledge map's links are as good as plain distance on the watched wells, somewhat worse on wells left out, and no better than shuffled or random links<!-- src: docs/results_arms_v5.md -->.</li>
+    <li><strong>Right for the right reasons? Yes.</strong> With the ontology's sign rules the model is as accurate as without them, but a model left free gets a third or more of its rain and pumping responses the wrong way round (more rain, lower water; more pumping, higher water); with the rules, none<!-- src: docs/rq2_signs_v5.md -->. Together with the practice worlds (Gate R3: with the knowledge map's links the model finds the true pumping effect better than with distance links, 30 times out of 30)<!-- src: docs/results_twin_v5.md -->, this is the thesis's main answer.</li>
+    <li><strong>Where it stands.</strong> The graph models score a median drought NSE of 0.12 (knowledge map) and 0.16 (distance), within the range of the strongest older baselines (LSTM 0.22, ST-GNN 0.09, LightGBM 0.04) and far above the hydrology reference (−0.35)<!-- src: docs/results_baselines_v5.md -->.</li>
+  </ul>
+  <h3>Earlier · 7 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
   <p><strong>R4, the first real-data comparisons of v5, started on 7 December.</strong> Colab had no TPU free that evening, so the main comparisons (facts B against A, the graph D against C, and the sign rules) run on three cheaper high-memory CPU machines of one model, overnight, for about 7 units instead of about 25<!-- src: docs/analysis_plan_v3.md -->. Kaggle runs the control graphs, the pumping-link policies, the sensitivity rows and the step-by-step ladder, and an L4 runs the older baseline models<!-- src: docs/v5_runs.md -->. Every machine downloads its own results and switches itself off at the end.</p>
   <p><strong>Before any result exists</strong>, three things were fixed: the checks of Gate R4 (every seed complete, no wrong sign where a sign is required, every saved model rebuilt to within a hundredth of a millimetre)<!-- src: docs/gate_r4_checklist.md -->, the case studies and what-if questions that R5 will explain<!-- src: docs/analysis_plan_v3.md -->, and the black box's run settings; the black box starts by itself when the main runs are done<!-- src: docs/analysis_plan_v3.md -->.</p>
   <h3>Earlier · 5 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
@@ -881,9 +889,9 @@
   <p><strong>The explanation and dashboard code is written and tested</strong> on practice runs and on the validation years only: the black box's explanations (gradients along a path, switching relations off, the mask search), the checks that compare both models' explanations, a what-if tool that replays the model with changed pumping or canal water, and a dashboard with a map, a question console and an explanation page<!-- src: docs/v5_plan.md -->. They wait for the real runs.</p>
   <h3>Next</h3>
   <ol>
-    <li>Read R4's results on 8 December: first the three Gate R4 checks, then the comparisons (all drought numbers are labelled exploratory, because v5 was designed after seeing v4's drought scores)<!-- src: docs/analysis_plan_v3.md -->.</li>
-    <li>The black box's tuning, about 12.5 hours on an L4, starts when the main runs end<!-- src: docs/analysis_plan_v3.md -->.</li>
-    <li>Then the explanations, the fixed case studies and the what-if statements on the real runs (R5), and the dashboard on them (R6).</li>
+    <li>R5 on the real runs: the case studies fixed in advance (NYLS-1 in summer 2024, the 2023 drop, the Millas canal well), the explanations and the what-if questions; the dashboard opens its test years<!-- src: docs/analysis_plan_v3.md -->.</li>
+    <li>The black box: its tuning was cut off on 8 December after 7 of 24 trials and resumed on 14 December from where it stopped (about 11 more hours on an L4)<!-- src: docs/notes/step16_v5.md -->; then its explanations are compared with the hybrid's.</li>
+    <li>Kaggle finishes the last steps of the step-by-step ladder (rungs 3 to 5)<!-- src: docs/results_arms_v5.md -->.</li>
   </ol>
   <h3>The remaining phases</h3>
   <ol>
@@ -909,6 +917,10 @@
   <p class="chapter-no">Chapter 11</p>
   <h2>The decisions board</h2>
   <p class="short">The latest choices that settle how we test the model, followed by the earlier decisions.</p>
+  <h3>Gate R4 · 14 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">Checking the saved models</div><div class="a">Each saved model is rebuilt on the kind of machine that made it, where it must give back its predictions to within a hundredth of a millimetre; the gaps on another kind of processor are reported beside the result.</div><p class="because">Why: on the new desktop, 780 of 790 rebuilt models matched to within a tenth of a millimetre, but 10 differed by up to half a millimetre, because another kind of processor rounds numbers slightly differently (a real fault shows in centimetres)<!-- src: docs/analysis_plan_v3.md -->. Rebuilt on the kind of machine that made them, all 620 Colab models matched exactly<!-- src: docs/gate_r4_checklist.md -->.</p></li>
+  </ul>
   <h3>Starting R4 · 7 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
   <ul class="decisions">
     <li><div class="q">Which machines (changed)</div><div class="a">The main comparisons on three high-memory CPU machines of one model instead of one TPU (7 December).</div><p class="because">Why: no TPU was free at the start, and a CPU machine costs about six times less per fit<!-- src: docs/analysis_plan_v3.md -->; the results arrive overnight either way, and both sides of every comparison still run on the same kind of machine.</p></li>

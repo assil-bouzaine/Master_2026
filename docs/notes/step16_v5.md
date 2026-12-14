@@ -829,6 +829,17 @@ for wells with a large sd. The gate's treatment of this goes to Assil.
   on the machine type that made it, at 1 × 10⁻⁵ m, with the cross-CPU gaps reported beside the verdict. Colab session `r4rp`
   (AMD EPYC 7B12, step `replay_check`, all 620 Colab seeds, contributions left out to cut the upload to 0.9 GB) launched at
   13:19 UTC; Kaggle's own replay runs after the ladder in version 4.
+- **Criterion 3 on the machine type that made the checkpoints** (plan v3 §9 item 10): on `r4rp` (Colab high-mem, AMD EPYC
+  7B12), **all 620 Colab seeds of M1, M2 and M4 replay with a largest difference of 0.000 m** (limit 1 × 10⁻⁵ m; 62 folders,
+  111 s; `results/v5/_diag/replay_check/replay_check_v5_colab_7B12.csv`): the checkpoints are complete, and the desktop's gaps
+  come only from the CPU change. Two false starts first: the local `colab exec` client lost its connection during its first
+  setup command, before the launcher cell ran (the runtime stayed idle with nothing started; the stuck client was stopped by
+  PID and the same launcher re-run on the files already uploaded); then the step failed with "No module named
+  scripts.replay_check_v5" because the CPU bundle did not carry the script (fixed in `kaggle_cpu.bundle`, test added; only the
+  77 MB bundle was uploaded again, the 0.9 GB state stayed on the runtime). Kaggle version 4 was pushed before that fix, so its
+  own `replay_check` step will fail the same way: its 22 ladder seeds are replayed on the desktop after the pull instead.
+- **Gate R4 passed** (`docs/gate_r4_checklist.md`, "Verdict"): criteria 1–3 met, criterion 3 in its same-machine form with the
+  cross-CPU gaps reported beside it. The ladder's last runs get criteria 2 and 3 when they arrive.
 - **R4.4 reports:** `docs/results_v4_v5.md` regenerated; the v5 figures and the baseline reports regenerated (below).
 
 ### The reading of R4 (exploratory: v5 was designed after seeing v4's test scores, plan v3 §0 point 2)

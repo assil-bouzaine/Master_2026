@@ -183,9 +183,37 @@ def test_tuned_settings_required():
     print("  4. a missing or pre-amendment best.json stops the block")
 
 
+def test_replay_check_step():
+    """replay_check (Gate R4 criterion 3 on the machine type that made the checkpoints) only replays: it calls
+    scripts.replay_check_v5 with the named runs, the same-machine tolerance 1e-5 m by default, one thread per worker
+    and a CSV under results/v5/_diag/replay_check/ (imported by the pulls); a dry run refuses it like every non-R4 step."""
+    with TemporaryDirectory() as directory:
+        record = Path(directory) / "args"
+        fake = Path(directory) / "fake_python"
+        fake.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {shlex.quote(str(record))}\n"
+                        f"echo OMP=$OMP_NUM_THREADS >> {shlex.quote(str(record))}\n")
+        fake.chmod(0o755)
+        result = run({"PY": str(fake), "REPLAY_RUNS": "p5_M1_A_r1_refit p5_M1_B_r1_refit", "REPLAY_WORKERS": "3",
+                      "REPLAY_TAG": "test"}, "replay_check")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert record.read_text().splitlines() == [
+            "-m", "scripts.replay_check_v5", "p5_M1_A_r1_refit", "p5_M1_B_r1_refit", "--tol", "1e-5",
+            "--workers", "3", "--out", "results/v5/_diag/replay_check/replay_check_v5_test.csv", "OMP=1"]
+        result = run({"PY": str(fake), "REPLAY_TOL": "1e-4", "REPLAY_WORKERS": "2", "REPLAY_TAG": "all"},
+                     "replay_check")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert record.read_text().splitlines()[:6] == ["-m", "scripts.replay_check_v5", "--tol", "1e-4", "--workers", "2"]
+        record.unlink()
+        result = run({"PY": str(fake), "P5_DRYRUN": "1"}, "replay_check")
+        assert result.returncode == 1 and "accepts only R4 blocks" in result.stderr and not record.exists()
+    print("  6. replay_check replays the named runs (default: all) at 1e-5 m, one thread per worker, CSV under "
+          "results/v5/_diag/replay_check/; a dry run refuses it")
+
+
 if __name__ == "__main__":
     test_locked_and_refused()
     test_m2_dry_run()
     test_lean_matrix_counts()
     test_tuned_settings_required()
+    test_replay_check_step()
     print("test_run_v5_r4: all checks passed; nothing fitted")

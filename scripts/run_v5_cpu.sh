@@ -304,6 +304,16 @@ PY
       fi ;;
     p5_M4_select)
       PFE_DATASET=v5 $PY -m src.analysis.rq2_soft_select ;;
+    replay_check)
+      # Gate R4 criterion 3 on the machine type that made the checkpoints (plan v3 §9 item 9: within 1e-5 m there,
+      # 1e-4 m on another CPU). Inference only: every saved seed is rebuilt from config.json and seed_<k>.pt and
+      # compared with its saved predictions; nothing is fitted or written into a run folder. REPLAY_RUNS names the
+      # runs (default: every p5_ run restored on this runtime); the CSV lands in results/v5/_diag/replay_check/,
+      # which the v5 pulls import. A seed outside the tolerance makes the step fail (exit 1), as on the laptop.
+      mkdir -p results/v5/_diag/replay_check
+      OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$PY" -m scripts.replay_check_v5 ${REPLAY_RUNS:-} \
+        --tol "${REPLAY_TOL:-1e-5}" --workers "${REPLAY_WORKERS:-$(nproc)}" \
+        --out "results/v5/_diag/replay_check/replay_check_v5_${REPLAY_TAG:-$(hostname)}.csv" ;;
     p5_*) p5_step "$step" ;;
     *) echo "unknown step $step"; false ;;
   esac || {

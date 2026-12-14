@@ -426,8 +426,9 @@ Decided by Assil on 2026-12-14 (AskUserQuestion, recommendation first; the recom
       (high-mem AMD EPYC 7B12) within item 9's 1 × 10⁻⁴ m; 10 seeds of M1's two refit runs (`p5_M1_A_r1_refit`,
       `p5_M1_B_r1_refit`) differ by 1.1–5.3 × 10⁻⁴ m, each at one well (BSS003FATM/X in arm A, 10963X0090/CARRIE in arm B;
       up to 1.2 × 10⁻⁴ in model units, median over all cells 4 × 10⁻⁷). A replay repeated on one CPU is bit-identical, and the
-      gap appears only from AMD to Intel (the Kaggle seeds, made on an Intel CPU, replay here at the same-machine level): float32
-      differences between CPU vendors' maths libraries, sub-millimetre, not a fault (a fault shows in centimetres). By item 9's
+      larger gaps appear only for checkpoints made on Colab's AMD CPUs (the Kaggle seeds, whose CPU model was not recorded,
+      replay here within 8.5 × 10⁻⁶ m): most likely float32 differences between CPU vendors' maths-library code paths,
+      sub-millimetre, not a fault (a fault shows in centimetres). By item 9's
       letter criterion 3 fails for those 10 seeds (`results/logs/replay_check_v5_colab.csv`, `..._kaggle.csv`).
     - *Rule.* Every Colab seed (M1, M2, M4: 600) is replayed on a Colab high-mem runtime with CPU model AMD EPYC 7B12, the type
       that made it, against 1 × 10⁻⁵ m (`run_v5_cpu.sh` step `replay_check`); the Kaggle seeds by a Kaggle kernel's

@@ -31,7 +31,7 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-14, in progress; checkpoint ≈ 14:50 local)
+## ▶ START HERE (session of 2026-12-14, in progress; checkpoint ≈ 15:00 local)
 
 **Gate R4 PASSED (2026-12-14)** (`docs/gate_r4_checklist.md`, "Verdict"): criterion 1 (`docs/results_arms_v5.md`: 10/10 seeds in
 M1, M2, M4, 5/5 per M3 control, 0 support mismatches), criterion 2 (`docs/rq2_signs_v5.md`: 64 runs, 0 wrong hard signs),
@@ -54,7 +54,7 @@ for shell commands: answer with `hc send --force t5f "1"` (once) or `"2"` (this 
 |---|---|---|
 | Black box `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (bf16, 5 seeds), resumed from 7 trials at 13:25 UTC | Colab L4 `r4bb` (unit `colab-launch-r4bb2`, watcher 16 h max) | ≈ 11 h (≈ 30 units); if it dies: copy the last pulled `results_gpu/v5/hstgnn_*_tuning/study.log` into `results/_colab_cli/r4bb/restore/results_gpu/v5/...` and relaunch with `--restore` (see the launch command in this file's session log of 2026-12-14) |
 | Ladder L3 (2 seeds), L4, L5 | Kaggle `pfe-v5-cpu` version 4 (pushed 13:21 UTC) | `kaggle_cpu status --dataset v5`, then `pull --dataset v5` (its `replay_check` step fails: bundle built before the fix; replay the L runs on the desktop: `scripts.replay_check_v5 p5_L3_r1 p5_L4_r1 p5_L5_r1 --tol 1e-4`), then `rq2_signs_v5` and `arms_report` again for the ladder rows |
-| R5 case studies (`src.explain.case_studies --allow-test-period`) | desktop (replay only) | → `docs/case_studies_v5/`; read and commit |
+| ~~R5 case studies~~ | ✅ done 14:55 local, committed (`docs/case_studies_v5/`, 195 files); first look at NYLS-1 in the step 16 note | read the flagships (b) and (c), the sample and the mitigations; write the R5 reading |
 
 **Next:** review T129 (rerun `tests.test_dashboard`, commit naming neon); read the case studies; R5.1 explanations and CQ10
 facts of the main runs; the Kaggle pull; the black box's pull and its reports; the explainer (R4 chapter done today).

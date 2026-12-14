@@ -1,0 +1,1653 @@
+{
+  "generated_at_utc": "2026-12-14T13:48:39+00:00",
+  "dataset": "v5",
+  "run": "p5_M2_D_r1",
+  "siblings": [
+    "p5_M2_D_r2",
+    "p5_M2_D_r3"
+  ],
+  "fingerprints": {
+    "p5_M2_D_r1": "5dd04994b4f3ae4e",
+    "p5_M2_D_r2": "e5e9e50b21377188",
+    "p5_M2_D_r3": "872869d1b9db14b8"
+  },
+  "code_version": {
+    "src_sha256": "17f284240090d14b23bdc85597834e30fd343e0f34193b3a0b345a5e789d2c53",
+    "git_commit": "8bd1fafd015d79989e92077f963955f45dec271b",
+    "git_dirty": false
+  },
+  "scenario_sha256": {
+    "pliocene_dw_cut15_2024": {
+      "path": "configs/scenarios/pliocene_dw_cut15_2024.json",
+      "sha256": "cb2e599e28a347101fe8934fe4d2e80e1e2c077b0dbf893e63cc643865fb1eca"
+    },
+    "tet_canal_2022_level_2023": {
+      "path": "configs/scenarios/tet_canal_2022_level_2023.json",
+      "sha256": "7b4466fa77c30dcb3aa4a4691bbba1b66beff3624072525d5cd2e9d1129e5104"
+    },
+    "millas_orchard_to_vine_20ha_2023": {
+      "path": "configs/scenarios/millas_orchard_to_vine_20ha_2023.json",
+      "sha256": "b13693afa54f2d8bce11df8b5aca1b237ed5cdfc7e93da30878d339956194017"
+    }
+  },
+  "windows": {
+    "summer_2022": [
+      "2022-06-01",
+      "2022-09-30"
+    ],
+    "summer_2023": [
+      "2023-06-01",
+      "2023-09-30"
+    ],
+    "summer_2024": [
+      "2024-06-01",
+      "2024-09-30"
+    ]
+  },
+  "sample_selection": [
+    {
+      "group": "Corbières karst",
+      "code_bss": "10795X0070/PZCOMB",
+      "drought_nse": -0.9936282080876816,
+      "group_median_nse": -0.4298650079986542,
+      "n_group_core": 6,
+      "roles": "median",
+      "is_median": true,
+      "is_worst": false
+    },
+    {
+      "group": "Corbières karst",
+      "code_bss": "10795X0068/S107",
+      "drought_nse": -1.2704640721342604,
+      "group_median_nse": -0.4298650079986542,
+      "n_group_core": 6,
+      "roles": "worst",
+      "is_median": false,
+      "is_worst": true
+    },
+    {
+      "group": "Pliocene multilayer",
+      "code_bss": "10912X0112/BAR3",
+      "drought_nse": 0.1797625287894354,
+      "group_median_nse": 0.17062919471781102,
+      "n_group_core": 20,
+      "roles": "median",
+      "is_median": true,
+      "is_worst": false
+    },
+    {
+      "group": "Pliocene multilayer",
+      "code_bss": "10912X0024/F",
+      "drought_nse": -10.382461405684763,
+      "group_median_nse": 0.17062919471781102,
+      "n_group_core": 20,
+      "roles": "worst",
+      "is_median": false,
+      "is_worst": true
+    },
+    {
+      "group": "ancient alluvium",
+      "code_bss": "10911X0219/HIPPO2",
+      "drought_nse": -0.1339012850613967,
+      "group_median_nse": -1.0199816037140652,
+      "n_group_core": 2,
+      "roles": "median",
+      "is_median": true,
+      "is_worst": false
+    },
+    {
+      "group": "ancient alluvium",
+      "code_bss": "10962X0074/PZ",
+      "drought_nse": -1.9060619223667337,
+      "group_median_nse": -1.0199816037140652,
+      "n_group_core": 2,
+      "roles": "worst",
+      "is_median": false,
+      "is_worst": true
+    },
+    {
+      "group": "other",
+      "code_bss": "10963X0090/CARRIE",
+      "drought_nse": -2.524291633232241,
+      "group_median_nse": -2.524291633232241,
+      "n_group_core": 1,
+      "roles": "median,worst",
+      "is_median": true,
+      "is_worst": true
+    },
+    {
+      "group": "recent alluvium",
+      "code_bss": "10906X0039/C2-1",
+      "drought_nse": 0.1204762505705456,
+      "group_median_nse": 0.2542935563465324,
+      "n_group_core": 4,
+      "roles": "median",
+      "is_median": true,
+      "is_worst": false
+    },
+    {
+      "group": "recent alluvium",
+      "code_bss": "10972X0003/ALENYA",
+      "drought_nse": -1.707165722206462,
+      "group_median_nse": 0.2542935563465324,
+      "n_group_core": 4,
+      "roles": "worst",
+      "is_median": false,
+      "is_worst": true
+    }
+  ],
+  "group_medians_2023": {
+    "by_driver_group": [
+      {
+        "group": "Pliocene multilayer",
+        "n_wells": 20,
+        "lulcw:RechargeProxies": -0.1264085488181616,
+        "lulcw:SummerDemand": 0.005290570917457123,
+        "lulcw:RiverDischargeGroup": 0.0,
+        "total_m": -0.16325079332420822
+      },
+      {
+        "group": "Corbières karst",
+        "n_wells": 6,
+        "lulcw:RechargeProxies": -1.0801169435767566,
+        "lulcw:SummerDemand": -0.002025547324378482,
+        "lulcw:RiverDischargeGroup": -1.1785517804762897,
+        "total_m": -2.2676136507104867
+      }
+    ],
+    "by_report_group": [
+      {
+        "group": "Pliocene multilayer",
+        "n_wells": 20,
+        "recharge": -0.1264085488181616,
+        "pumping_attributed": 0.0023220386646297655,
+        "pumping_unattributed": 0.004771361968425267,
+        "canal": 0.0,
+        "river": 0.0,
+        "total_m": -0.16325079332420822
+      },
+      {
+        "group": "Corbières karst",
+        "n_wells": 6,
+        "recharge": -1.0801169435767566,
+        "pumping_attributed": 0.0,
+        "pumping_unattributed": -0.008944926657440032,
+        "canal": 0.0,
+        "river": -1.1785517804762897,
+        "total_m": -2.2676136507104867
+      }
+    ]
+  },
+  "cases": {
+    "flagships": [
+      {
+        "case_id": "flagship_a_nyls1_2024_vs_avg",
+        "section": "flagship_a",
+        "wells": [
+          "10964X0119/NYLS-1"
+        ],
+        "wells_label": "`10964X0119/NYLS-1`",
+        "window": "2024-06-01:2024-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_a_nyls1_2024_vs_avg_en.md",
+        "file_fr": "flagships/flagship_a_nyls1_2024_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_a_nyls1_2024_vs_avg.ttl",
+        "cq10": {
+          "triples": 127,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_a_nyls1_2024_vs_2023",
+        "section": "flagship_a",
+        "wells": [
+          "10964X0119/NYLS-1"
+        ],
+        "wells_label": "`10964X0119/NYLS-1`",
+        "window": "2024-06-01:2024-09-30",
+        "reference": "2023-06-01:2023-09-30",
+        "file_en": "flagships/flagship_a_nyls1_2024_vs_2023_en.md",
+        "file_fr": "flagships/flagship_a_nyls1_2024_vs_2023_fr.md",
+        "cq10_ttl": "cq10/flagship_a_nyls1_2024_vs_2023.ttl",
+        "cq10": {
+          "triples": 137,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_2023_drop_medians",
+        "section": "flagship_b_summary",
+        "wells": [
+          "10906X0038/C2-2",
+          "10906X0061/BOIS",
+          "10908X0263/FIGUER",
+          "10911X0137/F2",
+          "10912X0024/F",
+          "10912X0061/F3N4",
+          "10912X0110/TOR3",
+          "10912X0111/BAR4",
+          "10912X0112/BAR3",
+          "10915X0255/F2N3",
+          "10915X0316/F3",
+          "10916X0061/F1N4",
+          "10916X0090/PHARE",
+          "10963X0059/MEDALU",
+          "10964X0119/NYLS-1",
+          "10971X0155/PD5",
+          "10971X0198/LAFAR",
+          "10972X0098/FE1",
+          "10972X0137/PONT",
+          "10975X0032/SABIRO",
+          "10795X0028/CARSTE",
+          "10795X0068/S107",
+          "10795X0070/PZCOMB",
+          "10903X0034/PZSTGL",
+          "10904X0104/PIEZO",
+          "10904X0105/ROBOUL"
+        ],
+        "wells_label": "26 core wells (Pliocene multilayer: 20, Corbières karst: 6)",
+        "wells_label_fr": "26 piézomètres principaux (multicouche pliocène: 20, karst des Corbières: 6)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_2023_drop_medians_en.md",
+        "file_fr": "flagships/flagship_b_2023_drop_medians_fr.md",
+        "cq10_ttl": null,
+        "cq10": null
+      },
+      {
+        "case_id": "flagship_b_10906X0038_C2-2_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10906X0038/C2-2",
+        "wells": [
+          "10906X0038/C2-2"
+        ],
+        "wells_label": "`10906X0038/C2-2` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10906X0038_C2-2_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10906X0038_C2-2_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10906X0038_C2-2_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 129,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10906X0061_BOIS_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10906X0061/BOIS",
+        "wells": [
+          "10906X0061/BOIS"
+        ],
+        "wells_label": "`10906X0061/BOIS` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10906X0061_BOIS_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10906X0061_BOIS_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10906X0061_BOIS_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 123,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10908X0263_FIGUER_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10908X0263/FIGUER",
+        "wells": [
+          "10908X0263/FIGUER"
+        ],
+        "wells_label": "`10908X0263/FIGUER` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10908X0263_FIGUER_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10908X0263_FIGUER_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10908X0263_FIGUER_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 135,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10911X0137_F2_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10911X0137/F2",
+        "wells": [
+          "10911X0137/F2"
+        ],
+        "wells_label": "`10911X0137/F2` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10911X0137_F2_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10911X0137_F2_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10911X0137_F2_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 123,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10912X0024_F_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0024/F",
+        "wells": [
+          "10912X0024/F"
+        ],
+        "wells_label": "`10912X0024/F` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10912X0024_F_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10912X0024_F_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10912X0024_F_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 135,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10912X0061_F3N4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0061/F3N4",
+        "wells": [
+          "10912X0061/F3N4"
+        ],
+        "wells_label": "`10912X0061/F3N4` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10912X0061_F3N4_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10912X0061_F3N4_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10912X0061_F3N4_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 140,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10912X0110_TOR3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0110/TOR3",
+        "wells": [
+          "10912X0110/TOR3"
+        ],
+        "wells_label": "`10912X0110/TOR3` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10912X0110_TOR3_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10912X0110_TOR3_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10912X0110_TOR3_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 123,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10912X0111_BAR4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0111/BAR4",
+        "wells": [
+          "10912X0111/BAR4"
+        ],
+        "wells_label": "`10912X0111/BAR4` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10912X0111_BAR4_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10912X0111_BAR4_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10912X0111_BAR4_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 129,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10912X0112_BAR3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0112/BAR3",
+        "wells": [
+          "10912X0112/BAR3"
+        ],
+        "wells_label": "`10912X0112/BAR3` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10912X0112_BAR3_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10912X0112_BAR3_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10912X0112_BAR3_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 129,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10915X0255_F2N3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10915X0255/F2N3",
+        "wells": [
+          "10915X0255/F2N3"
+        ],
+        "wells_label": "`10915X0255/F2N3` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10915X0255_F2N3_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10915X0255_F2N3_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10915X0255_F2N3_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 141,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10915X0316_F3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10915X0316/F3",
+        "wells": [
+          "10915X0316/F3"
+        ],
+        "wells_label": "`10915X0316/F3` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10915X0316_F3_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10915X0316_F3_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10915X0316_F3_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 137,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10916X0061_F1N4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10916X0061/F1N4",
+        "wells": [
+          "10916X0061/F1N4"
+        ],
+        "wells_label": "`10916X0061/F1N4` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10916X0061_F1N4_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10916X0061_F1N4_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10916X0061_F1N4_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 130,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10916X0090_PHARE_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10916X0090/PHARE",
+        "wells": [
+          "10916X0090/PHARE"
+        ],
+        "wells_label": "`10916X0090/PHARE` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10916X0090_PHARE_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10916X0090_PHARE_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10916X0090_PHARE_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 131,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10963X0059_MEDALU_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10963X0059/MEDALU",
+        "wells": [
+          "10963X0059/MEDALU"
+        ],
+        "wells_label": "`10963X0059/MEDALU` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10963X0059_MEDALU_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10963X0059_MEDALU_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10963X0059_MEDALU_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 125,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10964X0119_NYLS-1_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10964X0119/NYLS-1",
+        "wells": [
+          "10964X0119/NYLS-1"
+        ],
+        "wells_label": "`10964X0119/NYLS-1` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10964X0119_NYLS-1_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10964X0119_NYLS-1_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10964X0119_NYLS-1_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 127,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10971X0155_PD5_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10971X0155/PD5",
+        "wells": [
+          "10971X0155/PD5"
+        ],
+        "wells_label": "`10971X0155/PD5` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10971X0155_PD5_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10971X0155_PD5_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10971X0155_PD5_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 144,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10971X0198_LAFAR_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10971X0198/LAFAR",
+        "wells": [
+          "10971X0198/LAFAR"
+        ],
+        "wells_label": "`10971X0198/LAFAR` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10971X0198_LAFAR_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10971X0198_LAFAR_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10971X0198_LAFAR_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 124,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10972X0098_FE1_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10972X0098/FE1",
+        "wells": [
+          "10972X0098/FE1"
+        ],
+        "wells_label": "`10972X0098/FE1` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10972X0098_FE1_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10972X0098_FE1_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10972X0098_FE1_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 137,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10972X0137_PONT_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10972X0137/PONT",
+        "wells": [
+          "10972X0137/PONT"
+        ],
+        "wells_label": "`10972X0137/PONT` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10972X0137_PONT_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10972X0137_PONT_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10972X0137_PONT_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 127,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10975X0032_SABIRO_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10975X0032/SABIRO",
+        "wells": [
+          "10975X0032/SABIRO"
+        ],
+        "wells_label": "`10975X0032/SABIRO` (Pliocene multilayer)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10975X0032_SABIRO_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10975X0032_SABIRO_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10975X0032_SABIRO_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 122,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10795X0028_CARSTE_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0028/CARSTE",
+        "wells": [
+          "10795X0028/CARSTE"
+        ],
+        "wells_label": "`10795X0028/CARSTE` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10795X0028_CARSTE_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10795X0028_CARSTE_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10795X0028_CARSTE_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 111,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10795X0068_S107_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0068/S107",
+        "wells": [
+          "10795X0068/S107"
+        ],
+        "wells_label": "`10795X0068/S107` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10795X0068_S107_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10795X0068_S107_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10795X0068_S107_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 111,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10795X0070_PZCOMB_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0070/PZCOMB",
+        "wells": [
+          "10795X0070/PZCOMB"
+        ],
+        "wells_label": "`10795X0070/PZCOMB` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10795X0070_PZCOMB_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10795X0070_PZCOMB_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10795X0070_PZCOMB_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 110,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10903X0034_PZSTGL_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10903X0034/PZSTGL",
+        "wells": [
+          "10903X0034/PZSTGL"
+        ],
+        "wells_label": "`10903X0034/PZSTGL` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10903X0034_PZSTGL_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10903X0034_PZSTGL_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10903X0034_PZSTGL_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 114,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10904X0104_PIEZO_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10904X0104/PIEZO",
+        "wells": [
+          "10904X0104/PIEZO"
+        ],
+        "wells_label": "`10904X0104/PIEZO` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10904X0104_PIEZO_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10904X0104_PIEZO_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10904X0104_PIEZO_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 114,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_b_10904X0105_ROBOUL_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10904X0105/ROBOUL",
+        "wells": [
+          "10904X0105/ROBOUL"
+        ],
+        "wells_label": "`10904X0105/ROBOUL` (Corbières karst)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "flagships/flagship_b_10904X0105_ROBOUL_2023_vs_avg_en.md",
+        "file_fr": "flagships/flagship_b_10904X0105_ROBOUL_2023_vs_avg_fr.md",
+        "cq10_ttl": "cq10/flagship_b_10904X0105_ROBOUL_2023_vs_avg.ttl",
+        "cq10": {
+          "triples": 111,
+          "conforms": true,
+          "violations": 0
+        }
+      },
+      {
+        "case_id": "flagship_c_c2_1_2023_vs_2022",
+        "section": "flagship_c",
+        "wells": [
+          "10906X0039/C2-1"
+        ],
+        "wells_label": "`10906X0039/C2-1`",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "2022-06-01:2022-09-30",
+        "file_en": "flagships/flagship_c_c2_1_2023_vs_2022_en.md",
+        "file_fr": "flagships/flagship_c_c2_1_2023_vs_2022_fr.md",
+        "cq10_ttl": "cq10/flagship_c_c2_1_2023_vs_2022.ttl",
+        "cq10": {
+          "triples": 127,
+          "conforms": true,
+          "violations": 0
+        }
+      }
+    ],
+    "sample": [
+      {
+        "case_id": "sample_10795X0070_PZCOMB_2023_vs_avg",
+        "section": "sample",
+        "group": "Corbières karst",
+        "roles": "median",
+        "well": "10795X0070/PZCOMB",
+        "wells": [
+          "10795X0070/PZCOMB"
+        ],
+        "drought_nse": -0.9936282080876816,
+        "group_median_nse": -0.4298650079986542,
+        "n_group_core": 6,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10795X0070_PZCOMB_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10795X0070_PZCOMB_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10795X0068_S107_2023_vs_avg",
+        "section": "sample",
+        "group": "Corbières karst",
+        "roles": "worst",
+        "well": "10795X0068/S107",
+        "wells": [
+          "10795X0068/S107"
+        ],
+        "drought_nse": -1.2704640721342604,
+        "group_median_nse": -0.4298650079986542,
+        "n_group_core": 6,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10795X0068_S107_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10795X0068_S107_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10912X0112_BAR3_2023_vs_avg",
+        "section": "sample",
+        "group": "Pliocene multilayer",
+        "roles": "median",
+        "well": "10912X0112/BAR3",
+        "wells": [
+          "10912X0112/BAR3"
+        ],
+        "drought_nse": 0.1797625287894354,
+        "group_median_nse": 0.17062919471781102,
+        "n_group_core": 20,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10912X0112_BAR3_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10912X0112_BAR3_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10912X0024_F_2023_vs_avg",
+        "section": "sample",
+        "group": "Pliocene multilayer",
+        "roles": "worst",
+        "well": "10912X0024/F",
+        "wells": [
+          "10912X0024/F"
+        ],
+        "drought_nse": -10.382461405684763,
+        "group_median_nse": 0.17062919471781102,
+        "n_group_core": 20,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10912X0024_F_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10912X0024_F_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10911X0219_HIPPO2_2023_vs_avg",
+        "section": "sample",
+        "group": "ancient alluvium",
+        "roles": "median",
+        "well": "10911X0219/HIPPO2",
+        "wells": [
+          "10911X0219/HIPPO2"
+        ],
+        "drought_nse": -0.1339012850613967,
+        "group_median_nse": -1.0199816037140652,
+        "n_group_core": 2,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10911X0219_HIPPO2_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10911X0219_HIPPO2_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10962X0074_PZ_2023_vs_avg",
+        "section": "sample",
+        "group": "ancient alluvium",
+        "roles": "worst",
+        "well": "10962X0074/PZ",
+        "wells": [
+          "10962X0074/PZ"
+        ],
+        "drought_nse": -1.9060619223667337,
+        "group_median_nse": -1.0199816037140652,
+        "n_group_core": 2,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10962X0074_PZ_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10962X0074_PZ_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10963X0090_CARRIE_2023_vs_avg",
+        "section": "sample",
+        "group": "other",
+        "roles": "median,worst",
+        "well": "10963X0090/CARRIE",
+        "wells": [
+          "10963X0090/CARRIE"
+        ],
+        "drought_nse": -2.524291633232241,
+        "group_median_nse": -2.524291633232241,
+        "n_group_core": 1,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10963X0090_CARRIE_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10963X0090_CARRIE_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10906X0039_C2-1_2023_vs_avg",
+        "section": "sample",
+        "group": "recent alluvium",
+        "roles": "median",
+        "well": "10906X0039/C2-1",
+        "wells": [
+          "10906X0039/C2-1"
+        ],
+        "drought_nse": 0.1204762505705456,
+        "group_median_nse": 0.2542935563465324,
+        "n_group_core": 4,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10906X0039_C2-1_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10906X0039_C2-1_2023_vs_avg_fr.md"
+      },
+      {
+        "case_id": "sample_10972X0003_ALENYA_2023_vs_avg",
+        "section": "sample",
+        "group": "recent alluvium",
+        "roles": "worst",
+        "well": "10972X0003/ALENYA",
+        "wells": [
+          "10972X0003/ALENYA"
+        ],
+        "drought_nse": -1.707165722206462,
+        "group_median_nse": 0.2542935563465324,
+        "n_group_core": 4,
+        "window": "2023-06-01:2023-09-30",
+        "reference": "average_forcing",
+        "file_en": "sample/sample_10972X0003_ALENYA_2023_vs_avg_en.md",
+        "file_fr": "sample/sample_10972X0003_ALENYA_2023_vs_avg_fr.md"
+      }
+    ],
+    "mitigations": [
+      {
+        "case_id": "mitigation_1_pliocene_dw_cut15_2024",
+        "scenario_id": "pliocene_dw_cut15_2024",
+        "wells": [
+          "BSS004CDDH/X",
+          "BSS003FATM/X",
+          "10964X0119/NYLS-1",
+          "BSS004CDDF/X",
+          "10971X0155/PD5",
+          "BSS004CDDC/X",
+          "10908X0263/FIGUER"
+        ],
+        "wells_label": "`10964X0119/NYLS-1` + 7 connected well(s)",
+        "wells_label_fr": "`10964X0119/NYLS-1` + 7 piézomètre(s) relié(s)",
+        "window": "2024-06-01:2024-09-30",
+        "reference": "baseline `p5_M2_D_r1`",
+        "reference_fr": "référence `p5_M2_D_r1`",
+        "file_en": "mitigations/mitigation_1_pliocene_dw_cut15_2024_en.md",
+        "file_fr": "mitigations/mitigation_1_pliocene_dw_cut15_2024_fr.md",
+        "artifacts": {
+          "parquet": "mitigations/whatif_pliocene_dw_cut15_2024_2024-06-01_2024-09-30.parquet",
+          "json": "mitigations/whatif_pliocene_dw_cut15_2024_2024-06-01_2024-09-30.json"
+        }
+      },
+      {
+        "case_id": "mitigation_2_tet_canal_2022_level_2023",
+        "scenario_id": "tet_canal_2022_level_2023",
+        "wells": [
+          "10906X0039/C2-1",
+          "10962X0074/PZ",
+          "10962X0075/PZ",
+          "10915X0395/PZ"
+        ],
+        "wells_label": "`10906X0039/C2-1` and all 4 connected well(s)",
+        "wells_label_fr": "`10906X0039/C2-1` et l'ensemble des 4 piézomètre(s) relié(s)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "baseline `p5_M2_D_r1`",
+        "reference_fr": "référence `p5_M2_D_r1`",
+        "file_en": "mitigations/mitigation_2_tet_canal_2022_level_2023_en.md",
+        "file_fr": "mitigations/mitigation_2_tet_canal_2022_level_2023_fr.md",
+        "artifacts": {
+          "parquet": "mitigations/whatif_tet_canal_2022_level_2023_2023-06-01_2023-09-30.parquet",
+          "json": "mitigations/whatif_tet_canal_2022_level_2023_2023-06-01_2023-09-30.json"
+        }
+      },
+      {
+        "case_id": "mitigation_3_millas_orchard_to_vine_20ha_2023",
+        "scenario_id": "millas_orchard_to_vine_20ha_2023",
+        "wells": [
+          "10906X0038/C2-2",
+          "10906X0039/C2-1",
+          "10906X0061/BOIS",
+          "10907X0129/CONTE",
+          "10962X0074/PZ",
+          "10962X0075/PZ"
+        ],
+        "wells_label": "`10906X0039/C2-1` zone (6 connected well(s))",
+        "wells_label_fr": "zone `10906X0039/C2-1` (6 piézomètre(s) relié(s))",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "baseline `p5_M2_D_r1`",
+        "reference_fr": "référence `p5_M2_D_r1`",
+        "file_en": "mitigations/mitigation_3_millas_orchard_to_vine_20ha_2023_en.md",
+        "file_fr": "mitigations/mitigation_3_millas_orchard_to_vine_20ha_2023_fr.md",
+        "cq16_ttl": "mitigations/cropscenario_millas_orchard_to_vine_20ha_2023_2023-06-01_2023-09-30.ttl",
+        "cq16_validation": {
+          "conforms": true,
+          "violations": 0,
+          "warnings": 0,
+          "triples": 116
+        },
+        "artifacts": {
+          "parquet": "mitigations/cropscenario_millas_orchard_to_vine_20ha_2023_2023-06-01_2023-09-30.parquet",
+          "json": "mitigations/cropscenario_millas_orchard_to_vine_20ha_2023_2023-06-01_2023-09-30.json",
+          "ttl": "mitigations/cropscenario_millas_orchard_to_vine_20ha_2023_2023-06-01_2023-09-30.ttl"
+        }
+      }
+    ],
+    "sensitivity": [
+      {
+        "case_id": "flagship_a_nyls1_2024_vs_avg_sensitivity",
+        "base_case_id": "flagship_a_nyls1_2024_vs_avg",
+        "section": "flagship_a",
+        "well": "10964X0119/NYLS-1",
+        "wells": [
+          "10964X0119/NYLS-1"
+        ],
+        "wells_label": "`10964X0119/NYLS-1`",
+        "window": "2024-06-01:2024-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_a_nyls1_2024_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_a_nyls1_2024_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 1.5041845711155069
+      },
+      {
+        "case_id": "flagship_b_10906X0038_C2-2_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10906X0038_C2-2_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10906X0038/C2-2",
+        "wells": [
+          "10906X0038/C2-2"
+        ],
+        "wells_label": "`10906X0038/C2-2` (Pliocene multilayer)",
+        "wells_label_fr": "`10906X0038/C2-2` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10906X0038_C2-2_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10906X0038_C2-2_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.005336635274283005
+      },
+      {
+        "case_id": "flagship_b_10906X0061_BOIS_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10906X0061_BOIS_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10906X0061/BOIS",
+        "wells": [
+          "10906X0061/BOIS"
+        ],
+        "wells_label": "`10906X0061/BOIS` (Pliocene multilayer)",
+        "wells_label_fr": "`10906X0061/BOIS` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10906X0061_BOIS_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10906X0061_BOIS_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.01702306113479768
+      },
+      {
+        "case_id": "flagship_b_10908X0263_FIGUER_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10908X0263_FIGUER_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10908X0263/FIGUER",
+        "wells": [
+          "10908X0263/FIGUER"
+        ],
+        "wells_label": "`10908X0263/FIGUER` (Pliocene multilayer)",
+        "wells_label_fr": "`10908X0263/FIGUER` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10908X0263_FIGUER_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10908X0263_FIGUER_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.006596567477738735
+      },
+      {
+        "case_id": "flagship_b_10911X0137_F2_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10911X0137_F2_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10911X0137/F2",
+        "wells": [
+          "10911X0137/F2"
+        ],
+        "wells_label": "`10911X0137/F2` (Pliocene multilayer)",
+        "wells_label_fr": "`10911X0137/F2` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10911X0137_F2_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10911X0137_F2_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.25466957389724065
+      },
+      {
+        "case_id": "flagship_b_10912X0024_F_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10912X0024_F_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0024/F",
+        "wells": [
+          "10912X0024/F"
+        ],
+        "wells_label": "`10912X0024/F` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0024/F` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10912X0024_F_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10912X0024_F_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.43996007984102337
+      },
+      {
+        "case_id": "flagship_b_10912X0061_F3N4_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10912X0061_F3N4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0061/F3N4",
+        "wells": [
+          "10912X0061/F3N4"
+        ],
+        "wells_label": "`10912X0061/F3N4` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0061/F3N4` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10912X0061_F3N4_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10912X0061_F3N4_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.06803466553781556
+      },
+      {
+        "case_id": "flagship_b_10912X0110_TOR3_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10912X0110_TOR3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0110/TOR3",
+        "wells": [
+          "10912X0110/TOR3"
+        ],
+        "wells_label": "`10912X0110/TOR3` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0110/TOR3` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10912X0110_TOR3_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10912X0110_TOR3_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.2639603123722561
+      },
+      {
+        "case_id": "flagship_b_10912X0111_BAR4_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10912X0111_BAR4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0111/BAR4",
+        "wells": [
+          "10912X0111/BAR4"
+        ],
+        "wells_label": "`10912X0111/BAR4` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0111/BAR4` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10912X0111_BAR4_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10912X0111_BAR4_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.02250432284530618
+      },
+      {
+        "case_id": "flagship_b_10912X0112_BAR3_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10912X0112_BAR3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10912X0112/BAR3",
+        "wells": [
+          "10912X0112/BAR3"
+        ],
+        "wells_label": "`10912X0112/BAR3` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0112/BAR3` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10912X0112_BAR3_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10912X0112_BAR3_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.009835309496368516
+      },
+      {
+        "case_id": "flagship_b_10915X0255_F2N3_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10915X0255_F2N3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10915X0255/F2N3",
+        "wells": [
+          "10915X0255/F2N3"
+        ],
+        "wells_label": "`10915X0255/F2N3` (Pliocene multilayer)",
+        "wells_label_fr": "`10915X0255/F2N3` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10915X0255_F2N3_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10915X0255_F2N3_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.007906409477194148
+      },
+      {
+        "case_id": "flagship_b_10915X0316_F3_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10915X0316_F3_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10915X0316/F3",
+        "wells": [
+          "10915X0316/F3"
+        ],
+        "wells_label": "`10915X0316/F3` (Pliocene multilayer)",
+        "wells_label_fr": "`10915X0316/F3` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10915X0316_F3_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10915X0316_F3_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.07842518694260536
+      },
+      {
+        "case_id": "flagship_b_10916X0061_F1N4_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10916X0061_F1N4_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10916X0061/F1N4",
+        "wells": [
+          "10916X0061/F1N4"
+        ],
+        "wells_label": "`10916X0061/F1N4` (Pliocene multilayer)",
+        "wells_label_fr": "`10916X0061/F1N4` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10916X0061_F1N4_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10916X0061_F1N4_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.0034356659090182817
+      },
+      {
+        "case_id": "flagship_b_10916X0090_PHARE_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10916X0090_PHARE_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10916X0090/PHARE",
+        "wells": [
+          "10916X0090/PHARE"
+        ],
+        "wells_label": "`10916X0090/PHARE` (Pliocene multilayer)",
+        "wells_label_fr": "`10916X0090/PHARE` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10916X0090_PHARE_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10916X0090_PHARE_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.0039010630578131394
+      },
+      {
+        "case_id": "flagship_b_10963X0059_MEDALU_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10963X0059_MEDALU_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10963X0059/MEDALU",
+        "wells": [
+          "10963X0059/MEDALU"
+        ],
+        "wells_label": "`10963X0059/MEDALU` (Pliocene multilayer)",
+        "wells_label_fr": "`10963X0059/MEDALU` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10963X0059_MEDALU_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10963X0059_MEDALU_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 2.295389570710706
+      },
+      {
+        "case_id": "flagship_b_10964X0119_NYLS-1_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10964X0119_NYLS-1_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10964X0119/NYLS-1",
+        "wells": [
+          "10964X0119/NYLS-1"
+        ],
+        "wells_label": "`10964X0119/NYLS-1` (Pliocene multilayer)",
+        "wells_label_fr": "`10964X0119/NYLS-1` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10964X0119_NYLS-1_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10964X0119_NYLS-1_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 1.5086944514396146
+      },
+      {
+        "case_id": "flagship_b_10971X0155_PD5_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10971X0155_PD5_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10971X0155/PD5",
+        "wells": [
+          "10971X0155/PD5"
+        ],
+        "wells_label": "`10971X0155/PD5` (Pliocene multilayer)",
+        "wells_label_fr": "`10971X0155/PD5` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10971X0155_PD5_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10971X0155_PD5_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.06660348275128547
+      },
+      {
+        "case_id": "flagship_b_10971X0198_LAFAR_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10971X0198_LAFAR_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10971X0198/LAFAR",
+        "wells": [
+          "10971X0198/LAFAR"
+        ],
+        "wells_label": "`10971X0198/LAFAR` (Pliocene multilayer)",
+        "wells_label_fr": "`10971X0198/LAFAR` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10971X0198_LAFAR_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10971X0198_LAFAR_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.004177053461590891
+      },
+      {
+        "case_id": "flagship_b_10972X0098_FE1_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10972X0098_FE1_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10972X0098/FE1",
+        "wells": [
+          "10972X0098/FE1"
+        ],
+        "wells_label": "`10972X0098/FE1` (Pliocene multilayer)",
+        "wells_label_fr": "`10972X0098/FE1` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10972X0098_FE1_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10972X0098_FE1_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.002839435923972372
+      },
+      {
+        "case_id": "flagship_b_10972X0137_PONT_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10972X0137_PONT_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10972X0137/PONT",
+        "wells": [
+          "10972X0137/PONT"
+        ],
+        "wells_label": "`10972X0137/PONT` (Pliocene multilayer)",
+        "wells_label_fr": "`10972X0137/PONT` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10972X0137_PONT_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10972X0137_PONT_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.014109206199646007
+      },
+      {
+        "case_id": "flagship_b_10975X0032_SABIRO_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10975X0032_SABIRO_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Pliocene multilayer",
+        "well": "10975X0032/SABIRO",
+        "wells": [
+          "10975X0032/SABIRO"
+        ],
+        "wells_label": "`10975X0032/SABIRO` (Pliocene multilayer)",
+        "wells_label_fr": "`10975X0032/SABIRO` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10975X0032_SABIRO_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10975X0032_SABIRO_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.057632957346299085
+      },
+      {
+        "case_id": "flagship_b_10795X0028_CARSTE_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10795X0028_CARSTE_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0028/CARSTE",
+        "wells": [
+          "10795X0028/CARSTE"
+        ],
+        "wells_label": "`10795X0028/CARSTE` (Corbières karst)",
+        "wells_label_fr": "`10795X0028/CARSTE` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10795X0028_CARSTE_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10795X0028_CARSTE_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.041377633015314774
+      },
+      {
+        "case_id": "flagship_b_10795X0068_S107_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10795X0068_S107_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0068/S107",
+        "wells": [
+          "10795X0068/S107"
+        ],
+        "wells_label": "`10795X0068/S107` (Corbières karst)",
+        "wells_label_fr": "`10795X0068/S107` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10795X0068_S107_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10795X0068_S107_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.05961153407599415
+      },
+      {
+        "case_id": "flagship_b_10795X0070_PZCOMB_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10795X0070_PZCOMB_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10795X0070/PZCOMB",
+        "wells": [
+          "10795X0070/PZCOMB"
+        ],
+        "wells_label": "`10795X0070/PZCOMB` (Corbières karst)",
+        "wells_label_fr": "`10795X0070/PZCOMB` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10795X0070_PZCOMB_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10795X0070_PZCOMB_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.16129349791536118
+      },
+      {
+        "case_id": "flagship_b_10903X0034_PZSTGL_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10903X0034_PZSTGL_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10903X0034/PZSTGL",
+        "wells": [
+          "10903X0034/PZSTGL"
+        ],
+        "wells_label": "`10903X0034/PZSTGL` (Corbières karst)",
+        "wells_label_fr": "`10903X0034/PZSTGL` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10903X0034_PZSTGL_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10903X0034_PZSTGL_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.20238232846353466
+      },
+      {
+        "case_id": "flagship_b_10904X0104_PIEZO_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10904X0104_PIEZO_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10904X0104/PIEZO",
+        "wells": [
+          "10904X0104/PIEZO"
+        ],
+        "wells_label": "`10904X0104/PIEZO` (Corbières karst)",
+        "wells_label_fr": "`10904X0104/PIEZO` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10904X0104_PIEZO_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10904X0104_PIEZO_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.4466582513907369
+      },
+      {
+        "case_id": "flagship_b_10904X0105_ROBOUL_2023_vs_avg_sensitivity",
+        "base_case_id": "flagship_b_10904X0105_ROBOUL_2023_vs_avg",
+        "section": "flagship_b",
+        "group": "Corbières karst",
+        "well": "10904X0105/ROBOUL",
+        "wells": [
+          "10904X0105/ROBOUL"
+        ],
+        "wells_label": "`10904X0105/ROBOUL` (Corbières karst)",
+        "wells_label_fr": "`10904X0105/ROBOUL` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "flagships/flagship_b_10904X0105_ROBOUL_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "flagships/flagship_b_10904X0105_ROBOUL_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.4164184055375115
+      },
+      {
+        "case_id": "sample_10795X0070_PZCOMB_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10795X0070_PZCOMB_2023_vs_avg",
+        "section": "sample",
+        "group": "Corbières karst",
+        "roles": "median",
+        "well": "10795X0070/PZCOMB",
+        "wells": [
+          "10795X0070/PZCOMB"
+        ],
+        "wells_label": "`10795X0070/PZCOMB` (Corbières karst)",
+        "wells_label_fr": "`10795X0070/PZCOMB` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10795X0070_PZCOMB_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10795X0070_PZCOMB_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.16129349791536118
+      },
+      {
+        "case_id": "sample_10795X0068_S107_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10795X0068_S107_2023_vs_avg",
+        "section": "sample",
+        "group": "Corbières karst",
+        "roles": "worst",
+        "well": "10795X0068/S107",
+        "wells": [
+          "10795X0068/S107"
+        ],
+        "wells_label": "`10795X0068/S107` (Corbières karst)",
+        "wells_label_fr": "`10795X0068/S107` (karst des Corbières)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10795X0068_S107_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10795X0068_S107_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.05961153407599415
+      },
+      {
+        "case_id": "sample_10912X0112_BAR3_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10912X0112_BAR3_2023_vs_avg",
+        "section": "sample",
+        "group": "Pliocene multilayer",
+        "roles": "median",
+        "well": "10912X0112/BAR3",
+        "wells": [
+          "10912X0112/BAR3"
+        ],
+        "wells_label": "`10912X0112/BAR3` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0112/BAR3` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10912X0112_BAR3_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10912X0112_BAR3_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.009835309496368516
+      },
+      {
+        "case_id": "sample_10912X0024_F_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10912X0024_F_2023_vs_avg",
+        "section": "sample",
+        "group": "Pliocene multilayer",
+        "roles": "worst",
+        "well": "10912X0024/F",
+        "wells": [
+          "10912X0024/F"
+        ],
+        "wells_label": "`10912X0024/F` (Pliocene multilayer)",
+        "wells_label_fr": "`10912X0024/F` (multicouche pliocène)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10912X0024_F_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10912X0024_F_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.43996007984102337
+      },
+      {
+        "case_id": "sample_10911X0219_HIPPO2_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10911X0219_HIPPO2_2023_vs_avg",
+        "section": "sample",
+        "group": "ancient alluvium",
+        "roles": "median",
+        "well": "10911X0219/HIPPO2",
+        "wells": [
+          "10911X0219/HIPPO2"
+        ],
+        "wells_label": "`10911X0219/HIPPO2` (ancient alluvium)",
+        "wells_label_fr": "`10911X0219/HIPPO2` (alluvions anciennes)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10911X0219_HIPPO2_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10911X0219_HIPPO2_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.042313041687011665
+      },
+      {
+        "case_id": "sample_10962X0074_PZ_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10962X0074_PZ_2023_vs_avg",
+        "section": "sample",
+        "group": "ancient alluvium",
+        "roles": "worst",
+        "well": "10962X0074/PZ",
+        "wells": [
+          "10962X0074/PZ"
+        ],
+        "wells_label": "`10962X0074/PZ` (ancient alluvium)",
+        "wells_label_fr": "`10962X0074/PZ` (alluvions anciennes)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10962X0074_PZ_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10962X0074_PZ_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.07310993534238897
+      },
+      {
+        "case_id": "sample_10963X0090_CARRIE_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10963X0090_CARRIE_2023_vs_avg",
+        "section": "sample",
+        "group": "other",
+        "roles": "median,worst",
+        "well": "10963X0090/CARRIE",
+        "wells": [
+          "10963X0090/CARRIE"
+        ],
+        "wells_label": "`10963X0090/CARRIE` (other)",
+        "wells_label_fr": "`10963X0090/CARRIE` (autre)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10963X0090_CARRIE_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10963X0090_CARRIE_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.0009900164136699419
+      },
+      {
+        "case_id": "sample_10906X0039_C2-1_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10906X0039_C2-1_2023_vs_avg",
+        "section": "sample",
+        "group": "recent alluvium",
+        "roles": "median",
+        "well": "10906X0039/C2-1",
+        "wells": [
+          "10906X0039/C2-1"
+        ],
+        "wells_label": "`10906X0039/C2-1` (recent alluvium)",
+        "wells_label_fr": "`10906X0039/C2-1` (alluvions récentes)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10906X0039_C2-1_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10906X0039_C2-1_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.06226710128579649
+      },
+      {
+        "case_id": "sample_10972X0003_ALENYA_2023_vs_avg_sensitivity",
+        "base_case_id": "sample_10972X0003_ALENYA_2023_vs_avg",
+        "section": "sample",
+        "group": "recent alluvium",
+        "roles": "worst",
+        "well": "10972X0003/ALENYA",
+        "wells": [
+          "10972X0003/ALENYA"
+        ],
+        "wells_label": "`10972X0003/ALENYA` (recent alluvium)",
+        "wells_label_fr": "`10972X0003/ALENYA` (alluvions récentes)",
+        "window": "2023-06-01:2023-09-30",
+        "reference": "training_seasonal",
+        "file_en": "sample/sample_10972X0003_ALENYA_2023_vs_avg_sensitivity_en.md",
+        "file_fr": "sample/sample_10972X0003_ALENYA_2023_vs_avg_sensitivity_fr.md",
+        "max_abs_driver_group_diff_m": 0.02412802779207035
+      }
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "scenario": {
+    "id": "pliocene_dw_cut15_2024",
+    "title_en": "Pliocene drinking-water pumping cut by 15% within 5 km of NYLS-1 (summer 2024)",
+    "title_fr": "Réduction de 15 % des prélèvements d'eau potable du Pliocène à moins de 5 km de NYLS-1 (été 2024)",
+    "assumptions": {
+      "en": [
+        "Groundwater drinking-water abstraction at facilities attributed (confident or probable) to the Pliocene multilayer within 5 km of 10964X0119/NYLS-1 is multiplied by 0.85 during 2024-06-01 to 2024-09-30; all other weeks, facilities, weather, river, and canal inputs are unchanged.",
+        "Model parameters, graph structure, and fixed training-period centres stay identical to the baseline checkpoint; only the routed pumping series change.",
+        "Pumping effects in this model are identified from between-year and between-well variation under the dataset's seasonal drinking-water spread, not from a controlled field experiment.",
+        "Only wells connected to the selected facilities in the model's graph can move; unconnected wells have zero change by construction, not evidence of no physical effect."
+      ],
+      "fr": [
+        "Les prélèvements souterrains d'eau potable des ouvrages attribués (confiance élevée ou probable) au multicouche pliocène à moins de 5 km de 10964X0119/NYLS-1 sont multipliés par 0,85 du 2024-06-01 au 2024-09-30 ; toutes les autres semaines, ouvrages, forçages météorologiques, cours d'eau et canaux restent inchangés.",
+        "Les paramètres du modèle, la structure du graphe et les centres fixes de la période d'apprentissage restent identiques au modèle de référence ; seules les séries de prélèvements acheminées changent.",
+        "Les effets de prélèvement de ce modèle sont identifiés à partir de la variabilité interannuelle et inter-ouvrages sous le profil saisonnier d'eau potable du jeu de données, et non d'une expérience de terrain.",
+        "Seuls les piézomètres reliés aux ouvrages sélectionnés dans le graphe du modèle peuvent réagir ; les piézomètres non reliés ont une variation nulle par construction, et non la preuve d'une absence d'effet physique."
+      ]
+    },
+    "changes": [
+      {
+        "stress": "pumping",
+        "mode": "multiplicative",
+        "selector": {
+          "use": [
+            "drinking water"
+          ],
+          "unit_group": [
+            "Pliocene multilayer"
+          ],
+          "confidence": [
+            "confident",
+            "probable"
+          ],
+          "within_km_of_well": {
+            "well": "10964X0119/NYLS-1",
+            "radius_km": 5.0
+          }
+        },
+        "factor": 0.85,
+        "period": {
+          "start": "2024-06-01",
+          "end": "2024-09-30"
+        }
+      }
+    ]
+  },
+  "resolved_changes": [
+    {
+      "index": 0,
+      "stress": "pumping",
+      "mode": "multiplicative",
+      "factor": 0.85,
+      "period": {
+        "start": "2024-06-01",
+        "end": "2024-09-30"
+      },
+      "years": [
+        2024
+      ],
+      "n_selected_facilities": 9,
+      "selected_facilities": [
+        "OPR0000058781",
+        "OPR0000058782",
+        "OPR0000058856",
+        "OPR0000059294",
+        "OPR0000059295",
+        "OPR0000059298",
+        "OPR0000059593",
+        "OPR0000645434",
+        "OPR0000645476"
+      ],
+      "sum_declared_volume_period_m3": 268746.52977412724,
+      "sum_total_volume_period_m3": 291108.49078493245,
+      "sum_declared_volume_years_m3": 776378.8637919233,
+      "sum_total_volume_years_m3": 840980.0844898049
+    }
+  ],
+  "assumptions": {
+    "en": [
+      "Groundwater drinking-water abstraction at facilities attributed (confident or probable) to the Pliocene multilayer within 5 km of 10964X0119/NYLS-1 is multiplied by 0.85 during 2024-06-01 to 2024-09-30; all other weeks, facilities, weather, river, and canal inputs are unchanged.",
+      "Model parameters, graph structure, and fixed training-period centres stay identical to the baseline checkpoint; only the routed pumping series change.",
+      "Pumping effects in this model are identified from between-year and between-well variation under the dataset's seasonal drinking-water spread, not from a controlled field experiment.",
+      "Only wells connected to the selected facilities in the model's graph can move; unconnected wells have zero change by construction, not evidence of no physical effect."
+    ],
+    "fr": [
+      "Les prélèvements souterrains d'eau potable des ouvrages attribués (confiance élevée ou probable) au multicouche pliocène à moins de 5 km de 10964X0119/NYLS-1 sont multipliés par 0,85 du 2024-06-01 au 2024-09-30 ; toutes les autres semaines, ouvrages, forçages météorologiques, cours d'eau et canaux restent inchangés.",
+      "Les paramètres du modèle, la structure du graphe et les centres fixes de la période d'apprentissage restent identiques au modèle de référence ; seules les séries de prélèvements acheminées changent.",
+      "Les effets de prélèvement de ce modèle sont identifiés à partir de la variabilité interannuelle et inter-ouvrages sous le profil saisonnier d'eau potable du jeu de données, et non d'une expérience de terrain.",
+      "Seuls les piézomètres reliés aux ouvrages sélectionnés dans le graphe du modèle peuvent réagir ; les piézomètres non reliés ont une variation nulle par construction, et non la preuve d'une absence d'effet physique."
+    ]
+  },
+  "run": {
+    "name": "p5_M2_D_r1",
+    "dir": "/home/mclovin/Projects/Master_2026/results/v5/p5_M2_D_r1",
+    "dataset": "v5",
+    "arm": "D",
+    "policy": "main",
+    "regime": "R1",
+    "pumping_reconstruction": 1
+  },
+  "target": [
+    "2024-06-01",
+    "2024-09-30"
+  ],
+  "n_target_weeks": 18,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "n_seeds": 10,
+  "channels": [
+    "recharge_local",
+    "recharge_regional",
+    "recharge_leakage",
+    "pumping",
+    "pumping_unattributed",
+    "river",
+    "canal"
+  ],
+  "ranking": "signed_desc",
+  "ranking_metric": "delta_head_median_m_desc",
+  "n_wells_total": 64,
+  "n_wells_connected": 7,
+  "n_wells_not_connected": 57,
+  "channel_check": {
+    "max_abs_err_m": 2.48845136891461e-07,
+    "mean_max_abs_err_m": 4.81534980951992e-08,
+    "tol_m": 1e-06,
+    "passed": true
+  },
+  "runtime_s": {
+    "total": 9.1752,
+    "prepare": 4.0633,
+    "replay_per_seed_mean": 0.4084,
+    "replay_per_seed": [
+      0.3647,
+      0.6213,
+      0.3844,
+      0.3773,
+      0.3697,
+      0.3829,
+      0.388,
+      0.4074,
+      0.4142,
+      0.3745
+    ]
+  },
+  "code_version": "8bd1faf",
+  "caveat": {
+    "en": "These numbers describe the model's response to stated input changes under its assumptions; they are not a measured or validated effect.",
+    "fr": "Ces chiffres décrivent la réponse du modèle à des variations d'entrées explicites sous ses hypothèses ; ils ne constituent pas un effet mesuré ni validé."
+  },
+  "parquet_file": "whatif_pliocene_dw_cut15_2024_2024-06-01_2024-09-30.parquet"
+}

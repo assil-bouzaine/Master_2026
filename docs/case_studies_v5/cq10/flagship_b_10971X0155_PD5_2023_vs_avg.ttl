@@ -1,0 +1,160 @@
+@prefix lulcw: <https://w3id.org/lulcw#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/canal> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/canal> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m); low share of validated observed weeks (< 50 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m); low share of validated observed weeks (< 50 %)."@en,
+        "Non retenu : contribution faible (< 0,05 m); faible part de semaines observées validées (< 50 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_attributed> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_attributed> ;
+    lulcw:citesInfluence <https://w3id.org/lulcw/data/influence/pumping/OPR0000058716/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000058781/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000058782/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000058950/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000058967/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000058969/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059126/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059127/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059128/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059129/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059130/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059200/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059515/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059516/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059577/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059759/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000139580/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000577075/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000608542/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000638928/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000638929/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000638930/1/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000645469/1/to/BSS002MUMF/1> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m); low share of validated observed weeks (< 50 %); imputed routed pumping volume (0–10 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m); low share of validated observed weeks (< 50 %); imputed routed pumping volume (0–10 %)."@en,
+        "Non retenu : contribution faible (< 0,05 m); faible part de semaines observées validées (< 50 %); volume de prélèvement acheminé partiellement imputé (0–10 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_unattributed> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_unattributed> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m); low share of validated observed weeks (< 50 %); imputed routed pumping volume (0–10 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m); low share of validated observed weeks (< 50 %); imputed routed pumping volume (0–10 %)."@en,
+        "Non retenu : contribution faible (< 0,05 m); faible part de semaines observées validées (< 50 %); volume de prélèvement acheminé partiellement imputé (0–10 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/recharge> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/recharge> ;
+    lulcw:citesInfluence <https://w3id.org/lulcw/data/influence/recharge/leakage/6440_17370/via/718BP03/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/leakage/6520_17370/via/718BP03/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6440_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6440_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6520_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6520_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6200_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6280_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6280_17450/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17210/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17450/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17530/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17450/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17530/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17370/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17450/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6600_17290/to/BSS002MUMF/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6600_17450/to/BSS002MUMF/1> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:LoweredHead ;
+    lulcw:statementReason "low share of validated observed weeks (< 50 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:QualifiedStatement ;
+    lulcw:statementText "Compared with an average year at the same time (2005–2019 forcing), the model attributes a lowering of 0.20 m of the simulated head at 10971X0155/PD5 over the period from 1 June to 30 September 2023 to the recharge proxies (local outcrop, regional outcrop and overlying-unit leakage). Caveat: none of the observed weeks is validated."@en,
+        "Par rapport à une année moyenne à la même époque (forçages 2005–2019), le modèle attribue une baisse de 0,20 m du niveau simulé à 10971X0155/PD5 sur la période du 1er juin au 30 septembre 2023 aux indicateurs de recharge (affleurement local, affleurement régional et drainance sus-jacente). Réserve : aucune des semaines observées n'est validée."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/river> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/river> ;
+    lulcw:citesInfluence <https://w3id.org/lulcw/data/influence/river/over-cover/Y028406001/to/BSS002MUMF/1> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:LoweredHead ;
+    lulcw:statementReason "low share of validated observed weeks (< 50 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:QualifiedStatement ;
+    lulcw:statementText "Compared with an average year at the same time (2005–2019 forcing), the model attributes a lowering of 0.88 m of the simulated head at 10971X0155/PD5 over the period from 1 June to 30 September 2023 to the river stage proxy (discharge at the nearest pool gauge). Caveat: none of the observed weeks is validated."@en,
+        "Par rapport à une année moyenne à la même époque (forçages 2005–2019), le modèle attribue une baisse de 0,88 m du niveau simulé à 10971X0155/PD5 sur la période du 1er juin au 30 septembre 2023 à l'indicateur du niveau du cours d'eau (débit à la station de référence la plus proche). Réserve : aucune des semaines observées n'est validée."@fr .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/canal> a lulcw:DriverContribution ;
+    lulcw:contributionM 0.0e0 ;
+    lulcw:contributionStress lulcw:CanalStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.0e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_attributed> a lulcw:DriverContribution ;
+    lulcw:contributionM -0.005511314290411332e0 ;
+    lulcw:contributionStress lulcw:AttributedPumpingStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:imputedPumpingShare 0.053983500543689035e0 ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.0012678157163327466e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/pumping_unattributed> a lulcw:DriverContribution ;
+    lulcw:contributionM -0.0038973602959338355e0 ;
+    lulcw:contributionStress lulcw:UnattributedPumpingStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:imputedPumpingShare 0.053983500543689035e0 ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.001332522841606544e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/recharge> a lulcw:DriverContribution ;
+    lulcw:contributionM -0.20391362879206149e0 ;
+    lulcw:contributionStress lulcw:RechargeStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.05099631954920998e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30/river> a lulcw:DriverContribution ;
+    lulcw:contributionM -0.8808112284716438e0 ;
+    lulcw:contributionStress lulcw:RiverStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.04909355281009487e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/run/p5_M2_D_r1> a lulcw:ModelRun ;
+    prov:used <https://w3id.org/lulcw/data/release/dataset-v5> ;
+    lulcw:codeVersion "85f1bc3"^^xsd:string ;
+    lulcw:fittingProtocol "stageB_gate3_ep486+296"^^xsd:string ;
+    lulcw:periodEnd "2026-11-22"^^xsd:date ;
+    lulcw:periodStart "1990-01-07"^^xsd:date ;
+    lulcw:pumpingReconstruction 1 ;
+    lulcw:regime "R1"^^xsd:string ;
+    lulcw:runIdentifier "p5_M2_D_r1"^^xsd:string ;
+    lulcw:startCount 10 ;
+    lulcw:usesExportPolicy <https://w3id.org/lulcw/data/policy/main> .
+
+<https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10971X0155-PD5/2023-06-01_2023-09-30> a lulcw:SimulatedHead ;
+    prov:wasGeneratedBy <https://w3id.org/lulcw/data/run/p5_M2_D_r1> ;
+    lulcw:periodEnd "2023-09-30"^^xsd:date ;
+    lulcw:periodStart "2023-06-01"^^xsd:date ;
+    lulcw:sgiClass lulcw:ModeratelyLowLevel ;
+    lulcw:sgiReferenceEnd "2019-12-31"^^xsd:date ;
+    lulcw:sgiValue -0.38664990453008163e0 ;
+    lulcw:simulatedAt <https://w3id.org/lulcw/data/piezometer/BSS002MUMF> ;
+    lulcw:simulatedHeadM 7.532360462015539e0 .
+

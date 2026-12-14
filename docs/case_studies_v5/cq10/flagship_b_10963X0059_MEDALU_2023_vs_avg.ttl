@@ -1,0 +1,141 @@
+@prefix lulcw: <https://w3id.org/lulcw#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/canal> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/canal> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m)."@en,
+        "Non retenu : contribution faible (< 0,05 m)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_attributed> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_attributed> ;
+    lulcw:citesInfluence <https://w3id.org/lulcw/data/influence/pumping/OPR0000059579/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059587/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059588/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059589/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059590/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000059592/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000600350/1/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/pumping/OPR0000638951/1/to/BSS002MSZY/1> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m); imputed routed pumping volume (0–10 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m); imputed routed pumping volume (0–10 %)."@en,
+        "Non retenu : contribution faible (< 0,05 m); volume de prélèvement acheminé partiellement imputé (0–10 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_unattributed> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_unattributed> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m); imputed routed pumping volume (0–10 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m); imputed routed pumping volume (0–10 %)."@en,
+        "Non retenu : contribution faible (< 0,05 m); volume de prélèvement acheminé partiellement imputé (0–10 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/recharge> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/recharge> ;
+    lulcw:citesInfluence <https://w3id.org/lulcw/data/influence/recharge/local/6280_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6360_17290/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/local/6360_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6200_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6280_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6280_17450/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17210/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17290/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17450/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6360_17530/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17290/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17450/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6440_17530/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17290/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17370/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6520_17450/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6600_17290/to/BSS002MSZY/1>,
+        <https://w3id.org/lulcw/data/influence/recharge/unit-wide/6600_17450/to/BSS002MSZY/1> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:RaisedHead ;
+    lulcw:statementReason "low sign agreement across starts (< 80 %)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: low sign agreement across starts (< 80 %)."@en,
+        "Non retenu : faible accord de signe entre départs (< 80 %)."@fr .
+
+<https://w3id.org/lulcw/data/stmt/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/river> a lulcw:ExplanationStatement ;
+    lulcw:citesContribution <https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/river> ;
+    lulcw:explains <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:statedDirection lulcw:NoNetChange ;
+    lulcw:statementReason "small contribution (< 0.05 m)"^^xsd:string ;
+    lulcw:statementStatus lulcw:WithheldStatement ;
+    lulcw:statementText "Withheld: small contribution (< 0.05 m)."@en,
+        "Non retenu : contribution faible (< 0,05 m)."@fr .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/canal> a lulcw:DriverContribution ;
+    lulcw:contributionM 0.0e0 ;
+    lulcw:contributionStress lulcw:CanalStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.0e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_attributed> a lulcw:DriverContribution ;
+    lulcw:contributionM -0.0011830561520422204e0 ;
+    lulcw:contributionStress lulcw:AttributedPumpingStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:imputedPumpingShare 0.08949245026020378e0 ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.0008152106354031029e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/pumping_unattributed> a lulcw:DriverContribution ;
+    lulcw:contributionM 0.031095309555530547e0 ;
+    lulcw:contributionStress lulcw:UnattributedPumpingStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:imputedPumpingShare 0.08949245026020378e0 ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.007794398528511769e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/recharge> a lulcw:DriverContribution ;
+    lulcw:contributionM 0.11843927835716923e0 ;
+    lulcw:contributionStress lulcw:RechargeStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.8204546556579951e0 ;
+    lulcw:startSignAgreement 0.7e0 .
+
+<https://w3id.org/lulcw/data/contrib/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30/river> a lulcw:DriverContribution ;
+    lulcw:contributionM 0.0e0 ;
+    lulcw:contributionStress lulcw:RiverStress ;
+    lulcw:contributionTo <https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> ;
+    lulcw:referenceCondition lulcw:TrainingSeasonalMean ;
+    lulcw:startSdM 0.0e0 ;
+    lulcw:startSignAgreement 1.0e0 .
+
+<https://w3id.org/lulcw/data/run/p5_M2_D_r1> a lulcw:ModelRun ;
+    prov:used <https://w3id.org/lulcw/data/release/dataset-v5> ;
+    lulcw:codeVersion "85f1bc3"^^xsd:string ;
+    lulcw:fittingProtocol "stageB_gate3_ep486+296"^^xsd:string ;
+    lulcw:periodEnd "2026-11-22"^^xsd:date ;
+    lulcw:periodStart "1990-01-07"^^xsd:date ;
+    lulcw:pumpingReconstruction 1 ;
+    lulcw:regime "R1"^^xsd:string ;
+    lulcw:runIdentifier "p5_M2_D_r1"^^xsd:string ;
+    lulcw:startCount 10 ;
+    lulcw:usesExportPolicy <https://w3id.org/lulcw/data/policy/main> .
+
+<https://w3id.org/lulcw/data/sim-head/p5_M2_D_r1/10963X0059-MEDALU/2023-06-01_2023-09-30> a lulcw:SimulatedHead ;
+    prov:wasGeneratedBy <https://w3id.org/lulcw/data/run/p5_M2_D_r1> ;
+    lulcw:periodEnd "2023-09-30"^^xsd:date ;
+    lulcw:periodStart "2023-06-01"^^xsd:date ;
+    lulcw:sgiClass lulcw:VeryLowLevel ;
+    lulcw:sgiReferenceEnd "2019-12-31"^^xsd:date ;
+    lulcw:sgiValue -2.022380554439547e0 ;
+    lulcw:simulatedAt <https://w3id.org/lulcw/data/piezometer/BSS002MSZY> ;
+    lulcw:simulatedHeadM 102.4104562342119e0 .
+

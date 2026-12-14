@@ -879,3 +879,15 @@ the same accuracy while a third or more of its rain and pumping responses point 
 none do, and the twin (Gate R3) showed that with the knowledge graph's links the model recovers the true pumping contribution
 better than with distance links (30 of 30 worlds). This supports the title's question with a qualified answer: right for the
 right reasons, yes; more accurate, no.
+
+### R5 started: the pre-registered case studies (2026-12-14)
+`PFE_DATASET=v5 python -m src.explain.case_studies --allow-test-period` on the main model `p5_M2_D_r1` and its siblings `_r2`,
+`_r3` (plan v3 §9 item 7; 2 min 41 s on the desktop, replay only): 30 flagship reports, 9 rule-selected sample wells, 3 what-if
+mitigations, 36 output-space sensitivities, English and French, CQ10 facts validated by SHACL (`docs/case_studies_v5/`, 195
+files). First look at the headline case: NYLS-1, summer 2024 against summer 2023, simulated change −0.60 ± 0.03 m, credited to
+the recharge proxy (−0.63 m, sign agreement 100 %, qualified: under half of the weeks strictly validated); pumping on the
+graph's links −0.001 m and unattributed pumping +0.03 m, both withheld (under 0.05 m). Observed summer means: 2023 51.46 m NGF,
+2024 50.46 m (−1.00 m), 2025 50.08 m: the seasonal mean fell, in the model's direction, so the BRGM-documented local rise in
+summer 2024 after reduced abstraction is not visible at this scale; whether the model's pumping channel misses a shorter or
+more local signal is the question for the case's reading (the routed pumping at NYLS-1 in 2023 against 2024, and the
+`pliocene_dw_cut15_2024` mitigation).

@@ -382,7 +382,36 @@ def gpu_environment(dataset, assignments=()):
     return {"PFE_DATASET": dataset, "PFE_DRIVE": "/content/persist", **overrides}
 
 
-def push_gpu(name, stage, steps, dataset, assignments=()):
+def restore_archive(folder, archive):
+    """Pack a local folder laid out like /content/persist (results_gpu/<dataset>/<run>/...) into a .tgz.
+
+    A GPU job keeps its results only on the runtime's own disk (/content/persist), so a runtime that is lost
+    (2026-12-08: the black box's L4 ended with its laptop) takes its Optuna journal with it. The runner
+    (scripts/colab_run.py) copies /content/persist/results_gpu into its results folder when it starts, and
+    the tuners resume from a journal they find there (load_if_exists; RUNNING trials re-run with their
+    sampled settings). Restoring the last pulled journal therefore resumes the search instead of restarting it.
+    """
+    folder = Path(folder)
+    files = sorted(p for p in (folder / PULL["gpu"][1]).rglob("*") if p.is_file())
+    if not files:
+        sys.exit(f"--restore {folder}: no files under {folder / PULL['gpu'][1]}")
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in files:
+            tar.add(path, arcname=path.relative_to(folder).as_posix())
+    return [path.relative_to(folder).as_posix() for path in files]
+
+
+def push_restore(name, stage, folder):
+    """Upload a restore folder (see restore_archive) and unpack it into /content/persist before the job starts."""
+    archive = stage / "restore.tgz"
+    names = restore_archive(folder, archive)
+    upload(name, archive, "/content/input/restore.tgz")
+    ssh(name, "mkdir -p /content/persist && tar -xzf /content/input/restore.tgz -C /content/persist")
+    print(f"Restored {len(names)} file(s) into /content/persist: " + ", ".join(names[:5])
+          + (" ..." if len(names) > 5 else ""))
+
+
+def push_gpu(name, stage, steps, dataset, assignments=(), restore=None):
     env = gpu_environment(dataset, assignments)
     # A bundle pinned for this session (<stage>/gpu_bundle.zip, e.g. built from a clean commit before workers edited
     # the tree) is used as it is: the caller vouches for it, so the mtime test below does not apply (2026-12-07).
@@ -391,6 +420,8 @@ def push_gpu(name, stage, steps, dataset, assignments=()):
         print(f"Using the bundle pinned for {name}: {pinned}")
         require_idle(name, stage)
         digest = upload(name, pinned, "/content/gpu_bundle.zip")
+        if restore:
+            push_restore(name, stage, restore)
         start_job(name, stage, "gpu", steps, env, digest)
         return
     bundle = ROOT / "gpu_bundle.zip"
@@ -404,6 +435,8 @@ def push_gpu(name, stage, steps, dataset, assignments=()):
         sys.exit(f"gpu_bundle.zip is older than {newest.relative_to(ROOT)}. Rebuild it with {rebuild}")
     require_idle(name, stage)
     digest = upload(name, bundle, "/content/gpu_bundle.zip")
+    if restore:
+        push_restore(name, stage, restore)
     start_job(name, stage, "gpu", steps, env, digest)
 
 
@@ -545,6 +578,11 @@ def main(argv=None):
                                       help="bundle a chosen graph export folder (repeatable)")
                 commands.add_argument("--budget", type=float, default=23)
                 commands.add_argument("--full", action="store_true")
+            else:
+                commands.add_argument("--restore", metavar="DIR",
+                                      help="a local folder holding results_gpu/<dataset>/... (e.g. a pulled "
+                                           "tuning journal), unpacked into /content/persist before the job "
+                                           "starts, so the runner restores it and a tuner resumes")
         elif action == "log":
             commands.add_argument("-n", type=int, default=20)
         elif action == "stop":
@@ -575,7 +613,7 @@ def main(argv=None):
             push_cpu(args.name, stage, args.steps, args.budget, args.env, args.full,
                      export_override=kaggle_cpu.parse_export_overrides(args.export_override), dataset=args.dataset)
         elif args.action == "push-gpu":
-            push_gpu(args.name, stage, args.steps, args.dataset, args.env)
+            push_gpu(args.name, stage, args.steps, args.dataset, args.env, restore=args.restore)
         elif args.action == "pull":
             pull(args.name, stage, exclude=args.exclude, interim_exclude=args.interim_exclude)
         else:

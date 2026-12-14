@@ -67,6 +67,11 @@ class FakeColab:
             return f"nproc=24\ncpu_model={MODEL}\nmem_gb=32.0\ngpu=NVIDIA L4\n".encode()
         if command == "mkdir -p /content/input":
             return b""
+        if command == "mkdir -p /content/persist && tar -xzf /content/input/restore.tgz -C /content/persist":
+            # push-gpu --restore: unpack the uploaded archive into the runtime's persist folder
+            with tarfile.open(fileobj=io.BytesIO(self.uploads["/content/input/restore.tgz"])) as tar:
+                self.restored = {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}
+            return b""
         if command.startswith("cat ") and " > " in command:
             # the join of an upload sent in parts (colab_cli.upload): cat PARTS > FILE && rm -f PARTS
             words = shlex.split(command)
@@ -265,6 +270,23 @@ def test_push_gpu(root):
         os.utime(archive, ns=(0, 0))                    # the default bundle is stale again
         run("push-gpu", "pinned-job", "--steps", "chronos2")
         assert fake.calls[-3][:4] == ["upload", "-s", "pinned-job", str(pinned_stage / "gpu_bundle.zip")]
+        # --restore: a pulled journal is packed, uploaded, checked and unpacked into /content/persist before the
+        # job starts (the runner copies /content/persist/results_gpu into its results when it starts).
+        empty = root / "restore_empty"
+        (empty / "results_gpu").mkdir(parents=True)
+        refuses("push-gpu", "pinned-job", "--steps", "hstgnn_tune:C", "--restore", str(empty), contains="no files")
+        saved = root / "restore" / "results_gpu" / "v5" / "hstgnn_C_tuning" / "study.log"
+        saved.parent.mkdir(parents=True)
+        saved.write_bytes(b"journal of 7 trials")
+        (root / "restore" / "outside.txt").write_text("not under results_gpu: never sent")
+        calls_before = len(fake.calls)
+        run("push-gpu", "pinned-job", "--steps", "hstgnn_tune:C", "--restore", str(root / "restore"))
+        sent = [c for c in fake.calls[calls_before:] if not (c[0] == "ssh" and c[4].startswith("pgrep"))]
+        assert [c[0] for c in sent] == ["upload", "ssh", "upload", "ssh", "ssh", "exec"], sent
+        assert sent[2][3:] == [str(pinned_stage / "restore.tgz"), "/content/input/restore.tgz"]
+        assert sent[3][4] == "md5sum /content/input/restore.tgz"
+        assert sent[4][4].startswith("mkdir -p /content/persist && tar -xzf /content/input/restore.tgz")
+        assert fake.restored == {"results_gpu/v5/hstgnn_C_tuning/study.log": b"journal of 7 trials"}
         refuses("push-gpu", "gpu-job2", "--steps", "chronos2", contains="older than src/latest.py")
     check_heartbeat(stage / "launch.py", root / "vm", cli.GPU_RUNNER.as_posix(), "launch.out",
                     dict(PFE_DATASET="v4", PFE_DRIVE="/content/persist", STEPS="chronos2"))
@@ -279,7 +301,8 @@ def test_push_gpu(root):
     assert fake2.uploads == {"/content/big.zip": big.read_bytes()}       # joined, parts removed
     assert digest == hashlib.md5(big.read_bytes()).hexdigest()
     print("  3. GPU rejects missing, stale and mismatched bundles, launches a verified bundle, and uses a "
-          "session's pinned bundle as it is; a large file is uploaded in parts and joined.")
+          "session's pinned bundle as it is; --restore unpacks a pulled journal into /content/persist before "
+          "the job starts; a large file is uploaded in parts and joined.")
 
 
 def test_v5_cpu(root):
@@ -321,7 +344,8 @@ def test_v5_gpu(root):
     with patch.object(cli, "push_gpu") as push:
         run("push-gpu", "v5-parser", "--dataset", "v5", "--steps", "extract",
             "--env", "A=1", "--env", "B=2")
-        push.assert_called_once_with("v5-parser", cli.STAGE / "v5-parser", "extract", "v5", ["A=1", "B=2"])
+        push.assert_called_once_with("v5-parser", cli.STAGE / "v5-parser", "extract", "v5", ["A=1", "B=2"],
+                                     restore=None)
     with redirect_stdout(io.StringIO()), patch.object(cli, "push_gpu") as push:
         assert refuses("push-gpu", "old-dataset", "--dataset", "v3", "--steps", "extract") == 2
         push.assert_not_called()

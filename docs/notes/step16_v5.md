@@ -783,3 +783,88 @@ for wells with a large sd. The gate's treatment of this goes to Assil.
   multiplied by the well's sd, up to 9.4 m), not a fault: a fault shows in centimetres (the smoke run's canal-slot drift was
   0.567 m). If the full check finds a seed above 1e-4 m, the criterion fails by its letter and the treatment goes to
   Assil, with the differences in model units beside the metres; the tolerance is not changed after seeing the results.
+
+## 2026-12-14 — R4 complete on a new desktop; Gate R4
+
+### What was done
+- **A new machine.** The project now runs on a desktop: Intel Core i5-10400F (6 cores, 12 threads), 15 GB RAM, an NVIDIA RTX
+  2060 (6 GB), no battery; same home folder, virtual environment (torch 2.14.1+cpu), Colab CLI, Kaggle, herdr and agy. Assil:
+  the RTX 2060 may run things that are quick; workers are agy only.
+- **What the stop of 12-08 left.** `r4m2` (M2, then the CPU baselines), `r4m4` (M4a → `p5_M4_select` → M4b) and `r4g` (GPU
+  baselines) had finished and been pulled and stopped by their watchers. `r4m1` (M1) was pulled at 03:05 UTC on 12-08 with 218
+  of 220 fits done; from 03:35 UTC every pull failed (Colab ssh exit 1–2) until the watcher's 10-hour deadline, and the runtime
+  was gone: seed 9 of `p5_M1_B_r2` and `p5_M1_B_r3` (the two fits running at the last pull) were lost, with M1's per-seed
+  contributions (interim pulls leave them on Colab; the replay rebuilds them). The black box `r4bb` started at 09:42 UTC on
+  12-08, after the four units ended, and ran 7 of arm C's 24 trials (best validation median NSE 0.599: hidden 32, receptive
+  field 156); its last pull was at 11:14 UTC and it ended with the laptop (≈ 2.4 L4-hours used). Kaggle version 3 stopped at its
+  11-hour budget (04:57 UTC on 12-08) with K_ref, M3, M5 and M6 complete and the ladder at L1, L2 (10 seeds), L3 (8 of 10), L4
+  and L5 (none). Colab balance 88.39 units at 01:27 UTC on 12-08, 81.93 on 12-14.
+- **M1 completed.** Re-pushed to `r4m1` (same name, so its state was restored; same CPU model, AMD EPYC 7B12; the model's code
+  is unchanged since the launch: `git diff 52d9740 HEAD -- src/models src/dataset src/kg` is empty, and every seed is cached
+  under a fingerprint of its settings and inputs, which would have stopped the run on any change). The queue skipped the 218
+  cached fits in ≈ 2 minutes and fitted the two seeds (13:03–13:14 UTC); the watcher's final pull imported them and stopped the
+  session (≈ 0.1 units).
+- **Kaggle version 3 pulled.** The CLI downloads a kernel's output one file at a time at ≈ 5 s per file whatever its size
+  (69 files in 16 minutes); `kaggle_cpu pull` now lists 200 files a page and fetches them 16 at a time (1,219 files, 1.02 GB in
+  ≈ 7 minutes). **Kaggle version 4** (pushed 13:21 UTC): the ladder's remaining 22 fits (L3's two seeds, L4, L5), then
+  `replay_check`; the runner now logs its CPU model (version 3's was not recorded).
+- **The black box resumed, not restarted.** `colab_cli push-gpu --restore DIR` unpacks a folder laid out like
+  `/content/persist` on the runtime before the job starts; the GPU runner copies it into its results, and the tuner resumes from
+  the journal (trial 7, RUNNING at the last pull, is re-run with its sampled settings). The first attempt sent the archive to
+  `/content/input`, which only CPU runtimes have; fixed. Relaunched on an L4 at 13:25 UTC with the bundle pinned on 12-07 (md5
+  654bbf32…, the code of the first 7 trials).
+- **T128** (the dashboard's what-if tab, neon) reviewed and committed: 13 of 13 dashboard checks in 80.7 s on the desktop.
+- **Gate R4, criterion 1** (`docs/results_arms_v5.md`): every planned run of M1, M2 and M4 has 10 of 10 seeds, every M3 control
+  graph 5 of 5; 0 support mismatches between the two sides of every contrast; same-arm bands computed. Pending: the ladder's
+  L3–L5 only (not primary). ✅
+- **Gate R4, criterion 2** (`docs/rq2_signs_v5.md`): 64 complete runs, **0 wrong-signed gains on every hard-constrained run**.
+  Skipped with reasons: ladder rung 1 (v4's response model: no Hybrid-GNN v2 gain table; the tool stopped on it at first and
+  now skips it) and L3–L5 (incomplete). ✅
+- **Gate R4, criterion 3, across CPUs** (the desktop is another CPU than every R4 machine): all 190 Kaggle seeds within
+  8.5 × 10⁻⁶ m; 590 of the 600 Colab seeds within 1 × 10⁻⁴ m (median of the per-seed largest gap 1.6 × 10⁻⁵ m; the refit runs
+  are larger: median 6.3 × 10⁻⁵ m); **10 seeds of M1's two refit runs at 1.1–5.3 × 10⁻⁴ m**, each concentrated at one well
+  (BSS003FATM/X in arm A, 10963X0090/CARRIE in arm B; up to 1.2 × 10⁻⁴ in model units, median over all cells 4 × 10⁻⁷). A
+  replay repeated on the desktop is bit-identical. By plan v3 §9 item 9's letter, the criterion fails for those 10 seeds; as the
+  12-08 note fixed in advance, the treatment went to Assil: **plan v3 §9 item 10** (the recommended option): each seed is judged
+  on the machine type that made it, at 1 × 10⁻⁵ m, with the cross-CPU gaps reported beside the verdict. Colab session `r4rp`
+  (AMD EPYC 7B12, step `replay_check`, all 620 Colab seeds, contributions left out to cut the upload to 0.9 GB) launched at
+  13:19 UTC; Kaggle's own replay runs after the ladder in version 4.
+- **R4.4 reports:** `docs/results_v4_v5.md` regenerated; the v5 figures and the baseline reports regenerated (below).
+
+### The reading of R4 (exploratory: v5 was designed after seeing v4's test scores, plan v3 §0 point 2)
+Every number below is a drought-period (test) result of the 33 core wells, the median log(RMSE a / RMSE b) with its
+cluster-bootstrap interval (`docs/results_arms_v5.md`, `reports/figures/phase5_contrasts_v5.png`); negative favours a.
+- **Knowledge as facts (B vs A: static KG features, no graph):** no gain. In R1 B is *worse* than A in all three pumping
+  reconstructions (+0.12 [0.02, 0.51], +0.09 [0.02, 0.51], +0.11 [0.03, 0.51]: about 10 % more RMSE; intervals exclude 0, Holm
+  p 0.11–0.26, so "undecided" by the rule); median drought NSE A −0.67, B −1.09 (both poor). In the other regimes the sign
+  varies (R2 +0.05, 25 % data −0.07, 50 % data +0.05, refit +0.16), every interval across 0.
+- **Knowledge as structure (D vs C: the KG graph vs the distance graph, same facts):** no detectable difference in R1
+  (+0.03 [−0.11, 0.09]; reconstructions 2 and 3 alike), median drought NSE D 0.12, C 0.16. On **left-out wells (R2) D is worse
+  than C** (+0.15 [0.01, 0.27], Holm p 0.12: undecided by the rule, but the interval excludes 0); 25 % data +0.04 [0.004, 0.06];
+  50 % data and refit across 0.
+- **Graph controls (M3, R1, 5 seeds per draw):** D is not detectably better than any control: degree-preserving rewires (median
+  over draws −0.0002), distance rewires (−0.002), random graphs (+0.003) or the complete graph (+0.017); every draw "no effect
+  of interest" or "undecided". In v4, D beat the random graphs; in v5 it does not.
+- **Sign rules (RQ2):** hard rules cost no detectable accuracy (hard vs none: +0.006 [−0.02, 0.08], +0.016, +0.013 across the
+  reconstructions; R2 +0.006 [−0.02, 0.03]: "no effect of interest" or "undecided" within ±0.08), and soft penalties none either
+  (soft λ = 100 vs none: "no effect of interest" in all three R1 reconstructions). But **without rules the model gets the
+  physics wrong at the same accuracy**: in the unconstrained runs, 18–39 % of the active recharge responses (well × seed) have
+  the wrong sign (more rain, lower head), 18–53 % of the pumping responses (more pumping, higher head), 34–45 % of the
+  unattributed pumping and 50 % of the constrained canal responses (`docs/rq2_signs_v5.md`); the soft penalty (λ = 100, chosen
+  on validation) leaves 9–34 % (R1); the hard rules leave none, by construction (criterion 2).
+- **Sensitivities (exploratory):** D vs C stays undecided under the confident-only and the all-links pump policies; a free canal
+  sign, the CQ15 irrigated share and the bounded residual each change nothing ("no effect of interest", |effect| ≤ 0.003).
+- **Against the baselines on v5 (`docs/results_baselines_v5.md`, median drought NSE of the 33 core wells):** Pastas reference
+  −0.35, LightGBM 0.04, Taccari ST-GNN 0.02, distance ST-GNN 0.09, LSTM 0.22; the hybrid's graph arms D 0.12 and C 0.16 sit
+  inside that range, the arms without a graph below it (A −0.67, B −1.09). SGI drought classes: `docs/results_hydro_v5.md`
+  (baselines only).
+- **v4 → v5 (descriptive, `docs/results_v4_v5.md`):** the graph arms improved (R1 drought NSE C −0.19 → 0.16, D 0.01 → 0.12;
+  left-out wells D −1.88 → −0.84, C −1.21 → −0.34); the arms without a graph got worse (A −0.09 → −0.67, B −0.20 → −1.09).
+
+**In plain words.** As in v4, the knowledge graph does not make the model more accurate in the drought: neither the facts nor
+the graph's links beat their controls, and on wells the model never saw, the knowledge graph's links do somewhat worse than
+plain distance. What the knowledge does buy is **physically correct reasons at no cost in accuracy**: a model left free reaches
+the same accuracy while a third or more of its rain and pumping responses point the wrong way; with the ontology's sign rules,
+none do, and the twin (Gate R3) showed that with the knowledge graph's links the model recovers the true pumping contribution
+better than with distance links (30 of 30 worlds). This supports the title's question with a qualified answer: right for the
+right reasons, yes; more accurate, no.

@@ -497,7 +497,9 @@ def test_v5_resources(root):
           patch.object(local, "kg", return_value="complete") as kg, redirect_stdout(io.StringIO())):
         local.main(["status", "--dataset", "v5"])
         local.main(["log", "--dataset", "v5"])
-        local.download_output(root / "download", dataset="v5")
+        with patch.object(local, "kernel_output_pages", return_value=iter(())) as pages:
+            local.download_output(root / "download", dataset="v5")
+        pages.assert_called_once_with("fixture", "pfe-v5-cpu")
         assert all("fixture/pfe-v5-cpu" in call.args for call in kg.call_args_list)
         with patch.object(local.time, "sleep"):
             local.main(["kernel", "--dataset", "v5"])
@@ -596,6 +598,39 @@ def test_wheel_name_restore(root):
     print(" 14. A wheel whose \"+\" Kaggle dropped (torch-2.14.1cpu) is linked back as torch-2.14.1+cpu for pip.")
 
 
+def test_fetch_pages(root):
+    """The parallel output download writes every page's files, retries a failed request, refuses a name that
+    leaves the destination, and checks pages in order (2026-12-14: the CLI's one-by-one download)."""
+    blobs = {f"u{i}": f"content {i}".encode() for i in range(7)}
+    failures = {"u3": 1}
+
+    def get(url):
+        if failures.get(url):
+            failures[url] -= 1
+            raise OSError("transient")
+        return blobs[url]
+
+    pages = [[("results_cpu/v5/p5_K_C_r1/seed_0.json", "u0"), ("results_cpu/v5/p5_K_C_r1/seed_0.pt", "u1")],
+             [("results_cpu/v5/_p4_logs/p5_K_C_r1.log", "u2"), ("run_kaggle_cpu.log", "u3")],
+             [("results_cpu/v5/p5_M3_E_degree_0_r1/seed_4.parquet", "u4")]]
+    with redirect_stdout(io.StringIO()), patch.object(local.time, "sleep"):
+        files, size = local.fetch_pages(root, iter(pages), get, workers=3)
+    assert files == 5 and size == sum(len(blobs[f"u{i}"]) for i in range(5))
+    for page in pages:
+        for name, url in page:
+            assert (root / name).read_bytes() == blobs[url], name
+    assert failures["u3"] == 0                                   # failed once, then fetched
+    try:
+        with redirect_stdout(io.StringIO()):
+            local.fetch_pages(root, iter([[("../outside.txt", "u5")]]), get)
+    except ValueError as error:
+        assert "outside" in str(error)
+    else:
+        raise AssertionError("a name outside the destination was accepted")
+    assert not (root.parent / "outside.txt").exists()
+    print("  10. output download: pages fetched in parallel, a failed request retried, names kept inside")
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -616,4 +651,5 @@ if __name__ == "__main__":
         test_v5_wheels(root / "v5_wheels")
         test_v5_offline_install(root / "v5_install")
         test_wheel_name_restore(root / "wheel_names")
+        test_fetch_pages(root / "fetch_pages")
     print("test_kaggle_runner: all checks passed")

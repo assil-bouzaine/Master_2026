@@ -346,6 +346,70 @@ def push_kernel(retry=True, dataset="v4"):
           "(`scripts/kaggle_cpu.py status`, then `pull`)")
 
 
+def fetch_pages(destination, pages, get, workers=16):
+    """Write every file of every page under `destination`, `workers` downloads at a time.
+
+    `pages` yields lists of (file name, url); `get(url)` returns the file's bytes. The Kaggle CLI downloads a
+    kernel's output one file at a time, and each file costs about 5 s of latency whatever its size (measured
+    2026-12-14: 69 files in 16 minutes for an R4 output of well over a thousand files), so the files of a page
+    are fetched in parallel, right after the page is listed (its URLs are signed and expire). A name that
+    would land outside `destination` is refused. Returns (files, bytes)."""
+    from concurrent.futures import ThreadPoolExecutor
+    destination = Path(destination).resolve()
+
+    def fetch(entry):
+        name, url = entry
+        out = (destination / name).resolve()
+        if destination not in out.parents:
+            raise ValueError(f"output file {name!r} would land outside {destination}")
+        for attempt in range(1, 5):
+            try:
+                content = get(url)
+                break
+            except Exception:
+                if attempt == 4:
+                    raise
+                time.sleep(5 * attempt)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(content)
+        return len(content)
+
+    files = size = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for page in pages:
+            size += sum(pool.map(fetch, page))
+            files += len(page)
+            print(f"downloaded {files} files ({size / 1e6:.1f} MB)", flush=True)
+    return files, size
+
+
+def kernel_output_pages(owner, kernel_slug, page_size=200):
+    """Yield the (file name, signed url) pairs of a kernel's output, one listing page at a time."""
+    from kaggle.api.kaggle_api_extended import KaggleApi
+    from kagglesdk.kernels.types.kernels_api_service import ApiListKernelSessionOutputRequest
+    api = KaggleApi()
+    api.authenticate()
+    token = None
+    with api.build_kaggle_client() as client:
+        while True:
+            request = ApiListKernelSessionOutputRequest()
+            request.user_name, request.kernel_slug, request.page_size = owner, kernel_slug, page_size
+            if token:
+                request.page_token = token
+            response = client.kernels.kernels_api_client.list_kernel_session_output(request)
+            yield [(item.file_name, item.url) for item in (response.files or [])]
+            token = response.next_page_token
+            if not token:
+                return
+
+
+def http_get(url):
+    import requests
+    response = requests.get(url, timeout=300)
+    response.raise_for_status()
+    return response.content
+
+
 def download_output(destination, dataset="v4"):
     u = user()
     kernel_slug = resources(dataset)[3]
@@ -353,7 +417,7 @@ def download_output(destination, dataset="v4"):
     print(status.strip())
     if "running" in status.lower() or "queued" in status.lower():
         sys.exit("still running: pull when it has finished")
-    kg("kernels", "output", f"{u}/{kernel_slug}", "-p", str(destination), "-o")
+    fetch_pages(destination, kernel_output_pages(u, kernel_slug), http_get)
 
 
 def pull(stage=None, results=V4, download=None, dataset="v4"):

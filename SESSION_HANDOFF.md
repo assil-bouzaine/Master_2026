@@ -31,38 +31,33 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-14, in progress; checkpoint ≈ 14:45 local)
+## ▶ START HERE (session of 2026-12-14, in progress; checkpoint ≈ 14:50 local)
 
-**New machine (2026-12-14):** a desktop, Intel Core i5-10400F (6 cores / 12 threads), 15 GB RAM, **NVIDIA RTX 2060 6 GB**, no
-battery; same home folder, `.venv` (torch 2.14.1+cpu), Colab CLI, Kaggle, herdr, agy. Assil: the RTX 2060 may run things that
-are quick; it cannot take the black box (8.2 GB peak, no bf16) and CPU fits stay on their machine types, so **CUDA PyTorch (~3 GB)
-is not installed: ask Assil again when the black box is trained** (R5.3 explanation benchmark). **Workers: agy only** (Assil,
-2026-12-14): no Codex/Sol; none opened yet (no well-defined task: see the session log).
+**Gate R4 PASSED (2026-12-14)** (`docs/gate_r4_checklist.md`, "Verdict"): criterion 1 (`docs/results_arms_v5.md`: 10/10 seeds in
+M1, M2, M4, 5/5 per M3 control, 0 support mismatches), criterion 2 (`docs/rq2_signs_v5.md`: 64 runs, 0 wrong hard signs),
+criterion 3 in its same-machine form (plan v3 §9 item 10, Assil): all 620 Colab seeds replay at 0.000 m on Colab AMD EPYC 7B12
+(`results/v5/_diag/replay_check/replay_check_v5_colab_7B12.csv`), all 190 Kaggle seeds within 8.5e-6 m on the desktop; the
+cross-CPU gaps of 10 M1 refit seeds (1.1–5.3e-4 m) reported. **The reading of R4** (exploratory) is in the step 16 note, last
+section: no accuracy gain from the knowledge (B vs A slightly worse, D vs C undecided, D not better than control graphs, worse
+than C on left-out wells); hard sign rules cost no detectable accuracy while unconstrained runs get 18–53 % of their recharge
+and pumping responses wrong-signed; graph arms (D 0.12, C 0.16 drought NSE) within the v5 baselines' range (LSTM 0.22).
 
-**Found at the start:** r4m2, r4m4, r4g had ended and were pulled; r4m1 lost its last 2 seeds (Colab ssh failed from 03:35 UTC on
-12-08 until its watcher's deadline); the black box r4bb ran 7 of arm C's 24 trials (09:42–≈ 12:10 UTC on 12-08) and died with the
-laptop; Kaggle version 3 stopped at its 11 h budget with K_ref, M3, M5, M6 done and the ladder at L1, L2, L3 (8 of 10).
-Balance 81.93 units at 13:45 local.
+**New machine (2026-12-14):** a desktop, Intel Core i5-10400F (12 threads), 15 GB RAM, **NVIDIA RTX 2060 6 GB**; same home
+folder and tools. The RTX 2060 cannot take the black box (8.2 GB peak, no bf16) and CPU fits stay on their machine types:
+**CUDA PyTorch (~3 GB) not installed; ask Assil again when the black box is trained** (R5.3 explanation benchmark).
+**Workers: agy only** (Assil, 2026-12-14). `neon` (t5f, Gemini 4 Neon high) works on **T129** (dashboard: open the test
+windows after Gate R4, closed state kept tested, main model preselected; brief `.agents/briefs/T129_*`); agy asks permission
+for shell commands: answer with `hc send --force t5f "1"` (once) or `"2"` (this conversation; given for `git status`, `rg`).
 
-**Done this session (committed, not pushed):** T128 (what-if tab) reviewed and committed; `colab_cli push-gpu --restore` (a pulled
-Optuna journal resumes a GPU tuning); parallel Kaggle output download (≈ 200 files/min instead of ≈ 4); `run_v5_cpu.sh` step
-`replay_check`; the Kaggle runner logs its CPU model; `rq2_signs_v5` skips ladder rung 1 (v4's response model). M1's 2 seeds
-redone on `r4m1` (AMD EPYC 7B12; 218 cached fits skipped) and pulled: **M1, M2, M4, M3 complete**.
-**Gate R4:** criterion 1 ✅ (`docs/results_arms_v5.md`: 10/10 seeds, 5/5 per control, 0 support mismatches, bands); criterion 2 ✅
-(`docs/rq2_signs_v5.md`: 64 runs, 0 wrong hard signs); criterion 3: cross-CPU on the desktop, all 190 Kaggle seeds ≤ 8.5e-6 m,
-590/600 Colab seeds ≤ 1e-4 m, 10 seeds of M1's refits 1.1–5.3e-4 m (AMD→Intel float32; one well per run) → **Assil decided (plan
-v3 §9 item 10): judge each seed on its own machine type at 1e-5 m**; Colab replay session `r4rp` (AMD EPYC 7B12, step
-`replay_check`, all 620 Colab seeds) launched ≈ 13:19 UTC with its watcher; Kaggle's own replay runs after the ladder in version 4.
-
-**Running (detached; this PC must stay on and online: the watchers and the black box's exec client run here):**
+**Running (this PC must stay on and online: the black box's exec client and the watchers run here):**
 | What | Where | Then |
 |---|---|---|
-| Same-machine replay of the 620 Colab seeds | Colab high-mem `r4rp` (unit `colab-launch-r4rp`) | CSV `results/v5/_diag/replay_check/replay_check_v5_colab_7B12.csv`; watcher pulls and stops |
-| Black box `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (bf16, 5 seeds), resumed from 7 trials | Colab L4 `r4bb` (unit `colab-launch-r4bb2`), from 13:25 UTC | ≈ 11 h; watcher pulls every 15 min and stops after the final pull; if it dies, relaunch with `--restore` pointing at a folder with the last pulled `study.log` (see `results/_colab_cli/r4bb/restore`) |
-| Ladder L3 (2 seeds), L4, L5, then `replay_check` (1e-5) | Kaggle `pfe-v5-cpu` version 4 | `PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m scripts.kaggle_cpu status --dataset v5`, then `pull --dataset v5` |
+| Black box `hstgnn_tune:C hstgnn_tune:D hstgnn:C hstgnn:D` (bf16, 5 seeds), resumed from 7 trials at 13:25 UTC | Colab L4 `r4bb` (unit `colab-launch-r4bb2`, watcher 16 h max) | ≈ 11 h (≈ 30 units); if it dies: copy the last pulled `results_gpu/v5/hstgnn_*_tuning/study.log` into `results/_colab_cli/r4bb/restore/results_gpu/v5/...` and relaunch with `--restore` (see the launch command in this file's session log of 2026-12-14) |
+| Ladder L3 (2 seeds), L4, L5 | Kaggle `pfe-v5-cpu` version 4 (pushed 13:21 UTC) | `kaggle_cpu status --dataset v5`, then `pull --dataset v5` (its `replay_check` step fails: bundle built before the fix; replay the L runs on the desktop: `scripts.replay_check_v5 p5_L3_r1 p5_L4_r1 p5_L5_r1 --tol 1e-4`), then `rq2_signs_v5` and `arms_report` again for the ladder rows |
+| R5 case studies (`src.explain.case_studies --allow-test-period`) | desktop (replay only) | → `docs/case_studies_v5/`; read and commit |
 
-**Next:** read the r4rp CSV (criterion 3); write the reading in the step 16 note and tell Assil in plain words; then R5 (case
-studies with `--allow-test-period`, explanations of the M2 D runs, the dashboard's test windows); the explainer.
+**Next:** review T129 (rerun `tests.test_dashboard`, commit naming neon); read the case studies; R5.1 explanations and CQ10
+facts of the main runs; the Kaggle pull; the black box's pull and its reports; the explainer (R4 chapter done today).
 
 ## Earlier START HERE (stop of 2026-12-08 ≈ 00:50 local at Assil's request, "stop here"; R4 still running overnight)
 

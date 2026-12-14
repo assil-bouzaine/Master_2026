@@ -3,7 +3,8 @@
 Replays saved Hybrid-GNN v2 checkpoints through ``src/explain/whatif.py`` and
 ``src/explain/cropscenario.py`` without modifying model internals, input tables,
 saved scenario files, or results caches. Test windows and scenario periods past
-``2022-04-30`` stay closed until ``explain_tab.TEST_WINDOWS_OPEN`` is opened.
+``2022-04-30`` are guarded by ``explain_tab.TEST_WINDOWS_OPEN`` (opened
+2026-12-14 after Gate R4).
 """
 from __future__ import annotations
 
@@ -37,13 +38,13 @@ POS_RGB = (33, 102, 172)
 TEXT = {
     "en": {
         "title": "What-if mitigation simulator",
-        "guard": "Target windows and scenario periods ending after 2022-04-30 are refused until Gate R3 passes.",
+        "guard": "Target windows and scenario periods ending after 2022-04-30 are refused while the test period is closed (it opens once a dataset's runs are scored and its gate passes).",
         "source": "Scenario source",
         "stored": "Stored scenario",
         "custom": "Build your own",
         "stored_picker": "Stored scenario",
         "stored_locked_tag": "disabled: test period closed",
-        "stored_locked_info": "Pre-registered 2023/2024 scenarios are listed below but disabled until Gate R3 opens the test period.",
+        "stored_locked_info": "Pre-registered 2023/2024 scenarios are listed below but disabled while the test period is closed (it opens once a dataset's runs are scored and its gate passes).",
         "stored_locked_error": "Scenario '{id}' has period {start}..{end}, which ends after 2022-04-30; it is disabled while the test period is closed.",
         "kind": "Scenario kind",
         "kind_labels": {
@@ -149,13 +150,13 @@ TEXT = {
     },
     "fr": {
         "title": "Simulateur de scénarios d'atténuation",
-        "guard": "Les fenêtres cibles et périodes de scénario se terminant après le 2022-04-30 sont refusées avant le passage de Gate R3.",
+        "guard": "Les fenêtres cibles et périodes de scénario se terminant après le 2022-04-30 sont refusées tant que la période de test est fermée (elle ouvre une fois les simulations du jeu de données évaluées et sa porte validée).",
         "source": "Source du scénario",
         "stored": "Scénario enregistré",
         "custom": "Construire un scénario",
         "stored_picker": "Scénario enregistré",
         "stored_locked_tag": "désactivé : période de test fermée",
-        "stored_locked_info": "Les scénarios pré-enregistrés 2023/2024 sont affichés ci-dessous mais désactivés tant que Gate R3 n'ouvre pas la période de test.",
+        "stored_locked_info": "Les scénarios pré-enregistrés 2023/2024 sont affichés ci-dessous mais désactivés tant que la période de test est fermée (elle ouvre une fois les simulations du jeu de données évaluées et sa porte validée).",
         "stored_locked_error": "Le scénario « {id} » couvre {start}..{end}, au-delà du 2022-04-30 ; il est désactivé tant que la période de test est fermée.",
         "kind": "Type de scénario",
         "kind_labels": {
@@ -292,7 +293,7 @@ def is_period_closed(period):
 
 
 def validate_whatif_windows(target, scenario, language="en"):
-    """Enforce date order and the shared pre-Gate-R3 test-period guard."""
+    """Enforce date order and the shared test-period guard."""
     text = TEXT[language]
     t_start, t_end = (date.fromisoformat(str(v)) for v in target)
     if t_end < t_start:
@@ -324,7 +325,7 @@ def cached_stored_scenarios():
     for scen in cropscenario.list_crop_scenarios():
         period = scenario_period(scen)
         entries.append({"id": scen["id"], "kind": "crop", "period": period, "scenario": scen})
-    entries.sort(key=lambda e: (is_period_closed(e["period"]), KIND_ORDER.get(e["kind"], 9), e["id"]))
+    entries.sort(key=lambda e: (KIND_ORDER.get(e["kind"], 9), e["id"]))
     return entries
 
 
@@ -1149,7 +1150,10 @@ def render_crop_results(result, cq16_answer, cq16_error, wells_table, language):
 def _render_stored_controls(language):
     """Render stored-scenario controls and return ``(scenario, kind, error_message)``."""
     text = TEXT[language]
-    entries = cached_stored_scenarios()
+    entries = sorted(
+        cached_stored_scenarios(),
+        key=lambda e: (is_period_closed(e["period"]), KIND_ORDER.get(e["kind"], 9), e["id"]),
+    )
     by_id = {entry["id"]: entry for entry in entries}
     if any(is_period_closed(e["period"]) for e in entries):
         st.caption(text["stored_locked_info"])
@@ -1311,6 +1315,7 @@ def render(store, table, app_text, language, well_picker):
         run_path = st.selectbox(
             explain_tab.TEXT[language]["run"],
             list(paths),
+            index=data.default_run_index(runs),
             format_func=lambda p: explain_tab.run_label(paths[p], language),
             key="whatif_run",
         )

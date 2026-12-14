@@ -323,10 +323,17 @@ def test_console(store):
 
 def test_explanation_runs():
     smoke = ROOT / "results/v5/_smoke/hgnn_D"
+    main_run = (ROOT / "results/v5" / data.DEFAULT_RUN_NAME).resolve()
     runs = data.explanation_runs()
     selected = next(run for run in runs if run["path"] == str(smoke))
     assert selected["smoke"] and selected["arm"] == "D" and selected["n_seeds"] == 1
     assert "smoke run: structure only, numbers meaningless" in explain_tab.run_label(selected, "en")
+    # Preselect the main model (p5_M2_D_r1) in tabs 2 and 4 when present.
+    assert runs[data.default_run_index(runs)]["name"] == data.DEFAULT_RUN_NAME
+    default_app = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert_clean(default_app)
+    assert default_app.selectbox(key="explain_run").value == str(main_run)
+    assert default_app.selectbox(key="whatif_run").value == str(main_run)
     # Check the exact pipeline predicate, checkpoint names, nested folders and
     # malformed/unrelated configs without writing or fitting any real run.
     with TemporaryDirectory() as tmp:
@@ -355,34 +362,45 @@ def test_explanation_runs():
         (root / "v2/seed_2.pt").touch()
         (root / "broken").mkdir()
         (root / "broken/config.json").write_text("{bad", encoding="utf-8")
-        found = {r["name"]: r for r in data.explanation_runs(root)}
+        tmp_runs = data.explanation_runs(root)
+        found = {r["name"]: r for r in tmp_runs}
         assert set(found) == {"v2", "_smoke/legacy"}
         assert found["v2"]["n_seeds"] == 2 and found["_smoke/legacy"]["smoke"]
-    print("  7. explanation runs: real smoke labelled; exact config/checkpoint filtering; empty tab = one info line")
+        # When p5_M2_D_r1 is absent, fallback keeps the first listed run.
+        assert data.default_run_index(tmp_runs) == 0
+        with patch.object(data, "RUN_ROOT", root):
+            fallback_app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert_clean(fallback_app)
+        assert fallback_app.selectbox(key="explain_run").value == tmp_runs[0]["path"]
+        assert fallback_app.selectbox(key="whatif_run").value == tmp_runs[0]["path"]
+    print(f"  7. explanation runs: {len(runs)} runs, p5_M2_D_r1 preselected (fallback verified); "
+          "real smoke labelled; exact config/checkpoint filtering; empty tab = one info line")
 
 
 def test_explanation_window_guard():
-    assert not explain_tab.TEST_WINDOWS_OPEN
-    explain_tab.validate_window(("2022-04-01", "2022-04-30"))
-    app = AppTest.from_file(str(APP), default_timeout=60).run()
-    assert app.selectbox(key="explain_well").value == data.DEFAULT_WELL
-    assert len(app.selectbox(key="explain_well").options) == 65
-    assert app.date_input(key="explain_start").value == date(2020, 6, 1)
-    assert app.date_input(key="explain_end").value == date(2020, 9, 30)
-    # Patching the actual pipeline entry points makes accidental eager work fail.
-    with patch.object(report, "build_report_data", side_effect=AssertionError("report must not run")) as rp, \
-         patch.object(result_graph, "build_result_graph", side_effect=AssertionError("RDF must not run")) as rg, \
-         patch.object(contributions, "simulated_heads", side_effect=AssertionError("heads must not run")) as heads:
-        for language, lang in (("English", "en"), ("Français", "fr")):
-            app.selectbox(key="language").set_value(language).run()
-            app.date_input(key="explain_end").set_value(date(2022, 5, 1)).run()
-            assert not app.exception
-            assert [e.value for e in app.tabs[1].error] == [explain_tab.TEXT[lang]["guard"]]
-            assert app.button(key="build_explanation").disabled
-            assert not app.tabs[1].dataframe
-            assert len(app.tabs[0].dataframe) == 4
-        assert rp.call_count == rg.call_count == heads.call_count == 0
-    print("  8. window guard: 2022-04-30 allowed; May 1 refused in EN/FR with zero pipeline calls; other tabs work")
+    with patch.object(explain_tab, "TEST_WINDOWS_OPEN", False):
+        explain_tab.validate_window(("2022-04-01", "2022-04-30"))
+        app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert app.selectbox(key="explain_well").value == data.DEFAULT_WELL
+        assert len(app.selectbox(key="explain_well").options) == 65
+        assert app.date_input(key="explain_start").value == date(2020, 6, 1)
+        assert app.date_input(key="explain_end").value == date(2020, 9, 30)
+        assert [i.value for i in app.tabs[1].info] == [explain_tab.TEXT["en"]["guard"]]
+        # Patching the actual pipeline entry points makes accidental eager work fail.
+        with patch.object(report, "build_report_data", side_effect=AssertionError("report must not run")) as rp, \
+             patch.object(result_graph, "build_result_graph", side_effect=AssertionError("RDF must not run")) as rg, \
+             patch.object(contributions, "simulated_heads", side_effect=AssertionError("heads must not run")) as heads:
+            for language, lang in (("English", "en"), ("Français", "fr")):
+                app.selectbox(key="language").set_value(language).run()
+                app.date_input(key="explain_end").set_value(date(2022, 5, 1)).run()
+                assert not app.exception
+                assert [i.value for i in app.tabs[1].info] == [explain_tab.TEXT[lang]["guard"]]
+                assert [e.value for e in app.tabs[1].error] == [explain_tab.TEXT[lang]["guard"]]
+                assert app.button(key="build_explanation").disabled
+                assert not app.tabs[1].dataframe
+                assert len(app.tabs[0].dataframe) == 4
+            assert rp.call_count == rg.call_count == heads.call_count == 0
+    print("  8. window guard (closed): 2022-04-30 allowed; May 1 refused in EN/FR with zero pipeline calls; other tabs work")
 
 
 def test_explanations(store, disk_store):
@@ -513,63 +531,66 @@ def test_whatif_runs_and_guard():
         assert [i.value for i in tab4.info] == [explain_tab.TEXT["en"]["none"]]
         assert not tab4.selectbox and not tab4.button and not tab4.dataframe
 
-    app = AppTest.from_file(str(APP), default_timeout=60).run()
-    assert_clean(app)
-    assert str(smoke) in [r["path"] for r in data.explanation_runs()]
-    app.selectbox(key="whatif_run").set_value(str(smoke)).run()
-    assert [w.value for w in app.tabs[3].warning] == [explain_tab.TEXT["en"]["smoke"]]
-    assert any(whatif_tab.TEXT["en"]["guard"] in i.value for i in app.tabs[3].info)
-    assert app.date_input(key="whatif_target_start").value == date(2020, 6, 1)
-    assert app.date_input(key="whatif_target_end").value == date(2020, 9, 30)
+    with patch.object(explain_tab, "TEST_WINDOWS_OPEN", False):
+        app = AppTest.from_file(str(APP), default_timeout=60).run()
+        assert_clean(app)
+        assert str(smoke) in [r["path"] for r in data.explanation_runs()]
+        app.selectbox(key="whatif_run").set_value(str(smoke)).run()
+        assert [w.value for w in app.tabs[3].warning] == [explain_tab.TEXT["en"]["smoke"]]
+        assert any(whatif_tab.TEXT["en"]["guard"] in i.value for i in app.tabs[3].info)
+        assert any(whatif_tab.TEXT["en"]["stored_locked_info"] in c.value for c in app.tabs[3].caption)
+        assert app.date_input(key="whatif_target_start").value == date(2020, 6, 1)
+        assert app.date_input(key="whatif_target_end").value == date(2020, 9, 30)
 
-    # Stored 2023/2024 scenarios are listed but disabled with reason while test period is closed.
-    stored_labels = app.selectbox(key="whatif_stored").options
-    stored_ids = {e["id"] for e in whatif_tab.cached_stored_scenarios()}
-    locked_expected = {
-        "pliocene_dw_cut15_2024",
-        "tet_canal_2022_level_2023",
-        "millas_orchard_to_vine_20ha_2023",
-    }
-    assert locked_expected.issubset(stored_ids)
-    assert sum(whatif_tab.TEXT["en"]["stored_locked_tag"] in lbl for lbl in stored_labels) >= len(locked_expected)
+        # Stored 2023/2024 scenarios are listed but disabled with reason while test period is closed.
+        stored_labels = app.selectbox(key="whatif_stored").options
+        stored_ids = {e["id"] for e in whatif_tab.cached_stored_scenarios()}
+        locked_expected = {
+            "pliocene_dw_cut15_2024",
+            "tet_canal_2022_level_2023",
+            "millas_orchard_to_vine_20ha_2023",
+        }
+        assert locked_expected.issubset(stored_ids)
+        assert sum(whatif_tab.TEXT["en"]["stored_locked_tag"] in lbl for lbl in stored_labels) >= len(locked_expected)
 
-    with patch.object(whatif, "run_scenario", side_effect=AssertionError("whatif must not run")) as wi_run, \
-         patch.object(cropscenario, "run_crop_scenario", side_effect=AssertionError("crop must not run")) as cs_run, \
-         patch.object(H, "prepare", side_effect=AssertionError("prepare must not run")) as prep_fn:
-        for sid in sorted(locked_expected):
-            app.selectbox(key="whatif_stored").set_value(sid).run()
+        with patch.object(whatif, "run_scenario", side_effect=AssertionError("whatif must not run")) as wi_run, \
+             patch.object(cropscenario, "run_crop_scenario", side_effect=AssertionError("crop must not run")) as cs_run, \
+             patch.object(H, "prepare", side_effect=AssertionError("prepare must not run")) as prep_fn:
+            for sid in sorted(locked_expected):
+                app.selectbox(key="whatif_stored").set_value(sid).run()
+                assert not app.exception
+                assert app.button(key="run_whatif").disabled
+                assert any("2022-04-30" in e.value for e in app.tabs[3].error), (sid, [e.value for e in app.tabs[3].error])
+                assert not app.tabs[3].dataframe
+
+            # Target window past 2022-04-30 refused in both languages with zero computation.
+            app.selectbox(key="whatif_stored").set_value("pliocene_dw_cut15").run()
+            for language, lang in (("English", "en"), ("Français", "fr")):
+                app.selectbox(key="language").set_value(language).run()
+                app.date_input(key="whatif_target_end").set_value(date(2022, 5, 1)).run()
+                assert not app.exception
+                assert any(whatif_tab.TEXT[lang]["guard"] in i.value for i in app.tabs[3].info)
+                assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT[lang]["guard"]]
+                assert app.button(key="run_whatif").disabled
+                assert not app.tabs[3].dataframe
+                assert len(app.tabs[0].dataframe) == 4
+
+            # Custom scenario period past 2022-04-30 is also refused with zero calls.
+            app.selectbox(key="language").set_value("English").run()
+            app.date_input(key="whatif_target_end").set_value(date(2020, 9, 30)).run()
+            app.radio(key="whatif_source").set_value("custom").run()
+            app.date_input(key="whatif_custom_end").set_value(date(2022, 5, 1)).run()
+            assert not app.exception and app.button(key="run_whatif").disabled
+            assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT["en"]["guard"]]
+
+            # Custom scenario validation errors surface the engine's own message.
+            app.date_input(key="whatif_custom_end").set_value(date(2020, 9, 30)).run()
+            app.radio(key="whatif_custom_kind").set_value("crop").run()
+            app.selectbox(key="whatif_crop_alt").set_value(app.selectbox(key="whatif_crop_base").value).run()
             assert not app.exception
             assert app.button(key="run_whatif").disabled
-            assert any("2022-04-30" in e.value for e in app.tabs[3].error), (sid, [e.value for e in app.tabs[3].error])
-            assert not app.tabs[3].dataframe
-
-        # Target window past 2022-04-30 refused in both languages with zero computation.
-        app.selectbox(key="whatif_stored").set_value("pliocene_dw_cut15").run()
-        for language, lang in (("English", "en"), ("Français", "fr")):
-            app.selectbox(key="language").set_value(language).run()
-            app.date_input(key="whatif_target_end").set_value(date(2022, 5, 1)).run()
-            assert not app.exception
-            assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT[lang]["guard"]]
-            assert app.button(key="run_whatif").disabled
-            assert not app.tabs[3].dataframe
-            assert len(app.tabs[0].dataframe) == 4
-
-        # Custom scenario period past 2022-04-30 is also refused with zero calls.
-        app.selectbox(key="language").set_value("English").run()
-        app.date_input(key="whatif_target_end").set_value(date(2020, 9, 30)).run()
-        app.radio(key="whatif_source").set_value("custom").run()
-        app.date_input(key="whatif_custom_end").set_value(date(2022, 5, 1)).run()
-        assert not app.exception and app.button(key="run_whatif").disabled
-        assert [e.value for e in app.tabs[3].error] == [whatif_tab.TEXT["en"]["guard"]]
-
-        # Custom scenario validation errors surface the engine's own message.
-        app.date_input(key="whatif_custom_end").set_value(date(2020, 9, 30)).run()
-        app.radio(key="whatif_custom_kind").set_value("crop").run()
-        app.selectbox(key="whatif_crop_alt").set_value(app.selectbox(key="whatif_crop_base").value).run()
-        assert not app.exception
-        assert app.button(key="run_whatif").disabled
-        assert any("must differ" in e.value for e in app.tabs[3].error)
-        assert wi_run.call_count == cs_run.call_count == prep_fn.call_count == 0
+            assert any("must differ" in e.value for e in app.tabs[3].error)
+            assert wi_run.call_count == cs_run.call_count == prep_fn.call_count == 0
 
     # Custom crop dict builder labels both user assumptions ExpertHypothesis with no source,
     # and multi-seed weekly figures render a min-max band while 1-seed renders only the median.
@@ -602,7 +623,7 @@ def test_whatif_runs_and_guard():
         "W0", ("2020-06-01", "2020-09-30"), "fr",
     )
     assert len(fig1.data) == 1 and len(fig2.data) == 3
-    print(f"  10. what-if runs & guard ({perf_counter() - t0:.2f} s): smoke labelled, empty root = info line, "
+    print(f"  10. what-if runs & guard (closed, {perf_counter() - t0:.2f} s): smoke labelled, empty root = info line, "
           "2023/2024 stored disabled, >2022-04-30 refused in EN/FR with 0 calls, engine validation & ExpertHypothesis checked")
 
 
@@ -836,9 +857,133 @@ def test_whatif_stored_crop(store, base_prep):
           "cache & isolated errors verified")
 
 
+def test_explanation_open_test_window():
+    """Verify tab 2 accepts a 2023 test window and renders report structure when open."""
+    t0 = perf_counter()
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    target = ("2023-06-01", "2023-09-30")
+    explain_tab.cached_report.clear()
+    explain_tab.cached_hydrograph.clear()
+    explain_tab.cached_provenance.clear()
+    with patch.object(explain_tab, "TEST_WINDOWS_OPEN", True):
+        app = AppTest.from_file(str(APP), default_timeout=120).run()
+        assert_clean(app)
+        app.selectbox(key="explain_run").set_value(str(run)).run()
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            assert not any(explain_tab.TEXT[lang]["guard"] in i.value for i in app.tabs[1].info)
+        app.selectbox(key="language").set_value("English").run()
+        app.date_input(key="explain_start").set_value(date(2023, 6, 1)).run()
+        app.date_input(key="explain_end").set_value(date(2023, 9, 30)).run()
+        assert_clean(app)
+        assert not any(explain_tab.TEXT["en"]["guard"] in i.value for i in app.tabs[1].info)
+        assert not app.button(key="build_explanation").disabled
+
+        began = perf_counter()
+        app.button(key="build_explanation").click().run()
+        btn_s = perf_counter() - began
+        assert_clean(app)
+
+        # Structure only: smoke numbers are meaningless.
+        sig, answer = app.session_state["explain_answer"]
+        assert sig == (str(run), data.DEFAULT_WELL, target)
+        assert len(answer["report"]["contributions"]) == 5
+        assert len(answer["report"]["statements"]) == 5
+        tables = [d.value for d in app.tabs[1].dataframe]
+        contrib_tbl = next(t for t in tables if "report_group" in t.columns)
+        assert len(contrib_tbl) == 5
+        assert any("contributionM" in t.columns for t in tables)
+        assert any("nContributions" in t.columns for t in tables)
+        assert len(app.tabs[1].get("plotly_chart")) == 2
+        assert len([e for e in app.tabs[1].expander if not e.proto.expanded]) == 2
+    print(f"  14. tab 2 open test window 2023-06-01..2023-09-30 ({perf_counter() - t0:.2f} s; button {btn_s:.2f} s): "
+          "no guard banner, button enabled, report structure & CQ10 rendered")
+
+
+def test_whatif_open_test_windows():
+    """Verify tab 4 enables 2023/2024 scenarios and forwards allow_test_period=True."""
+    t0 = perf_counter()
+    run = ROOT / "results/v5/_smoke/hgnn_D"
+    open_expected = (
+        "pliocene_dw_cut15_2024",
+        "tet_canal_2022_level_2023",
+        "millas_orchard_to_vine_20ha_2023",
+    )
+    whatif_tab.cached_whatif_run.clear()
+    whatif_tab.cached_crop_run.clear()
+    whatif_tab.cached_cq16_facts.clear()
+
+    with patch.object(explain_tab, "TEST_WINDOWS_OPEN", True):
+        app = AppTest.from_file(str(APP), default_timeout=180).run()
+        assert_clean(app)
+        app.selectbox(key="whatif_run").set_value(str(run)).run()
+        app.radio(key="whatif_source").set_value("stored").run()
+
+        for language, lang in (("English", "en"), ("Français", "fr")):
+            app.selectbox(key="language").set_value(language).run()
+            assert not any(whatif_tab.TEXT[lang]["guard"] in i.value for i in app.tabs[3].info)
+            assert not any(whatif_tab.TEXT[lang]["stored_locked_info"] in c.value for c in app.tabs[3].caption)
+            labels = app.selectbox(key="whatif_stored").options
+            assert not any(whatif_tab.TEXT[lang]["stored_locked_tag"] in lbl for lbl in labels)
+
+        app.selectbox(key="language").set_value("English").run()
+        stored_ids = {e["id"] for e in whatif_tab.cached_stored_scenarios()}
+        assert set(open_expected).issubset(stored_ids)
+
+        # Target window in 2023 accepted and all three 2023/2024 scenarios enabled.
+        app.date_input(key="whatif_target_start").set_value(date(2023, 6, 1)).run()
+        app.date_input(key="whatif_target_end").set_value(date(2023, 9, 30)).run()
+        for sid in open_expected:
+            app.selectbox(key="whatif_stored").set_value(sid).run()
+            assert_clean(app)
+            assert not app.button(key="run_whatif").disabled
+
+        # Run a 2024 pumping scenario through the button and verify allow_test_period=True reaches whatif.
+        app.selectbox(key="whatif_stored").set_value("pliocene_dw_cut15_2024").run()
+        app.date_input(key="whatif_target_start").set_value(date(2024, 6, 1)).run()
+        app.date_input(key="whatif_target_end").set_value(date(2024, 9, 30)).run()
+        assert_clean(app)
+        assert not app.button(key="run_whatif").disabled
+        with patch.object(whatif, "run_scenario", wraps=whatif.run_scenario) as spy_wi:
+            began_wi = perf_counter()
+            app.button(key="run_whatif").click().run()
+            wi_s = perf_counter() - began_wi
+        assert_clean(app)
+        assert spy_wi.call_count == 1
+        assert spy_wi.call_args.kwargs["allow_test_period"] is True
+        tab4 = app.tabs[3]
+        assert any("rank" in d.value.columns for d in tab4.dataframe)
+        assert len(tab4.get("deck_gl_json_chart")) == 1
+        assert len(tab4.get("plotly_chart")) == 1
+
+        # Run the 2023 crop scenario through the button and verify allow_test_period=True reaches cropscenario.
+        app.selectbox(key="whatif_stored").set_value("millas_orchard_to_vine_20ha_2023").run()
+        app.date_input(key="whatif_target_start").set_value(date(2023, 6, 1)).run()
+        app.date_input(key="whatif_target_end").set_value(date(2023, 9, 30)).run()
+        assert_clean(app)
+        assert not app.button(key="run_whatif").disabled
+        with patch.object(cropscenario, "run_crop_scenario", wraps=cropscenario.run_crop_scenario) as spy_cs:
+            began_cs = perf_counter()
+            app.button(key="run_whatif").click().run()
+            cs_s = perf_counter() - began_cs
+        assert_clean(app)
+        assert spy_cs.call_count == 1
+        assert spy_cs.call_args.kwargs["allow_test_period"] is True
+        tab4 = app.tabs[3]
+        tables = [d.value for d in tab4.dataframe]
+        assert any("delta_demand_m3" in t.columns for t in tables)
+        assert any("abstraction_change_potential_m3" in t.columns for t in tables)
+        assert any("potentialAbstractionChangeM3" in t.columns for t in tables)
+        assert any("resultCount" in t.columns for t in tables)
+    print(f"  15. tab 4 open test windows ({perf_counter() - t0:.2f} s; pumping 2024 {wi_s:.2f} s, "
+          f"crop 2023 {cs_s:.2f} s): 3 pre-registered 2023/2024 scenarios enabled in EN/FR, "
+          "no guard banner, allow_test_period=True reached whatif & cropscenario")
+
+
 def main():
     start = perf_counter()
     assert DATASET == "v5", "set PFE_DATASET=v5"
+    print(f"test_dashboard: TEST_WINDOWS_OPEN={explain_tab.TEST_WINDOWS_OPEN}")
     # Any accidental Python network call fails the checks immediately.
     with patch("socket.create_connection", side_effect=AssertionError("network forbidden")), \
          patch("socket.socket.connect", side_effect=AssertionError("network forbidden")):
@@ -859,6 +1004,8 @@ def main():
         test_whatif_stored_pumping(base_prep)
         test_whatif_custom_canal(base_prep)
         test_whatif_stored_crop(store, base_prep)
+        test_explanation_open_test_window()
+        test_whatif_open_test_windows()
     print(f"test_dashboard: all checks passed in {perf_counter() - start:.1f} s")
 
 

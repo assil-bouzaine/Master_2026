@@ -27,6 +27,7 @@ IPS_COLORS = {
 GREY = [145, 145, 145]
 NO_RECENT = "no recent data"
 DEFAULT_WELL = "10964X0119/NYLS-1"
+DEFAULT_RUN_NAME = "p5_M2_D_r1"
 RUN_ROOT = ROOT / "results" / "v5"
 WELL_QUERY = "SELECT ?c ?w WHERE { ?w a lulcw:Piezometer ; lulcw:bssCode ?c }"
 UNIT_QUERY = "SELECT ?c ?u WHERE { ?u lulcw:bdlisaCode ?c }"
@@ -60,6 +61,19 @@ def explanation_runs(root=None):
                          "arm": config.get("arm"), "n_seeds": len(seeds),
                          "smoke": "_smoke" in relative.parts})
     return runs
+
+
+def default_run_index(runs):
+    """Return the index of the pre-registered main model when present, else 0.
+
+    Plan v3 §9 item 7 names ``p5_M2_D_r1`` as the main v5 model. Preselecting it
+    by index keeps ``explanation_runs()`` unchanged and preserves the first-run
+    fallback when the main model is absent.
+    """
+    for index, run in enumerate(runs):
+        if run["name"] == DEFAULT_RUN_NAME:
+            return index
+    return 0
 
 
 def wells_table():

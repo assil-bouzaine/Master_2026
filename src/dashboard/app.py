@@ -1,7 +1,9 @@
 """Explore observed wells, explanations, KG queries and what-if scenarios (v5 plan R6.1).
 
 Run with PFE_DATASET=v5 .venv/bin/streamlit run src/dashboard/app.py.
-The explanation and what-if tabs are limited to validation windows until Gate R3 passes.
+Test windows past 2022-04-30 opened on 2026-12-14 after Gate R4
+(docs/gate_r4_checklist.md); set explain_tab.TEST_WINDOWS_OPEN = False to
+close them again for a dataset whose runs are not scored yet.
 """
 from pathlib import Path
 import argparse

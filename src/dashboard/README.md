@@ -65,17 +65,23 @@ Mapped cover, confinement and pressure remain separate in those answers.
 
 The Explanations tab discovers Hybrid-GNN v2 configurations with actual
 `seed_<k>.pt` checkpoints anywhere under `results/v5/`, including `_smoke/`.
-The picker shows the run path, arm, checkpoint seed count and smoke status.
+The picker shows the run path, arm, checkpoint seed count and smoke status, and
+preselects `p5_M2_D_r1` (the pre-registered main model, plan v3 §9 item 7) when
+present while keeping the listed runs unchanged.
 An empty run root produces just one info line. The requested `_smoke/hgnn_D` run is
 labelled **smoke run: structure only, numbers meaningless**. It has eight
 epochs and one seed; it only checks the pipeline's structure.
 
 The well picker is the same core-first list of 65 wells used by the Map tab,
 with NYLS-1 selected by default. Dates default to 2020-06-01 → 2020-09-30.
-**Every window ending after 2022-04-30 is refused before any computation.**
-The Explanations and What-if tabs share `src/dashboard/explain_tab.py:TEST_WINDOWS_OPEN`,
-which stays `False` until the lead switches it after Gate R3. No v5 test-period
-score or post-2022-04-30 scenario replay is computed while it is closed.
+The Explanations and What-if tabs share `src/dashboard/explain_tab.py:TEST_WINDOWS_OPEN`.
+It was opened (`True`) on 2026-12-14 after v5's R4 runs were scored and Gate R4
+passed (`docs/gate_r4_checklist.md`), allowing post-`2022-04-30` exploration
+(such as NYLS-1 in summer 2024 on `p5_M2_D_r1`) and the pre-registered 2023/2024
+scenarios. To close the test period again for a future dataset whose runs are
+not yet scored, set `TEST_WINDOWS_OPEN = False` in `src/dashboard/explain_tab.py`;
+while closed, every window ending after `2022-04-30` is refused before any
+computation and an info notice explains why.
 
 Press **Build explanation** to use `build_report_data` with its default
 average-year forcing reference. The tab shows observed and saved simulated
@@ -114,11 +120,13 @@ tab. A provenance or hydrograph failure still allows the report to appear.
 The What-if tab (`src/dashboard/whatif_tab.py`) drives the two reviewed scenario
 engines (`src/explain/whatif.py` for pumping and canal interventions;
 `src/explain/cropscenario.py` for CQ16 crop-change scenarios) over the same
-Hybrid-GNN v2 runs discovered by `data.explanation_runs()`. An empty run root
+Hybrid-GNN v2 runs discovered by `data.explanation_runs()` (preselecting
+`p5_M2_D_r1` when present). An empty run root
 produces just one info line, and `_smoke/hgnn_D` carries the same
 **smoke run: structure only, numbers meaningless** label and warning banner.
-Both target windows and scenario periods ending after `2022-04-30` are refused
-while `explain_tab.TEST_WINDOWS_OPEN` is `False`, and `allow_test_period` is
+Both target windows and scenario periods ending after `2022-04-30` are guarded
+by `explain_tab.TEST_WINDOWS_OPEN` (opened on 2026-12-14 after Gate R4; set to
+`False` to re-close for an unscored dataset), and `allow_test_period` is
 always forwarded from that single switch.
 
 Users choose between **Stored scenario** and **Build your own**:
@@ -127,8 +135,9 @@ Users choose between **Stored scenario** and **Build your own**:
   `cropscenario.list_crop_scenarios()`, showing each scenario's kind, period and
   assumptions in the chosen language before running. Pre-registered 2023/2024
   scenarios (`pliocene_dw_cut15_2024`, `tet_canal_2022_level_2023`,
-  `millas_orchard_to_vine_20ha_2023`) are listed with a disabled notice and
-  blocked from running while the test period is closed.
+  `millas_orchard_to_vine_20ha_2023`) are enabled while `TEST_WINDOWS_OPEN` is
+  `True`, and are listed with a disabled notice and blocked from running when
+  the switch is set to `False`.
 - **Build your own** builds a scenario dict with a deterministic hash ID,
   fixed-template EN/FR titles and assumptions, and validates every dict through
   `whatif.load_scenario` or `cropscenario.load_crop_scenario` (surfacing the
@@ -187,8 +196,8 @@ translations are by the worker and need review (the registry records this
 explicitly). Interface labels and help are translated. Source column names,
 evidence text, policy identifiers and stored IPS values retain their original
 wording. CQ10 and CQ16 cards in the Queries tab remain inactive pending
-R4/R5; the Explanations tab provides CQ10 for the selected saved run within
-the guarded validation window.
+R4/R5; the Explanations tab provides CQ10 for the selected saved run
+(guarded by `TEST_WINDOWS_OPEN`).
 
 Press a card's button to run its existing `tests/cq/*.rq` files. Each result
 has a table, its measured query time in milliseconds, and a coloured status
@@ -249,7 +258,10 @@ compare smoke-window explanation numbers and CQ10 answers with direct
 pipeline calls in both languages, compare stored pumping (`pliocene_dw_cut15`),
 custom canal (`tet_canal_plus20` settings) and stored crop-change
 (`millas_orchard_to_vine_20ha` + CQ16) tab 4 results with direct engine calls,
-reject test dates and disabled 2023/2024 scenarios without computation,
+verify default `p5_M2_D_r1` preselection, check both the open test-window state
+(2023/2024 windows/scenarios enabled and `allow_test_period=True` forwarded) and
+the closed guard state (`TEST_WINDOWS_OPEN` patched to `False`, rejecting test
+dates and disabled 2023/2024 scenarios without computation),
 and verify empty runs, caching and isolated failures. The module prints its
 total time (about 160 s on the laptop) and individual tab timings. It does
 not fit a model or run the slow full CQ test suite. The latency check runs
@@ -307,8 +319,8 @@ to include. Its initial entry is `_smoke/hgnn_D`, NYLS-1,
 meaningless** in both languages. It uses the pipeline's contributions chart,
 full-precision contribution table, statements, all supplied driver records,
 full Markdown report and CQ10 answers/timings. No model is fitted. The live
-tab's validation-window guard applies here too; later R4/R5 cases must wait
-for the lead to open test windows after Gate R3.
+tab's `TEST_WINDOWS_OPEN` guard applies here too (opened on 2026-12-14 after
+Gate R4; set back to `False` for a dataset whose runs are not scored yet).
 
 The header records dataset v5, the graph release time, the code commit and
 dirty flag, and the UTC build time. The code identifier uses the repository's

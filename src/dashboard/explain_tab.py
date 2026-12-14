@@ -1,7 +1,8 @@
-"""Explore exact model explanations without opening test windows (v5 plan R6.1).
+"""Explore exact model explanations for saved Hybrid-GNN v2 runs (v5 plan R6.1).
 
 The reviewed explanation pipeline owns the numbers, statements and provenance.
-This tab only presents them. Gate R3 must pass before the lead opens test dates.
+This tab only presents them. ``TEST_WINDOWS_OPEN`` guards post-validation dates
+and was opened on 2026-12-14 after Gate R4 (``docs/gate_r4_checklist.md``).
 """
 from datetime import date
 from time import perf_counter
@@ -14,12 +15,13 @@ from src.dashboard import data
 from src.explain import contributions, report, result_graph
 
 
-TEST_WINDOWS_OPEN = False
+# Opened 2026-12-14 after Gate R4 (docs/gate_r4_checklist.md); set back to False for a dataset whose runs are not scored yet.
+TEST_WINDOWS_OPEN = True
 VALIDATION_END = date(2022, 4, 30)
 TEXT = {
     "en": {
         "none": "No v5 Hybrid-GNN v2 checkpoint runs found.",
-        "guard": "Windows ending after 2022-04-30 are refused until Gate R3 passes.",
+        "guard": "Windows ending after 2022-04-30 are refused while the test period is closed (it opens once a dataset's runs are scored and its gate passes).",
         "smoke": "smoke run: structure only, numbers meaningless",
         "regular": "model run", "run": "Run", "arm": "arm", "seeds": "seeds",
         "button": "Build explanation", "busy": "Building the explanation…",
@@ -39,7 +41,7 @@ TEXT = {
     },
     "fr": {
         "none": "Aucune simulation Hybrid-GNN v2 v5 avec checkpoint trouvée.",
-        "guard": "Les périodes se terminant après le 2022-04-30 sont refusées avant le passage de Gate R3.",
+        "guard": "Les périodes se terminant après le 2022-04-30 sont refusées tant que la période de test est fermée (elle ouvre une fois les simulations du jeu de données évaluées et sa porte validée).",
         "smoke": "simulation de contrôle : structure seule, chiffres sans signification",
         "regular": "simulation du modèle", "run": "Simulation", "arm": "bras", "seeds": "départs",
         "button": "Construire l’explication", "busy": "Construction de l’explication…",
@@ -184,7 +186,8 @@ def render(store, table, app_text, language, well_picker):
             st.info(text["none"])
             return
         paths = {run["path"]: run for run in runs}
-        run = st.selectbox(text["run"], list(paths), format_func=lambda p: run_label(paths[p], language),
+        run = st.selectbox(text["run"], list(paths), index=data.default_run_index(runs),
+                           format_func=lambda p: run_label(paths[p], language),
                            key="explain_run")
         if paths[run]["smoke"]:
             st.warning(text["smoke"])

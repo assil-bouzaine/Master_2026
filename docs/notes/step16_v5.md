@@ -964,8 +964,9 @@ year-to-year decomposition of the Pliocene core wells and the learned river gain
   credit compares 2023 with gap-filled 2022 weeks.) No hydraulic path lets a river's stage lower a head (a losing river feeds the
   aquifer more, a gaining one drains it less, when its stage is higher), so a negative response means the model uses the
   discharge as a proxy for something else: plausibly the regulated summer releases that go with irrigation demand, or simply
-  "a drought year". Of the 34 wells with a river edge, 10 respond negatively in every seed (8 over cover, 2 on outcrop), 22
-  positively, 2 mixed; the export constrains the river sign at 3 wells only (the sign-eligible links, Gate 3), the others
+  "a drought year". Of the 33 modelled wells with a river edge (a 34th, BSS003IGLM/X, is not a well of the run), 10
+  respond negatively in every seed (8 over cover, 2 on outcrop), 22 positively, 1 is mixed (tables:
+  `docs/r5_river_shortcut_v5.md`, from `src/analysis/r5_river_shortcut.py`); the export constrains the river sign at 3 wells only (the sign-eligible links, Gate 3), the others
   carry an unknown sign. In 2024 the same channel swings the other way (F3 −1.04, SABIRO −0.90, F +0.93 m): the model misses
   the 2024 local rises at F3 (+1.37 m observed), SABIRO (+0.53) and PONT (+0.41), where the declared pumping on their links
   did not fall. It gets the 2024 rise at F3N4 (simulated +0.38, observed +0.36) through the pumping on its links (+0.31 m;

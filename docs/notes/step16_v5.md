@@ -988,3 +988,19 @@ explanation is a probable shortcut. **Criterion 1** for the case studies: all 29
 **Proposal for Assil (post hoc, labelled so):** one sensitivity run with every river and canal response constrained
 non-decreasing (`--signs structure`, the main model's other settings, 10 seeds on M2's machine type, ≈ 0.3 Colab units): does
 the explanation of the 2023 rises move to pumping, and at what cost in accuracy.
+
+### R5.3, the hybrid half of the explanation benchmark (plan v3 §9 item 11; `docs/xai_benchmark_v5.md`)
+T130 (neon, reviewed and committed `d24f1ce`); rerun from that commit with identical numbers (manifests clean). The main model
+`p5_M2_D_r1`, 33 core wells, summers 2023 / 2024, average-year reference:
+- **Fidelity.** The explanations are the model's computation: removing a well's largest driver group moves its simulated
+  head by a median 0.54 / 0.50 m (interquartile 0.19–0.74 / 0.19–0.84 m), keeping that group alone leaves 0.07 / 0.08 m,
+  and the parts add up to the whole within 5 × 10⁻⁷ m.
+- **Deletion curves.** Removing groups in the order of their stated contributions takes the anomaly away much faster than
+  20 random orders (median area difference +0.37 / +0.40): better than chance at 31 of 33 wells in both summers.
+- **Randomisation check: passes** by item 11's rule. With the parameter encoder's weights shuffled, the rank agreement of
+  the |attributions| falls from 0.984 / 0.990 (between trained seeds) to 0.915 / 0.911, and the attributions move by
+  0.27–0.28 m, against 0.036 m between seeds (7–8 times). Why the rank agreement stays high: shuffling the encoder leaves each
+  group's base parameters and the per-well refinements in place, and the hard signs fix every response's direction, so the
+  year's forcing anomaly sets much of the ranking; the check shows the explanation depends on what the encoder learned, in
+  metres more than in ranks. Rewired graphs (the five degree-preserving draws): 0.914 / 0.903 and 0.08–0.10 m.
+- The black box's half (T131, code) runs on Colab L4 after its final fits; Gate R5 criterion 3 waits for it.

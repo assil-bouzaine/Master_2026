@@ -131,13 +131,11 @@ Effects, cluster-bootstrap intervals and same-arm bands only (plan v3 §4). No h
 | Contrast | Regime | Recon. | Runs a / b | Median log RMSE ratio | 95% interval | Band a | Band b | Aggregate seeds a / b | Band seeds a / b |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | rung 2 vs 1 | R1 | 1 | p5_L2_r1<br>p5_L1_r1 | 0.0296 | [-0.01482, 0.113] | [-0.00381, 0.003473] | [-0.007315, 0.007993] | 0–9<br>0–9 | 0–9<br>0–9 |
-| rung 3 vs 2 | R1 | 1 | p5_L3_r1<br>p5_L2_r1 | — | — | — | — | —<br>0–9 | —<br>— |
-| rung 4 vs 3 | R1 | 1 | p5_L4_r1<br>p5_L3_r1 | — | — | — | — | —<br>— | —<br>— |
-| rung 5 vs 4 | R1 | 1 | p5_L5_r1<br>p5_L4_r1 | — | — | — | — | —<br>— | —<br>— |
-| rung 6 vs 5 | R1 | 1 | p5_K_D_r1<br>p5_L5_r1 | — | — | — | — | 0–9<br>— | —<br>— |
+| rung 3 vs 2 | R1 | 1 | p5_L3_r1<br>p5_L2_r1 | -0.04893 | [-0.1709, 0.03996] | [-0.00383, 0.004263] | [-0.00381, 0.003473] | 0–9<br>0–9 | 0–9<br>0–9 |
+| rung 4 vs 3 | R1 | 1 | p5_L4_r1<br>p5_L3_r1 | -0.01574 | [-0.1156, 0.0004697] | [-0.00228, 0.002481] | [-0.00383, 0.004263] | 0–9<br>0–9 | 0–9<br>0–9 |
+| rung 5 vs 4 | R1 | 1 | p5_L5_r1<br>p5_L4_r1 | -0.004908 | [-0.02686, 0.02377] | [-0.0028, 0.002771] | [-0.00228, 0.002481] | 0–9<br>0–9 | 0–9<br>0–9 |
+| rung 6 vs 5 | R1 | 1 | p5_K_D_r1<br>p5_L5_r1 | -0.06217 | [-0.1456, 0.002441] | [-0.006825, 0.005721] | [-0.0028, 0.002771] | 0–9<br>0–9 | 0–9<br>0–9 |
 
 ## Pending runs or scores
 
-- `p5_L3_r1` · seeds found: seed_0, seed_1, seed_2, seed_3, seed_4, seed_5, seed_6, seed_7
-- `p5_L4_r1` · seeds found: none
-- `p5_L5_r1` · seeds found: none
+None.

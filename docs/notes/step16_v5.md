@@ -913,6 +913,18 @@ L3–L5) runs on Kaggle independently.
 - **Plan v3 §9 item 11** (R5.3's runs, windows and reading rules) written and committed before any R5.3 number; T130 (neon)
   builds and runs the hybrid half.
 
+### The ablation ladder, complete (R4.2; descriptive, plan v3 §4)
+`docs/results_arms_v5.md` (regenerated 2026-12-17, no pending run): each rung against the previous one, R1, drought, median
+per-well log(RMSE later / RMSE earlier) with its cluster-bootstrap interval (negative: the added ingredient helped); the
+same-arm bands (seed noise) are about ±0.005. Rung 2 (centring and sd-scaled gains) +0.030 [−0.015, +0.113]; rung 3 (three
+recharge channels and basin canals) −0.049 [−0.171, +0.040]; rung 4 (soil bucket and two-component kernels) −0.016 [−0.116,
++0.0005]; rung 5 (pumping reliability and split regularisation) −0.005 [−0.027, +0.024]; rung 6 (the graph-network
+encoder: the main model) −0.062 [−0.146, +0.002]; rung 7 (bounded residual, M6) no effect of interest. In plain words: the
+largest single step is the graph encoder (about 6 % less error in the drought), then the recharge channels (about 5 %);
+every interval reaches zero, so none is a clear result, but each is many times the seed noise. The encoder's step is not
+specific to the knowledge graph's links (D vs C in M2: no detectable difference). Gate R4's criteria for the ladder: 2 met
+(`docs/rq2_signs_v5.md`: L3–L5 have no wrong-signed gain on a constrained channel), 3 met (30 of 30 seeds within 8.5e-6 m).
+
 ### The reading of R5's case studies (exploratory: test windows; v5 was designed after seeing v4's test scores)
 Sources: `docs/case_studies_v5/` (the pre-registered list, plan v3 §9 item 7) and, beyond that list and labelled so, a
 year-to-year decomposition of the Pliocene core wells and the learned river gains (`results/v5/_diag/r5_reading/`:

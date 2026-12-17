@@ -227,6 +227,17 @@
       "reconstructions": [
         1
       ]
+    },
+    {
+      "name": "D with every river and canal sign fixed vs D (post hoc, plan v3 \u00a79 item 12)",
+      "a": "p5_S1_D_structure_r1",
+      "b": "p5_M2_D_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
     }
   ],
   "ladder": [

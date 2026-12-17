@@ -1005,3 +1005,29 @@ T130 (neon, reviewed and committed `d24f1ce`); rerun from that commit with ident
   year's forcing anomaly sets much of the ranking; the check shows the explanation depends on what the encoder learned, in
   metres more than in ranks. Rewired graphs (the five degree-preserving draws): 0.914 / 0.903 and 0.08–0.10 m.
 - The black box's half (T131, code) runs on Colab L4 after its final fits; Gate R5 criterion 3 waits for it.
+
+### The post-hoc river-sign sensitivity (plan v3 §9 item 12; exploratory, designed after reading the test-period cases)
+`p5_S1_D_structure_r1` = the main model's command with `--signs structure` (every river and canal response non-decreasing),
+10 seeds, Colab high-mem AMD EPYC 7B12 (M2's machine type), 17:37–18:56 UTC (≈ 9.5 min per seed), ≈ 0.3 units; every seed
+replays within 1.8 × 10⁻⁵ m on the laptop. Tables: `docs/results_arms_v5.md` (exploratory row, declared before the run's
+results), `docs/r5_river_shortcut_v5.md` (both runs side by side).
+- **Accuracy (R1, drought, 33 core wells):** median per-well log RMSE ratio against `p5_M2_D_r1` **+0.008** [+0.0001,
+  +0.012], 30 % of the wells better, cluster p 0.023: **no effect of interest** (inside the ±0.05 margin; same-arm bands
+  ±0.006). 23 of 33 wells change by less than 2 %. Two wells gain a lot: **F** (RMSE 0.94 → 0.33 m, drought NSE −10.4 →
+  −0.43) and **TOR3** (0.69 → 0.34 m, −3.3 → −0.01), where the negative river response had carried the Agly's 2023 collapse
+  into large errors. Five lose 8–23 % (BAR4, F1N4, SABIRO, PHARE, LAFAR), mostly the 2023 risers. The median RMSE across
+  wells falls from 0.69 to 0.50 m only because F and TOR3 cross the median (a rank effect, not a broad gain); validation
+  and recovery medians move little (validation NSE 0.65 → 0.66, recovery 0.37 → 0.44).
+- **The explanation of the 2023 Pliocene rises:** the river credit at the risers drops to ≈ 0, but the credit does **not**
+  move to pumping: the attributed pumping contribution grows by only 0.01–0.05 m (now +0.08 to +0.23 m), so the model
+  reproduces 4 of the 8 rises instead of 6, with a median error at the risers of 0.38 m instead of 0.19 m. The pattern of
+  changes across wells is kept (correlation 0.94, carried by the large falls of F2, MEDALU and NYLS-1).
+
+**In plain words.** Forcing the physical direction removes the shortcut at no cost in overall accuracy: it repairs the two
+wells where the shortcut failed worst and gives up the rises it was explaining for the wrong reason. The right reason does
+not take over: on the graph's 5 km links, with declared volumes spread through the year by the climatic deficit, the model
+cannot attribute the 2023 rises to the drinking-water cut. Candidate reasons for the discussion: the confined Pliocene's
+response to a plain-wide cut (−8 % of declared drinking water, 2022 → 2023) reaches well beyond 5 km; the within-year timing
+of pumping is constructed, not measured; the cut is small at any single link. The statement the evidence supports: the
+ontology's sign rules prevent the wrong reason; finding the right one needs pumping information the data do not carry. The
+main model stays `p5_M2_D_r1` (the design is not changed after seeing test results); this run is reported beside it.

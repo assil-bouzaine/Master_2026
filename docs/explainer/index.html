@@ -882,7 +882,7 @@
   </ul>
   <h3>Next · from 17 December</h3>
   <ol>
-    <li>The test Assil chose on 17 December: the same model with every river and canal response forced to point the physical way (about 2.5 hours on a Colab CPU machine). Does the 2023 explanation move to pumping, and what does it cost in accuracy<!-- src: docs/analysis_plan_v3.md -->?</li>
+    <li><strong>Done the same evening: the test Assil chose.</strong> The same model with every river and canal response forced to point the physical way. The shortcut disappears and overall accuracy does not change (the typical well is within 1 %); the two wells where the shortcut went worst are repaired (at one of them the error fell from 0.94 m to 0.33 m). But the 2023 rises are no longer explained: the credit does not move to pumping, so the model now misses half of those rises<!-- src: docs/notes/step16_v5.md -->. In plain words: the ontology's rules stop the wrong reason, but our pumping data are not detailed enough for the model to find the right one.</li>
     <li>The explanation benchmark: how faithful the explanations are, and whether they change when the model is scrambled; first on the hybrid (running on the laptop), then on the black box when its training ends (about 10 hours on an L4, restarted on 17 December)<!-- src: docs/gate_r5_checklist.md -->.</li>
     <li>Then the dashboard (R6) and the final lock (R7).</li>
   </ol>

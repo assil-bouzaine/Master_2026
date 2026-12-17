@@ -163,6 +163,7 @@ def deletion_curve(
             "random_aucs": [float("nan")] * int(n_random),
             "random_auc_mean": float("nan"),
             "random_auc_sd": float("nan"),
+            "random_frac_removed": np.full((int(n_random), 1), np.nan, dtype=np.float64),
         }
 
     # Cache by frozenset of removed units so repeated subsets across random orders run once.
@@ -201,21 +202,25 @@ def deletion_curve(
             "random_aucs": [float("nan")] * int(n_random),
             "random_auc_mean": float("nan"),
             "random_auc_sd": float("nan"),
+            "random_frac_removed": np.full((int(n_random), m + 1), np.nan, dtype=np.float64),
         }
 
     heads, frac, auc = _curve_for_order(units, eval_subset, h_orig, denom)
 
     rng = np.random.default_rng(int(seed))
     rand_aucs: list[float] = []
+    rand_fracs: list[np.ndarray] = []
     for _ in range(int(n_random)):
         perm_idx = rng.permutation(m)
         perm_order = [units[i] for i in perm_idx]
-        _, _, r_auc = _curve_for_order(perm_order, eval_subset, h_orig, denom)
+        _, r_frac, r_auc = _curve_for_order(perm_order, eval_subset, h_orig, denom)
         rand_aucs.append(r_auc)
+        rand_fracs.append(r_frac)
 
     rand_arr = np.asarray(rand_aucs, dtype=np.float64)
     rand_mean = float(np.mean(rand_arr)) if len(rand_arr) else float("nan")
     rand_sd = float(np.std(rand_arr, ddof=1)) if len(rand_arr) > 1 else float("nan")
+    rand_frac_arr = np.vstack(rand_fracs) if rand_fracs else np.empty((0, m + 1), dtype=np.float64)
 
     return {
         "ranking": units,
@@ -231,6 +236,7 @@ def deletion_curve(
         "random_aucs": rand_aucs,
         "random_auc_mean": rand_mean,
         "random_auc_sd": rand_sd,
+        "random_frac_removed": rand_frac_arr,
     }
 
 
@@ -371,6 +377,32 @@ def hybrid_deletion_curves(
     ps_rg = ps_rg[ps_rg["seed"].isin(selected_seeds) & ps_rg["report_group"].isin(interv_groups)]
     stated_mean = ps_rg.groupby(["code_bss", "report_group"])["value_m"].mean()
 
+    # Cache each group subset's mean head shift over all selected wells at once:
+    # intervene_model evaluates all wells in one forward pass, so sharing subsets across wells
+    # avoids redundant passes while staying bit-for-bit identical per well.
+    subset_deltas: dict[frozenset[str], pd.Series] = {}
+
+    def _subset_mean_delta(units_removed: Sequence[str]) -> pd.Series:
+        key = frozenset(units_removed)
+        if key not in subset_deltas:
+            stresses = FF.resolve_group_stresses(units_removed, loaded["net_names"], groups_df=groups_df)
+            per_seed = [
+                FF.intervene_model(
+                    seed_models[s],
+                    data,
+                    stresses,
+                    target,
+                    X_ref=X_ref,
+                    wells=selected_wells,
+                    base_mean=base_means_by_seed[s],
+                    graph_data=graph_data,
+                ).to_numpy(dtype=np.float64)
+                for s in selected_seeds
+            ]
+            mean_vec = np.mean(np.vstack(per_seed), axis=0)
+            subset_deltas[key] = pd.Series(mean_vec, index=pd.Index(selected_wells, name="code_bss"))
+        return subset_deltas[key]
+
     curves: dict[str, dict] = {}
     for w_i, code in enumerate(selected_wells):
         wi = code_to_idx[code]
@@ -385,21 +417,7 @@ def hybrid_deletion_curves(
             def _intervene(units_removed: Sequence[str]) -> float:
                 if not units_removed:
                     return base_h
-                stresses = FF.resolve_group_stresses(units_removed, loaded["net_names"], groups_df=groups_df)
-                deltas = []
-                for s in selected_seeds:
-                    d = FF.intervene_model(
-                        seed_models[s],
-                        data,
-                        stresses,
-                        target,
-                        X_ref=X_ref,
-                        wells=[well_code],
-                        base_mean=base_means_by_seed[s],
-                        graph_data=graph_data,
-                    )
-                    deltas.append(float(d.loc[well_code]))
-                return base_h + float(np.mean(deltas))
+                return base_h + float(_subset_mean_delta(units_removed).loc[well_code])
 
             return _intervene
 

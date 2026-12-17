@@ -31,7 +31,20 @@ date.
 
 ---
 
-## ▶ START HERE (stop of 2026-12-14 ≈ 15:45 local, Assil closes the PC; Gate R4 passed, R5 started)
+## ▶ START HERE (session of 2026-12-17, from ≈ 17:45 local, on the laptop; R5 under way)
+
+**Machine:** back on the **laptop** (i3-7020U, 4 threads, 11 GB; battery reads 0 %: mains only, never unplug during a job).
+**Workers: agy only** (Assil, 2026-12-17: "only agy not codex"). agy stops at permission prompts: `hc read --lines 60 <terminal>`,
+then `hc send --force <terminal> "1"`.
+
+| What | State (2026-12-17 ≈ 18:10 local) | Next |
+|---|---|---|
+| Black box `r4bb` (L4, bf16, 5 seeds) | relaunched 16:51 UTC (`colab-launch-r4bb3`, pinned bundle md5 654bbf32…, restore = arm C's 12 trials); Colab had no L4 at the first tries, the launcher retries every 5 min (72 tries) then hands over to the watcher | ≈ 10 h, ≈ 28 units once it starts; the laptop must stay on. If the session must end: stop the watcher, last pull, copy `results/_colab_cli/r4bb/state/.../hstgnn_*_tuning/study.log` into the restore folder, `colab_cli stop r4bb` (as on 12-14) |
+| Ladder L3–L5 (Kaggle version 4) | ✅ pulled; 30/30 seeds replay within 8.5e-6 m on the laptop | `rq2_signs_v5` then `arms_report` running in a background chain (logs `results/logs/session_2026-12-17/`); then the ladder rows in the step 16 note |
+| R5.2 case studies | ✅ read (step 16 note, 2026-12-17): sound reasons where the ontology fixes the sign; a likely **shortcut** through free-signed river links behind the 2023 Pliocene rises (negative river gains, the Agly's 2023 collapse) | **ask Assil**: the post-hoc sensitivity `--signs structure` (every river and canal response ≥ 0; 10 seeds on M2's machine type, ≈ 0.3 units) |
+| R5.3 explanation benchmark | plan v3 §9 item 11 committed (`5e7d5c2`); **T130** (neon, terminal `t5g`): hybrid half → `docs/xai_benchmark_v5.md`, `reports/figures/r5_*_v5.png` | review T130; the black-box half (T131) after `r4bb`'s finals |
+
+## Earlier START HERE (stop of 2026-12-14 ≈ 15:45 local, Assil closes the PC; Gate R4 passed, R5 started)
 
 **Gate R4 PASSED (2026-12-14)** (`docs/gate_r4_checklist.md`, "Verdict"): criterion 1 (`docs/results_arms_v5.md`: 10/10 seeds in
 M1, M2, M4, 5/5 per M3 control, 0 support mismatches), criterion 2 (`docs/rq2_signs_v5.md`: 64 runs, 0 wrong hard signs),

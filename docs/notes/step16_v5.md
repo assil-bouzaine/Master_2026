@@ -898,3 +898,81 @@ everything after the last pull: the watcher was stopped, a last pull taken (arm 
 validation median NSE 0.599, hidden 32, receptive field 156), the journal copied to the restore folder and the session stopped
 (balance 78.30 units). The next session resumes it with `push-gpu --restore` (`SESSION_HANDOFF.md`). Kaggle version 4 (ladder
 L3–L5) runs on Kaggle independently.
+
+## 2026-12-17 — the ladder's last runs; R5's case studies read; the explanation benchmark started
+
+### What was done
+- **Back on the laptop** (Intel Core i3-7020U, 4 threads, 11 GB; the battery reads 0 %, so it runs on mains only). The black
+  box `r4bb` was relaunched with the command of 12-14 (`colab-launch-r4bb3`, pinned bundle md5 654bbf32…, restore folder with
+  arm C's 12 trials); Colab had no L4 at the first tries (the launcher retries every 5 min, up to 6 h).
+- **Kaggle version 4 pulled** (it had finished on 12-14 at 15:13 UTC, in under 2 hours): `p5_L3_r1`, `p5_L4_r1`, `p5_L5_r1`
+  complete with 10 seeds each. Its own `replay_check` step failed as expected ("unknown step": the bundle predates the fix).
+- **Replay of the ladder's 30 seeds on the laptop:** all pass, largest difference **8.5 × 10⁻⁶ m** (`results/logs/
+  replay_check_v5_ladder.csv`): below the same-machine tolerance of 1 × 10⁻⁵ m on another CPU, so plan v3 §9 item 10's
+  Kaggle replay adds nothing and was not run.
+- **Plan v3 §9 item 11** (R5.3's runs, windows and reading rules) written and committed before any R5.3 number; T130 (neon)
+  builds and runs the hybrid half.
+
+### The reading of R5's case studies (exploratory: test windows; v5 was designed after seeing v4's test scores)
+Sources: `docs/case_studies_v5/` (the pre-registered list, plan v3 §9 item 7) and, beyond that list and labelled so, a
+year-to-year decomposition of the Pliocene core wells and the learned river gains (`results/v5/_diag/r5_reading/`:
+`pliocene_decomp_yoy.csv`, `river_gains_p5_M2_D_r1.csv`). All contributions are the main model `p5_M2_D_r1`'s (10 seeds).
+- **NYLS-1 (flagship a).** Summer 2024 against summer 2023: simulated −0.60 m, observed −1.00 m; the model credits the
+  recharge proxy (−0.63 m) and nothing to pumping (attributed −0.001 m, unattributed +0.03 m, both withheld as small). That
+  near-zero is what its inputs say: the declared drinking-water pumping on its nine graph links was flat (850 → 841 thousand
+  m³). Plain-wide, groundwater drinking water fell between 2022 and 2023 (37.4 → 34.3 Mm³, `docs/feedback.md`), not between
+  2023 and 2024 (34.4). NYLS-1 itself shows no local rise: it fell steadily from 52.3 m NGF (January 2023) to 50.2 m
+  (December 2024); its summer drawdown shrinks every year (spring mean minus summer minimum 1.56 m in 2021, then 1.09, 0.80,
+  0.63, 0.49 m in 2025). Against the average year the model credits −0.51 m to the **unattributed** pumping nearby: the
+  declared groundwater irrigation within 5 km rose from ≈ 1.3 Mm³/yr (2005–2016, partly imputed) to 1.55 (2019) and 2.32 Mm³
+  (2024). That statement is provisional by the framing (no irrigation volume passes the main pump policy; CLAUDE.md §3) and
+  confounded with the drought years. The −15 % drinking-water cut of mitigation (i) moves NYLS-1 by +0.006 m (largest +0.06 m,
+  at BSS004CDDH/X): the model's responses to the pumping on its links are small.
+- **C2-1 (flagship c).** 2023 against 2022: simulated −0.94 m, observed −1.41 m; canal −0.48, recharge −0.30, river −0.17 m,
+  all accepted, every week strictly validated, the canal and river signs constrained at this well. The Têt's summer canal
+  volume fell from 91 to 56 Mm³; mitigation (ii) (the Têt's 2023 diversions at their 2022 level) gives +0.34 m [+0.33, +0.34]
+  at C2-1. Limits: the spring level was already 2.4 m lower in 2023 than in 2022 before the canal season (100.66 against
+  103.04 m NGF), and the observed head rose 2.16 m from June to September 2023 where the simulated one rose 0.44 m: the model
+  gets the summer mean's change, not the within-summer dynamics (the canal series is an annual total spread by the deficit).
+- **The 2023 drop (flagship b).** Karst: simulated group median −2.27 m (recharge −1.08, river −1.18), observed median anomaly
+  against 2005–2019 −3.55 m: right direction. The river credit there (e.g. PZSTGL −5.60 m from the Agly at Estagel, an
+  "on outcrop" link with a learned positive gain) is a co-variation more than a cause: in a karst the low-flow discharge is
+  largely the aquifer's own outflow. Pliocene: simulated median −0.16 m; observed −0.39 m against 2005–2019 and **−0.02 m
+  against 2022**: the deep Pliocene barely moved in the drought's worst summer, and 8 of 19 wells rose by 0.2–0.6 m (BAR3,
+  BAR4, F3N4, F3, TOR3, PHARE, FIGUER, F1N4), the local rises the BRGM bulletin of 16 September 2024 puts down to reduced
+  abstraction. (Observed medians with the suspect placeholder weeks masked: PD5 has no 2023 summer.)
+- **A likely shortcut, found by the explanations (exploratory).** The model reproduces those 2023 changes across the Pliocene
+  wells (correlation of observed and simulated 2023-against-2022 changes 0.94; 5 of the 8 rises simulated as rises above
+  0.1 m: BAR3, BAR4, TOR3, F1N4, PHARE; a sixth simulated rise at F, whose observed level was flat), but credits those rises
+  mainly to the **river channel** (+0.16 to +0.54 m; +1.18 m at F) and little to pumping (+0.06 to +0.12 m, right sign). At
+  those six wells the learned river gain is **negative in all 10 seeds** (less discharge, higher head). The gauge of BAR3,
+  BAR4, TOR3 and F (and one of F1N4's two) is the Agly at Estagel, which almost dried up in 2023 (annual mean 0.03 m³/s
+  against 2.13 in 2022; summer 0.08 against 0.68, the 2005–2019 summer mean being 0.84): far outside anything in training.
+  (PHARE's gauge, Y047403001 on the Têt, has no record from October 2021 to September 2022, so its 2023-against-2022 river
+  credit compares 2023 with gap-filled 2022 weeks.) No hydraulic path lets a river's stage lower a head (a losing river feeds the
+  aquifer more, a gaining one drains it less, when its stage is higher), so a negative response means the model uses the
+  discharge as a proxy for something else: plausibly the regulated summer releases that go with irrigation demand, or simply
+  "a drought year". Of the 34 wells with a river edge, 10 respond negatively in every seed (8 over cover, 2 on outcrop), 22
+  positively, 2 mixed; the export constrains the river sign at 3 wells only (the sign-eligible links, Gate 3), the others
+  carry an unknown sign. In 2024 the same channel swings the other way (F3 −1.04, SABIRO −0.90, F +0.93 m): the model misses
+  the 2024 local rises at F3 (+1.37 m observed), SABIRO (+0.53) and PONT (+0.41), where the declared pumping on their links
+  did not fall. It gets the 2024 rise at F3N4 (simulated +0.38, observed +0.36) through the pumping on its links (+0.31 m;
+  −10 % declared), the one case where the pumping channel carries a local rise; at C2-2 (+0.22 / +0.54) it gets the
+  direction through the river (+0.20 m), while the −25 % declared on its links gives +0.001 m (its learned pumping gain is
+  near zero). The sample's worst Pliocene well (F, drought NSE −10.4) shows it too: river +0.92 m against recharge −0.87 m, the
+  seeds agreeing on the total's sign only 30 % of the time.
+- **Mitigation (iii)** (20 ha of orchard to vines at Millas): at most +0.01 m, as expected for that area.
+
+**In plain words.** Where the ontology fixes the direction of a response (recharge, pumping, and the canal and river at C2-1)
+the model's reasons are physically sound, and the canal case is the clearest. Where the ontology leaves the direction open
+(most river links), the model finds a shortcut: it reproduces the 2023 local rises of the deep Pliocene, but "because the Agly
+dried up", not because pumping fell. On real data this is the title's question answered both ways: right reasons where the
+knowledge constrains them, a shortcut where it does not; and the explanations are what made the shortcut visible.
+
+**Gate R5, criterion 2** (the named flagships NYLS-1 and C2-1 reflect physically valid, sign-consistent mechanisms): met. Every
+accepted or qualified statement has the ontology's sign; the withheld ones are small contributions or poorly validated weeks,
+not broken outputs. Two limits are recorded: NYLS-1 is not where our data show the 2024 rise, and flagship (b)'s Pliocene
+explanation is a probable shortcut. **Criterion 1** for the case studies: all 29 CQ10 graphs conform (0 violations, manifest).
+**Proposal for Assil (post hoc, labelled so):** one sensitivity run with every river and canal response constrained
+non-decreasing (`--signs structure`, the main model's other settings, 10 seeds on M2's machine type, ≈ 0.3 Colab units): does
+the explanation of the 2023 rises move to pumping, and at what cost in accuracy.

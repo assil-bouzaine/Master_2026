@@ -47,6 +47,23 @@ then `hc send --force <terminal> "1"`.
 | R7.1 post-freeze check | plan v3 §9 item 13 committed (`777d695`; Assil: "don't care about when, just let's finish" → pull as soon as Gate R6 passes, ≥ 4 post-freeze weeks); **T133** brief ready (`PFE_DATASET_DIR`, SAFRAN snapshots, append builder, scorer; no network for the worker) | give T133 to the first free worker; the pull and scoring are Claude's, after Gate R6 |
 | Post-hoc river-sign sensitivity `p5_S1` (plan v3 §9 item 12) | **running** on Colab high-mem `r5s1` (AMD EPYC 7B12) since ≈ 17:37 UTC, one command of 10 seeds (≈ 2.5 h, ≈ 0.7 units); unit `colab-launch-r5s1` (launcher, then watcher) | after the pull: `replay_check_v5 p5_S1_D_structure_r1 --tol 1e-4`, `arms_report` (the declared exploratory row), the Pliocene year-to-year decomposition as in the reading, `rq2_signs_v5` |
 
+**When the black box ends (≈ 04:00–06:00 UTC on 2026-12-18; its watcher pulls and stops `r4bb` by itself):**
+1. Check `results/_colab_cli/r4bb/watch.log` ("final pull done", "stop exit 0") and `results/v5/hstgnn_C/`, `hstgnn_D/`
+   (5 `seed_k.pt` each) plus `hstgnn_C_tuning/best.json`, `hstgnn_D_tuning/best.json`.
+2. Plan v3 §9 item 14: check the black box's prediction files have the format `arms_report` reads, then add its two
+   contrasts to `configs/phase5_contrasts.json` (`hstgnn_` seeds 0–4 in `planned_seeds`) and run `arms_report`; also
+   `src.analysis.baseline_report` and `src.analysis.hydro_errors` (black-box rows).
+3. The black-box half of R5.3 (T131's code, once reviewed and committed): a restore folder
+   `results/_colab_cli/r5bb/restore/results_gpu/v5/` with the files T131's report lists (`hstgnn_C`, `hstgnn_D`); a GPU
+   bundle from a **clean** tree pinned at `results/_colab_cli/r5bb/gpu_bundle.zip` (workers edit `src/`; `push-gpu` uses a
+   pinned bundle when one is there); then `systemd-run --user --unit=colab-launch-r5bb systemd-inhibit
+   --what=sleep:idle:handle-lid-switch --why="Colab R5.3 black box" bash "$PWD/scripts/colab_launch_retry.sh" r5bb l4 - 300
+   72 4 push-gpu --dataset v5 --steps r5_xai_bb --restore "$PWD/results/_colab_cli/r5bb/restore"`; after the pull,
+   `src.explain.r5_xai report` → Gate R5 criterion 3 (`docs/gate_r5_checklist.md`).
+4. If a `colab exec` client loses its connection at its first setup command (seen 2026-11-28 and 2026-12-17): the
+   runtime stays IDLE with no remote runner (`colab_cli status NAME`); kill the stuck client by PID and push the same job
+   again to the same session before the watcher's next pull.
+
 ## Earlier START HERE (stop of 2026-12-14 ≈ 15:45 local, Assil closes the PC; Gate R4 passed, R5 started)
 
 **Gate R4 PASSED (2026-12-14)** (`docs/gate_r4_checklist.md`, "Verdict"): criterion 1 (`docs/results_arms_v5.md`: 10/10 seeds in

@@ -507,3 +507,13 @@ Assil the same day ("don't care about when, just let's finish"):
       per-well log(RMSE v5 D / RMSE v4 D), median over the wells with its cluster-bootstrap interval (v5 confirmed over v4
       if the interval lies below 0); D vs C the same way; SGI class agreement. NSE over so short a window is reported but
       not read. Descriptive: no Holm family.
+
+Written on 2026-12-17 (Claude), before the black box's final fits exist (§6 names the comparison; this item fixes its form):
+
+14. **The black box's accuracy contrasts** (exploratory, as v4 reported them; no Holm family). R1, drought, the 33 core
+    wells, per-well log(RMSE a / RMSE b) with its cluster-bootstrap interval and the same-arm bands, as `arms_report`
+    computes them: (i) the knowledge graph's edges against the distance graph's on the black box, `hstgnn_D` vs `hstgnn_C`
+    (5 seeds each, same L4 machine type); (ii) the hybrid against the black box on the same edges, `p5_M2_D_r1` vs
+    `hstgnn_D` (10 and 5 seeds; CPU and L4: the contrast crosses machine types by nature, said beside it). Wired into
+    `configs/phase5_contrasts.json` once the final fits exist and their saved predictions are checked to have the format
+    `arms_report` reads.

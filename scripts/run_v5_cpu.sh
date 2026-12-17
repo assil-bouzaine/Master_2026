@@ -228,6 +228,11 @@ p5_step() (
       p5_regimes p5_M6_D_irrig_r1 r1 1 --arm D "${tuned_d[@]}" --irrigated-share || return 1
       p5_regimes p5_M6_D_residual_r1 r1 1 --arm D "${tuned_d[@]}" --residual bounded || return 1
       ;;
+    p5_S1)    # Post hoc (plan v3 §9 item 12, Assil 2026-12-17): D, R1, every channel at its physical sign (river and
+      # canal non-decreasing too); compared with p5_M2_D_r1 on the same machine type (Colab high-mem AMD EPYC 7B12)
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_S1_D_structure_r1 r1 1 --arm D "${tuned_d[@]}" --signs structure || return 1
+      ;;
     p5_L)     # The ablation ladder (plan v3 §4, §9 item 3), R1, arm D's edges; rung 6 = p5_K_D_r1, rung 7 = M6's residual
       p5_load_tuned tuned_d D || return 1
       local lam_shape

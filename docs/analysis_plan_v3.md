@@ -483,3 +483,27 @@ case studies, so exploratory by construction:
       against `p5_M2_D_r1` with its cluster-bootstrap interval, beside M2's same-arm band; (b) the explanation: the 2023-against-
       2022 and 2024-against-2023 decompositions of the Pliocene core wells, as in the reading (does the credit for the 2023 rises
       move to the pumping on the graph's links?); (c) the river responses: none negative, by construction.
+
+Written on 2026-12-17 (Claude), before any observation recorded after the v5 freeze has been pulled; the timing decided by
+Assil the same day ("don't care about when, just let's finish"):
+
+13. **R7.1, the post-freeze check: the only genuinely unseen data.**
+    - *When.* As soon as Gate R6 passes, with the weeks available then; at least 4 post-freeze weeks with complete
+      forcing (else the pull waits until there are 4). The pull date and the window are recorded before scoring. A later
+      refresh with more weeks is optional and, if made, reported beside the first, never replacing it.
+    - *Window.* Every model week after dataset v5's last week (2026-11-22) up to the last week with complete forcing at the
+      pull; heads observed in those weeks as Hub'Eau serves them at the pull (values qualified "Incorrecte" excluded and
+      placeholder weeks masked by the v4/v5 rules; the validated share reported, since validation lags by months). Wells:
+      the 33 core wells with at least half of the window's weeks observed.
+    - *Models: the frozen checkpoints only, no refit.* v5 main `p5_M2_D_r1` (10 seeds) and `p5_M2_C_r1`; v4 main
+      `p4_B2_D_r1` (Hybrid v1, frozen, tag `phase4-v1-frozen`); the training-period weekly climatology of each well as the
+      skill reference.
+    - *Inputs for the new weeks.* Appended to the frozen tables with the frozen rules and nothing else: SAFRAN (the
+      `latest` file), river discharge (Hub'Eau hydrometry), pumping and canal intakes by the dataset's rules for years not
+      yet published; every training statistic, centre, SGI reference and graph export unchanged. **Integrity check:**
+      each checkpoint replayed on the extended inputs reproduces its saved predictions for every week up to 2026-11-22
+      within the replay tolerance (§9 items 9–10); a failure stops the check.
+    - *Measures.* Per well over the window: RMSE, bias and skill against the climatology; the primary comparison is the
+      per-well log(RMSE v5 D / RMSE v4 D), median over the wells with its cluster-bootstrap interval (v5 confirmed over v4
+      if the interval lies below 0); D vs C the same way; SGI class agreement. NSE over so short a window is reported but
+      not read. Descriptive: no Holm family.

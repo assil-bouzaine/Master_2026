@@ -34,7 +34,7 @@ date.
 ## ▶ START HERE (session of 2026-12-17, from ≈ 17:45 local, on the laptop; R5 under way)
 
 **Machine:** back on the **laptop** (i3-7020U, 4 threads, 11 GB; battery reads 0 %: mains only, never unplug during a job).
-**Workers: agy only** (Assil, 2026-12-17: "only agy not codex"). agy stops at permission prompts: `hc read --lines 60 <terminal>`,
+**Workers: agy only** (Assil, 2026-12-17: "only agy not codex"); two agy workers in parallel (`neon`, `neon2`) on non-overlapping files, one Gemini 5-hour window between them (stop at 70 %). agy stops at permission prompts: `hc read --lines 60 <terminal>`,
 then `hc send --force <terminal> "1"`.
 
 | What | State (2026-12-17 ≈ 18:10 local) | Next |
@@ -43,6 +43,8 @@ then `hc send --force <terminal> "1"`.
 | Ladder L3–L5 (Kaggle version 4) | ✅ complete: replay 30/30 within 8.5e-6 m; 0 wrong signs; `docs/results_arms_v5.md` no pending run; reading in the step 16 note | — |
 | R5.2 case studies | ✅ read (step 16 note, 2026-12-17): sound reasons where the ontology fixes the sign; a likely **shortcut** through free-signed river links behind the 2023 Pliocene rises (negative river gains, the Agly's 2023 collapse); Gate R5 criteria 1–2 met (`docs/gate_r5_checklist.md`) | Assil chose the post-hoc sensitivity (plan v3 §9 item 12): running, row below |
 | R5.3 explanation benchmark | ✅ hybrid half (T130, `d24f1ce`; passes: fidelity exact, deletion better than chance 31/33, randomisation check passes); **T131** (neon, terminal `t5h`): the black-box half's code + GPU step `r5_xai_bb` | review T131; when `r4bb` ends: a restore folder with `hstgnn_C`/`hstgnn_D`, an L4 session, `push-gpu --steps r5_xai_bb`, then `r5_xai report` → Gate R5 criterion 3 |
+| R6.2 offline backup | **T132** (neon2, terminal `t5j`): main model's explanations, the R5 case studies and the benchmark in the offline page; `docs/gate_r6_checklist.md` written | review T132; Gate R6 after Gate R5 |
+| R7.1 post-freeze check | plan v3 §9 item 13 committed (`777d695`; Assil: "don't care about when, just let's finish" → pull as soon as Gate R6 passes, ≥ 4 post-freeze weeks); **T133** brief ready (`PFE_DATASET_DIR`, SAFRAN snapshots, append builder, scorer; no network for the worker) | give T133 to the first free worker; the pull and scoring are Claude's, after Gate R6 |
 | Post-hoc river-sign sensitivity `p5_S1` (plan v3 §9 item 12) | **running** on Colab high-mem `r5s1` (AMD EPYC 7B12) since ≈ 17:37 UTC, one command of 10 seeds (≈ 2.5 h, ≈ 0.7 units); unit `colab-launch-r5s1` (launcher, then watcher) | after the pull: `replay_check_v5 p5_S1_D_structure_r1 --tol 1e-4`, `arms_report` (the declared exploratory row), the Pliocene year-to-year decomposition as in the reading, `rq2_signs_v5` |
 
 ## Earlier START HERE (stop of 2026-12-14 ≈ 15:45 local, Assil closes the PC; Gate R4 passed, R5 started)

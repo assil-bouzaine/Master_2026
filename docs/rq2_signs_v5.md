@@ -42,6 +42,42 @@ Active pairs include no-rule inputs. Signed pairs are the active pairs with a re
 | p5_L2_r1 | R1 | hard | gate3 | gate3 | river | 230 | 20 | 0 | 0.00% |
 | p5_L2_r1 | R1 | hard | gate3 | gate3 | canal | 40 | 20 | 0 | 0.00% |
 
+## p5_L3_r1
+
+| Run | Regime | Setting | Signs | Reference | Slot | Active pairs | Signed pairs | Wrong | Rate |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | recharge_local | 270 | 270 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | recharge_regional | 320 | 320 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | recharge_leakage | 190 | 190 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | pumping | 240 | 240 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | pumping_unattributed | 330 | 330 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | river | 230 | 20 | 0 | 0.00% |
+| p5_L3_r1 | R1 | hard | gate3 | gate3 | canal | 40 | 20 | 0 | 0.00% |
+
+## p5_L4_r1
+
+| Run | Regime | Setting | Signs | Reference | Slot | Active pairs | Signed pairs | Wrong | Rate |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | recharge_local | 270 | 270 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | recharge_regional | 320 | 320 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | recharge_leakage | 190 | 190 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | pumping | 240 | 240 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | pumping_unattributed | 330 | 330 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | river | 230 | 20 | 0 | 0.00% |
+| p5_L4_r1 | R1 | hard | gate3 | gate3 | canal | 40 | 20 | 0 | 0.00% |
+
+## p5_L5_r1
+
+| Run | Regime | Setting | Signs | Reference | Slot | Active pairs | Signed pairs | Wrong | Rate |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | recharge_local | 270 | 270 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | recharge_regional | 320 | 320 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | recharge_leakage | 190 | 190 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | pumping | 240 | 240 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | pumping_unattributed | 330 | 330 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | river | 230 | 20 | 0 | 0.00% |
+| p5_L5_r1 | R1 | hard | gate3 | gate3 | canal | 40 | 20 | 0 | 0.00% |
+
 ## p5_M1_A_r1
 
 | Run | Regime | Setting | Signs | Reference | Slot | Active pairs | Signed pairs | Wrong | Rate |
@@ -747,6 +783,3 @@ Active pairs include no-rule inputs. Signed pairs are the active pairs with a re
 ## Skipped incomplete runs
 
 - p5_L1_r1: not a Hybrid-GNN v2 run (v4's response model, mode 'pooled', ablation ladder rung 1); its signs are not this tool's channels
-- /home/mclovin/Projects/Master_2026/results/v5/p5_L3_r1: missing seed files ['params_seed_8.csv', 'params_seed_9.csv']
-- /home/mclovin/Projects/Master_2026/results/v5/p5_L4_r1: missing seed files ['params_seed_0.csv', 'params_seed_1.csv', 'params_seed_2.csv', 'params_seed_3.csv', 'params_seed_4.csv', 'params_seed_5.csv', 'params_seed_6.csv', 'params_seed_7.csv', 'params_seed_8.csv', 'params_seed_9.csv']
-- /home/mclovin/Projects/Master_2026/results/v5/p5_L5_r1: missing seed files ['params_seed_0.csv', 'params_seed_1.csv', 'params_seed_2.csv', 'params_seed_3.csv', 'params_seed_4.csv', 'params_seed_5.csv', 'params_seed_6.csv', 'params_seed_7.csv', 'params_seed_8.csv', 'params_seed_9.csv']

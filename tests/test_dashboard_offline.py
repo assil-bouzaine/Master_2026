@@ -4,6 +4,7 @@ Parse actual HTML resources separately from literal evidence IRIs. Compare
 the embedded tables and plots with direct graph and explanation calls so a
 well-formed but stale snapshot cannot pass.
 """
+import base64
 from datetime import date
 from html import unescape
 from html.parser import HTMLParser
@@ -17,14 +18,14 @@ from unittest.mock import patch
 import pandas as pd
 import pyoxigraph as ox
 
-from src.config import DATASET
+from src.config import DATASET, ROOT
 from src.dashboard import cq_cards, data, explain_tab, offline
 from src.explain import report, result_graph
 from src.kg import cq, release
 
 
 class SnapshotParser(HTMLParser):
-    """Collect JSON and visible cells, rejecting resources rather than text IRIs."""
+    """Collect JSON, visible cells, sections, case studies and benchmark elements."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -40,6 +41,19 @@ class SnapshotParser(HTMLParser):
         self.table = None
         self.tables = {}
         self.cell = None
+        self.section_stack = []
+        self.section_text = {}
+        self.section_links = {}
+        self.section_tables = {}
+        self.section_images = {}
+        self.tag_depth = {}
+        self.case_stack = []
+        self.case_occurrences = []
+        self.case_tags = {}
+        self.case_open = {}
+        self.case_langs = {}
+        self.lang_stack = []
+        self.case_lang_text = {}
 
     def handle_decl(self, declaration):
         if declaration.lower() == "doctype html":
@@ -48,10 +62,18 @@ class SnapshotParser(HTMLParser):
     def check_css(self, value):
         assert not re.search(r'@import\b', value, re.I), "CSS import"
         for resource in re.findall(r'url\(\s*[\'"]?([^\s)\'"]+)', value, re.I):
+            assert not resource.lower().startswith(("http:", "https:", "//")), f"network CSS: {resource}"
             assert resource.startswith(("data:", "#")), f"external CSS: {resource}"
+
+    def _current_section(self):
+        for ident in reversed(self.section_stack):
+            if ident in ("explanations", "case-studies", "benchmark"):
+                return ident
+        return None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        self.tag_depth[tag] = self.tag_depth.get(tag, 0) + 1
         if tag == "html":
             self.documents += 1
         ident = attrs.get("id")
@@ -60,11 +82,34 @@ class SnapshotParser(HTMLParser):
             self.ids.add(ident)
         for name, value in attrs.items():
             if name in ("src", "href", "srcset", "poster", "data"):
-                assert value and value.startswith(("#", "data:")), f"external {tag} {name}={value}"
+                assert value, f"empty {tag} {name}"
+                assert not value.lower().startswith(("http:", "https:", "//")), f"network {tag} {name}={value}"
+                assert value.startswith(("#", "data:")), f"external {tag} {name}={value}"
             if name == "style":
                 self.check_css(value)
+        if tag == "section":
+            self.section_stack.append(ident)
+        cur_section = self._current_section()
+        if "data-case-id" in attrs:
+            cid = attrs["data-case-id"]
+            self.case_stack.append((tag, self.tag_depth[tag], cid))
+            self.case_occurrences.append((cur_section, cid))
+            self.case_tags[cid] = tag
+            self.case_open[cid] = "open" in attrs
+            self.case_langs.setdefault(cid, [])
+        if "data-lang" in attrs:
+            lang = attrs["data-lang"]
+            self.lang_stack.append((tag, self.tag_depth[tag], lang))
+            if self.case_stack and "md-report" in (attrs.get("class") or "").split():
+                cid = self.case_stack[-1][2]
+                self.case_langs[cid].append(lang)
+                self.case_lang_text.setdefault((cid, lang), [])
         if tag == "a":
             self.links.append(attrs["href"])
+            if cur_section:
+                self.section_links.setdefault(cur_section, []).append(attrs["href"])
+        if tag == "img" and cur_section:
+            self.section_images.setdefault(cur_section, []).append(attrs.get("src", ""))
         if tag == "script":
             assert "src" not in attrs, "script src is forbidden"
             if attrs.get("type") == "application/json":
@@ -75,7 +120,10 @@ class SnapshotParser(HTMLParser):
             self.in_style = True
         if tag == "table":
             self.table = ident
-            self.tables[ident] = []
+            if ident is not None:
+                self.tables[ident] = []
+            if cur_section:
+                self.section_tables[cur_section] = self.section_tables.get(cur_section, 0) + 1
         if tag == "tr" and self.table:
             self.row = []
         if tag == "td" and self.table:
@@ -88,8 +136,16 @@ class SnapshotParser(HTMLParser):
             self.check_css(value)
         if self.cell is not None:
             self.cell.append(value)
+        cur_section = self._current_section()
+        if cur_section and not self.script and not self.in_style:
+            self.section_text.setdefault(cur_section, []).append(value)
+        if self.case_stack and self.lang_stack and not self.script and not self.in_style:
+            key = (self.case_stack[-1][2], self.lang_stack[-1][2])
+            if key in self.case_lang_text:
+                self.case_lang_text[key].append(value)
 
     def handle_endtag(self, tag):
+        depth = self.tag_depth.get(tag, 0)
         if tag == "script" and self.script:
             self.blocks[self.script] = json.loads("".join(self.script_parts), parse_constant=self.bad_number)
             self.script = None
@@ -102,6 +158,14 @@ class SnapshotParser(HTMLParser):
             self.tables[self.table].append(self.row)
         if tag == "table":
             self.table = None
+        if self.lang_stack and self.lang_stack[-1][0] == tag and self.lang_stack[-1][1] == depth:
+            self.lang_stack.pop()
+        if self.case_stack and self.case_stack[-1][0] == tag and self.case_stack[-1][1] == depth:
+            self.case_stack.pop()
+        if tag == "section" and self.section_stack:
+            self.section_stack.pop()
+        if depth > 0:
+            self.tag_depth[tag] = depth - 1
 
     @staticmethod
     def bad_number(value):
@@ -167,7 +231,16 @@ def test_resource_detection():
     parsed = SnapshotParser()
     parsed.feed(offline.html_table("escaping", hostile))
     assert parsed.blocks["escaping-rows"][0] == {"text": hostile[0]["text"], "missing": None}
-    print("  1. resource checks reject remote/local dependencies; literal IRIs and escaped evidence are allowed")
+    flat = offline.render_markdown("See [report.md](flagships/report.md) and [graph.ttl](cq10/graph.ttl).")
+    assert "<a " not in flat and "href=" not in flat
+    assert "report.md" in flat and "graph.ttl" in flat
+    try:
+        offline.render_markdown("![x](https://example.org/x.png)", base_dir=ROOT)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("remote markdown image escaped rejection")
+    print("  1. resource checks reject remote/local dependencies; literal IRIs, escaped evidence and flattened markdown links are allowed")
 
 
 def test_map_and_wells(parsed, metadata, store):
@@ -228,32 +301,91 @@ def test_console(parsed, store):
                 for spec in card.queries:
                     rows = cq.ask(store, spec.name, **spec.params(context))
                     same_table(parsed, f'console-{index}-{spec.name}', rows)
-                    assert parsed.blocks[f'console-{index}-{spec.name}-timing'] >= 0
                     total += 1
     assert total == 80
     print("  3. all 80 frozen query answers and visible cells equal direct cq.ask calls")
 
 
-def test_explanation(parsed, store):
-    run = data.RUN_ROOT / "_smoke/hgnn_D"
-    target = ("2020-06-01", "2020-09-30")
-    direct = report.build_report_data(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
-    saved = parsed.blocks["explanation-0-report"]
-    for key in ("contributions", "statements"):
-        assert canonical(saved[key]) == canonical(direct[key]), key
-    assert canonical([saved["total"]]) == canonical([direct["total"]])
-    assert saved == json_values(direct)
-    assert saved["records"] == direct["records"]
-    for lang in ("en", "fr"):
-        figure = parsed.blocks["explanation-0-contributions-json"][lang]
-        assert figure["data"][0]["y"] == [row["mean_m"] for row in direct["contributions"]]
-        same_table(parsed, "explanation-0-contributions-" + lang,
-                   explain_tab.contribution_table(direct, lang).to_dict("records"))
-    graph, refs, _ = result_graph.build_result_graph(run, data.DEFAULT_WELL, target, dataset="v5", store=store)
-    cq10 = result_graph.query_cq10(graph, refs, base_store=store)
-    same_table(parsed, "explanation-0-cq10-explanation", cq10["explanation_rows"])
-    same_table(parsed, "explanation-0-cq10-status", [cq10["status"]])
-    print("  4. smoke contributions, statements, records, totals and CQ10 equal the direct explanation pipeline")
+def test_explanations(parsed, store):
+    assert len(offline.EXPLANATIONS) == 4
+    exp_text = "".join(parsed.section_text.get("explanations", []))
+    assert "p5_M2_D_r1" in exp_text
+    assert "_smoke" not in exp_text
+    for index, (run_name, well_code, target, reference) in enumerate(offline.EXPLANATIONS):
+        assert run_name == "p5_M2_D_r1"
+        run = data.RUN_ROOT / run_name
+        direct = report.build_report_data(run, well_code, target, reference=reference, dataset="v5", store=store)
+        prefix = f"explanation-{index}"
+        saved = parsed.blocks[prefix + "-report"]
+        for key in ("contributions", "statements"):
+            assert canonical(saved[key]) == canonical(direct[key]), (prefix, key)
+        assert canonical([saved["total"]]) == canonical([direct["total"]]), prefix
+        assert saved == json_values(direct), prefix
+        assert saved["records"] == direct["records"], prefix
+        for lang in ("en", "fr"):
+            figure = parsed.blocks[prefix + "-contributions-json"][lang]
+            assert figure["data"][0]["y"] == [row["mean_m"] for row in direct["contributions"]]
+            same_table(parsed, prefix + "-contributions-" + lang,
+                       explain_tab.contribution_table(direct, lang).to_dict("records"))
+        graph, refs, _ = result_graph.build_result_graph(
+            run, well_code, target, reference=reference, dataset="v5", store=store
+        )
+        cq10 = result_graph.query_cq10(graph, refs, base_store=store)
+        same_table(parsed, prefix + "-cq10-explanation", cq10["explanation_rows"])
+        same_table(parsed, prefix + "-cq10-status", [cq10["status"]])
+    print(f"  4. all {len(offline.EXPLANATIONS)} p5_M2_D_r1 explanations (average year + reference windows) match the direct pipeline; no _smoke run")
+
+
+def test_case_studies(parsed):
+    manifest = json.loads((offline.CASE_STUDIES_DIR / "manifest.json").read_text(encoding="utf-8"))
+    cases = manifest["cases"]
+    expected = [item["case_id"] for bucket in ("flagships", "sample", "mitigations") for item in cases[bucket]]
+    in_section = [cid for section, cid in parsed.case_occurrences if section == "case-studies"]
+    assert len(in_section) == len(expected) == len(set(in_section))
+    assert set(in_section) == set(expected)
+    assert not parsed.section_links.get("case-studies"), "links inside case studies must be plain text"
+    section_text = "".join(parsed.section_text.get("case-studies", []))
+    assert "docs/case_studies_v5/" in section_text
+    for item in cases.get("sensitivity", []):
+        assert item["case_id"] not in parsed.case_tags
+    for bucket in ("flagships", "sample", "mitigations"):
+        for item in cases[bucket]:
+            cid = item["case_id"]
+            assert parsed.case_langs.get(cid) == ["en", "fr"], f"{cid} languages: {parsed.case_langs.get(cid)}"
+            for lang, key in (("en", "file_en"), ("fr", "file_fr")):
+                first_heading = next(
+                    line.lstrip("# ").strip()
+                    for line in (offline.CASE_STUDIES_DIR / item[key]).read_text(encoding="utf-8").splitlines()
+                    if line.startswith("#")
+                )
+                rendered_text = "".join(parsed.case_lang_text[(cid, lang)])
+                assert first_heading.replace("`", "") in rendered_text, (cid, lang, first_heading)
+            if item.get("section") in ("flagship_b", "sample"):
+                assert parsed.case_tags[cid] == "details" and not parsed.case_open[cid], cid
+    print(f"  5. all {len(expected)} case studies (flagships, sample, mitigations) appear once in EN/FR; links flattened; sensitivity omitted")
+
+
+def test_benchmark(parsed):
+    # The expected content follows docs/xai_benchmark_v5.md, so the check stays right when the black-box rows and
+    # Table 4 arrive (src.explain.r5_xai report after the GPU step r5_xai_bb).
+    md_text = (ROOT / "docs" / "xai_benchmark_v5.md").read_text(encoding="utf-8")
+    n_tables = sum(line.startswith("## Table ") for line in md_text.splitlines())
+    assert parsed.section_tables.get("benchmark") == n_tables, (parsed.section_tables.get("benchmark"), n_tables)
+    images = parsed.section_images.get("benchmark", [])
+    assert len(images) == 2, f"expected 2 benchmark images, got {len(images)}"
+    expected_pngs = [
+        (ROOT / "reports/figures/r5_randomisation_v5.png").read_bytes(),
+        (ROOT / "reports/figures/r5_deletion_v5.png").read_bytes(),
+    ]
+    for uri, raw_png in zip(images, expected_pngs):
+        assert uri.startswith("data:image/png;base64,"), uri[:40]
+        assert base64.b64decode(uri.split(",", 1)[1]) == raw_png
+    bench_text = "".join(parsed.section_text.get("benchmark", []))
+    assert "How to read this" in bench_text
+    pending = "pending (final fits not yet available)"
+    assert (pending in bench_text) == (pending in md_text)
+    print(f"  6. benchmark section has {n_tables} tables, 'How to read this', the black-box rows as the report has them, "
+          "and 2 exact base64 PNGs")
 
 
 def main():
@@ -263,11 +395,27 @@ def main():
          patch("socket.socket.connect", side_effect=AssertionError("network forbidden")):
         test_resource_detection()
         store = cq.kg_store("v5")
-        with TemporaryDirectory(prefix="T119-") as folder:
+        with TemporaryDirectory(prefix="T132-") as folder:
             out = Path(folder) / "nested/index.html"
+            out_second = Path(folder) / "nested_second/index.html"
             built = offline.build_offline(out, store=store)
+            built_second = offline.build_offline(out_second, store=store)
             assert built["seconds"] < 180, built
+            assert built["bytes"] < 30 * 1000 * 1000, f'file too large: {built["bytes"]:,} bytes'
             assert out.is_file() and list(out.parent.iterdir()) == [out]
+            first_bytes = out.read_bytes()
+            second_bytes = out_second.read_bytes()
+            if first_bytes != second_bytes:
+                first_txt = first_bytes.decode("utf-8", errors="replace")
+                second_txt = second_bytes.decode("utf-8", errors="replace")
+                pos = next((i for i, (a, b) in enumerate(zip(first_txt, second_txt)) if a != b),
+                           min(len(first_txt), len(second_txt)))
+                raise AssertionError(
+                    f"two consecutive builds are not byte-identical at char {pos}: "
+                    f"{first_txt[max(0, pos - 40):pos + 80]!r} != {second_txt[max(0, pos - 40):pos + 80]!r}"
+                )
+            print(f'  0. two consecutive builds are byte-identical ({built["bytes"]:,} bytes, '
+                  f'{built["seconds"]:.2f} s & {built_second["seconds"]:.2f} s)')
             text = out.read_text(encoding="utf-8")
             parsed = SnapshotParser()
             parsed.feed(text)
@@ -275,7 +423,8 @@ def main():
             assert parsed.documents == parsed.doctypes == 1
             assert text.rstrip().endswith("</html>")
             assert all(link[1:] in parsed.ids for link in parsed.links)
-            assert sum(kind == "plotly" for kind in parsed.kinds.values()) == 35
+            expected_plots = 1 + len(data.wells_table().loc[lambda df: df["core"]]) + len(offline.EXPLANATIONS)
+            assert sum(kind == "plotly" for kind in parsed.kinds.values()) == expected_plots
             for block, kind in parsed.kinds.items():
                 if kind == "plotly":
                     for figure in parsed.blocks[block].values():
@@ -284,7 +433,7 @@ def main():
             assert "plotly.js" in text and "Plotly.newPlot" in text
             decoded = unescape(text)
             for lang in ("en", "fr"):
-                assert explain_tab.TEXT[lang]["smoke"] in decoded
+                assert explain_tab.TEXT[lang]["smoke"] not in decoded
                 assert report.CAVEAT_LINE[lang] in decoded
                 for card in cq_cards.CARDS:
                     if card.active:
@@ -293,7 +442,9 @@ def main():
             metadata = parsed.blocks["snapshot-metadata"]
             test_map_and_wells(parsed, metadata, store)
             test_console(parsed, store)
-            test_explanation(parsed, store)
+            test_explanations(parsed, store)
+            test_case_studies(parsed)
+            test_benchmark(parsed)
             print(f'     file: {built["bytes"]:,} bytes ({built["bytes"] / 1024**2:.2f} MiB); '
                   f'build {built["seconds"]:.2f} s; outcrop polygons {metadata["outcrops"]["polygons"]}')
     print(f'test_dashboard_offline: all checks passed in {perf_counter() - started:.1f} s')

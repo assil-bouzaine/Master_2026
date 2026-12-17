@@ -1,16 +1,20 @@
 """Freeze the dashboard in one local HTML file (v5 plan R6.2).
 
 The defence room may have no network or Python server. Store the real query
-answers, observed heads and a saved-run explanation beside an inline Plotly
-library. Nothing here fits a model or changes the graph.
+answers, observed heads, main-model explanations on the pre-registered windows,
+the R5 case studies (including what-if mitigations), and the R5.3 explanation
+benchmark with embedded figures beside an inline Plotly library. Nothing here
+fits a model or changes the graph.
 """
 import argparse
+import base64
 from datetime import date, datetime, timezone
 from html import escape
 import json
 from pathlib import Path
 from time import perf_counter
 
+from markdown_it import MarkdownIt
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -20,7 +24,7 @@ from pyproj import Transformer
 from shapely import from_wkt
 from shapely.ops import transform
 
-from src.config import DATASET, ROOT
+from src.config import DATASET, DATASET_DIR, ROOT
 from src.dashboard import cq_cards, data, explain_tab
 from src.dashboard.app import STATUS_COLORS, TEXT
 from src.explain import report, result_graph
@@ -29,9 +33,24 @@ from src.kg.build_kg import git_version
 
 
 DEFAULT_OUT = ROOT / "reports/dashboard_offline/index.html"
+CASE_STUDIES_DIR = ROOT / "docs/case_studies_v5"
+BENCHMARK_MD = ROOT / "docs/xai_benchmark_v5.md"
 CONSOLE_WELLS = (data.DEFAULT_WELL, "10906X0039/C2-1")
-# The lead can replace or extend this list with reviewed R4/R5 runs later.
-EXPLANATIONS = (("_smoke/hgnn_D", data.DEFAULT_WELL, ("2020-06-01", "2020-09-30")),)
+# Main model on the pre-registered windows (plan v3 §9 item 7): each flagship
+# well against the average year and against its pre-registered reference window.
+EXPLANATIONS = (
+    (data.DEFAULT_RUN_NAME, data.DEFAULT_WELL, ("2024-06-01", "2024-09-30"), "average_forcing"),
+    (data.DEFAULT_RUN_NAME, data.DEFAULT_WELL, ("2024-06-01", "2024-09-30"), ("2023-06-01", "2023-09-30")),
+    (data.DEFAULT_RUN_NAME, "10906X0039/C2-1", ("2023-06-01", "2023-09-30"), "average_forcing"),
+    (data.DEFAULT_RUN_NAME, "10906X0039/C2-1", ("2023-06-01", "2023-09-30"), ("2022-06-01", "2022-09-30")),
+)
+AQUIFER_GROUP_FR = {
+    "Pliocene multilayer": "multicouche pliocène",
+    "Corbières karst": "karst des Corbières",
+    "recent alluvium": "alluvions récentes",
+    "ancient alluvium": "alluvions anciennes",
+    "other": "autre",
+}
 OUTCROP_QUERY = """PREFIX lulcw: <https://w3id.org/lulcw#>
 PREFIX geo: <http://www.opengis.net/ont/geosparql#>
 SELECT ?unitCode ?wkt WHERE {
@@ -199,6 +218,40 @@ def figure_html(ident, figures, inline_library=False):
     return html + json_block(ident + "-json", "plotly", payload)
 
 
+def render_markdown(text, *, base_dir=None):
+    """Render Markdown to offline-safe HTML with tables enabled and links flattened.
+
+    Links (to .md, .ttl or external URLs) render as plain text because a single
+    HTML file cannot follow them offline. When ``base_dir`` is given, local PNG
+    images are inlined as base64 data URIs; remote image URLs are rejected.
+    """
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    md.add_render_rule("link_open", lambda self, tokens, idx, options, env: "")
+    md.add_render_rule("link_close", lambda self, tokens, idx, options, env: "")
+    md.add_render_rule("table_open", lambda self, tokens, idx, options, env: '<div class="table-scroll"><table>\n')
+    md.add_render_rule("table_close", lambda self, tokens, idx, options, env: "</table></div>\n")
+
+    def render_image(self, tokens, idx, options, env):
+        token = tokens[idx]
+        src = (token.attrGet("src") or "").strip()
+        lower = src.lower()
+        if not src or lower.startswith(("http:", "https:", "//")):
+            raise ValueError(f"Offline snapshot refuses external image URL: {src!r}")
+        if base_dir is None:
+            raise ValueError(f"Unexpected image in Markdown without base_dir: {src!r}")
+        image_path = (Path(base_dir) / src).resolve()
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Markdown image not found: {image_path}")
+        if image_path.suffix.lower() != ".png":
+            raise ValueError(f"Only local PNG images may be embedded: {image_path}")
+        encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
+        alt = self.renderInlineAsText(token.children, options, env) if token.children else ""
+        return f'<img class="figure-img" src="data:image/png;base64,{encoded}" alt="{escape(alt, quote=True)}">'
+
+    md.add_render_rule("image", render_image)
+    return md.render(text)
+
+
 def console_html(store, choices, code, index):
     context = default_context(store, choices, code)
     parts = [f'<section id="console-{index}"><h3>{escape(code)}</h3>',
@@ -214,26 +267,53 @@ def console_html(store, choices, code, index):
             if answer["error"]:
                 raise RuntimeError(f'{code} {answer["name"]}: {answer["error"]}')
             ident = f'console-{index}-{answer["name"]}'
+            # Omit wall-clock query milliseconds so consecutive offline builds stay byte-identical.
             parts.extend([f'<h4>{answer["name"]}</h4>',
-                          json_block(ident + "-timing", "timing", answer["milliseconds"]),
-                          '<p>' + bilingual(TEXT["en"]["time"].format(value=answer["milliseconds"]),
-                                            TEXT["fr"]["time"].format(value=answer["milliseconds"])) + '</p>',
                           badges(answer["rows"]), html_table(ident, answer["rows"])])
         parts.append('</details>')
     return "".join(parts) + '</section>'
 
 
+def _canonical_cq10_rows(rows):
+    """Sort SPARQL GROUP_CONCAT tokens so CQ10 tables stay byte-identical across runs."""
+    normalized = []
+    for row in rows:
+        item = dict(row)
+        if item.get("citedInfluences"):
+            item["citedInfluences"] = " ".join(sorted(str(item["citedInfluences"]).split()))
+        normalized.append(item)
+    return normalized
+
+
+def _reference_label(reference):
+    if reference == "average_forcing":
+        return bilingual("vs average year", "vs année moyenne")
+    if isinstance(reference, (tuple, list)) and len(reference) == 2:
+        window = f"{reference[0]} → {reference[1]}"
+        return bilingual(f"vs {window}", f"vs {window}")
+    text = str(reference)
+    return bilingual(f"vs {text}", f"vs {text}")
+
+
 def explanation_html(store, spec, index):
-    run, code, target = spec
+    if len(spec) == 3:
+        run, code, target = spec
+        reference = "average_forcing"
+    elif len(spec) == 4:
+        run, code, target, reference = spec
+    else:
+        raise ValueError(f"Expected 3- or 4-tuple explanation spec, got {spec!r}")
     explain_tab.validate_window(target)
-    graph, refs, payload = result_graph.build_result_graph(data.RUN_ROOT / run, code, target,
-                                                          dataset="v5", store=store)
+    if isinstance(reference, (tuple, list)):
+        explain_tab.validate_window(reference)
+    graph, refs, payload = result_graph.build_result_graph(
+        data.RUN_ROOT / run, code, target, reference=reference, dataset="v5", store=store
+    )
     provenance = result_graph.query_cq10(graph, refs, base_store=store)
+    cq10_rows = _canonical_cq10_rows(provenance["explanation_rows"])
     prefix = f'explanation-{index}'
-    parts = [f'<section id="{prefix}"><h3>{escape(run)} — {escape(code)} — {escape(" → ".join(target))}</h3>']
-    if "_smoke" in Path(run).parts:
-        parts.append('<p class="notice">' + bilingual(explain_tab.TEXT["en"]["smoke"],
-                                                       explain_tab.TEXT["fr"]["smoke"]) + '</p>')
+    parts = [f'<section id="{prefix}"><h3>{escape(run)} — {escape(code)} — '
+             f'{escape(" → ".join(target))} ({_reference_label(reference)})</h3>']
     parts.append(json_block(prefix + "-report", "report", payload))
     parts.append(figure_html(prefix + "-contributions", {
         lang: explain_tab.contributions_figure(payload, lang) for lang in ("en", "fr")}))
@@ -263,12 +343,163 @@ def explanation_html(store, spec, index):
         parts.append(f'<details><summary>{escape(text["markdown"])}</summary>'
                      f'<pre>{escape(report.render_report(payload, lang=lang))}</pre></details></div>')
     parts.append('<h4>CQ10</h4>' + badges([provenance["status"]]))
-    for lang in ("en", "fr"):
-        parts.append(f'<p data-lang="{lang}">' + escape(explain_tab.TEXT[lang]["query_time"].format(
-            **provenance["timings_ms"])) + '</p>')
-    parts.extend([html_table(prefix + "-cq10-explanation", provenance["explanation_rows"]),
+    parts.extend([html_table(prefix + "-cq10-explanation", cq10_rows),
                   html_table(prefix + "-cq10-status", [provenance["status"]]), '</section>'])
     return "".join(parts)
+
+
+def _case_body(case_dir, item):
+    en_text = (case_dir / item["file_en"]).read_text(encoding="utf-8")
+    fr_text = (case_dir / item["file_fr"]).read_text(encoding="utf-8")
+    return (f'<div class="md-report" data-lang="en">{render_markdown(en_text)}</div>'
+            f'<div class="md-report" data-lang="fr">{render_markdown(fr_text)}</div>')
+
+
+def _case_article(case_dir, item):
+    cid = item["case_id"]
+    return f'<article id="case-{escape(cid)}" data-case-id="{escape(cid)}">{_case_body(case_dir, item)}</article>'
+
+
+def _case_details(case_dir, item, summary_html):
+    cid = item["case_id"]
+    return (f'<details id="case-{escape(cid)}" data-case-id="{escape(cid)}">'
+            f'<summary>{summary_html}</summary>{_case_body(case_dir, item)}</details>')
+
+
+def case_studies_html(case_dir=CASE_STUDIES_DIR):
+    """Render the pre-registered R5 case studies and mitigations from manifest.json.
+
+    Sensitivity reports (output-space reference) are omitted to keep the backup
+    compact and are noted in the section intro as living in docs/case_studies_v5/.
+    """
+    case_dir = Path(case_dir)
+    manifest = json.loads((case_dir / "manifest.json").read_text(encoding="utf-8"))
+    cases = manifest["cases"]
+    flagships = cases["flagships"]
+    sample = cases["sample"]
+    mitigations = cases["mitigations"]
+    n_sensitivity = len(cases.get("sensitivity", []))
+    run_name = manifest["run"]
+    siblings = ", ".join(manifest.get("siblings", []))
+    parts = [
+        '<section id="case-studies"><h2>'
+        + bilingual("Case studies (R5)", "Études de cas (R5)") + '</h2>',
+        '<p>' + bilingual(
+            f"Pre-registered R5 case studies and what-if mitigations for {run_name} "
+            f"(pumping-reconstruction siblings: {siblings}; generated {manifest['generated_at_utc']}). "
+            f"The {n_sensitivity} output-space reference sensitivity reports (reference=\"training_seasonal\") "
+            "are omitted here to keep the offline file compact; they exist in docs/case_studies_v5/. "
+            "Report links to .md and .ttl files are shown as plain text because this backup is a single file.",
+            f"Études de cas R5 pré-enregistrées et scénarios d’atténuation pour {run_name} "
+            f"(reconstructions de prélèvements comparées : {siblings} ; généré le {manifest['generated_at_utc']}). "
+            f"Les {n_sensitivity} rapports de sensibilité à la référence en espace de sortie "
+            "(reference=\"training_seasonal\") sont omis ici pour limiter la taille du fichier hors ligne ; "
+            "ils se trouvent dans docs/case_studies_v5/. Les liens vers les fichiers .md et .ttl sont "
+            "affichés en texte brut car cette sauvegarde est un fichier unique.",
+        ) + '</p>',
+    ]
+    flagship_a = [item for item in flagships if item.get("section") == "flagship_a"]
+    flagship_b_summary = [item for item in flagships if item.get("section") == "flagship_b_summary"]
+    flagship_b = [item for item in flagships if item.get("section") == "flagship_b"]
+    flagship_c = [item for item in flagships if item.get("section") == "flagship_c"]
+    handled = len(flagship_a) + len(flagship_b_summary) + len(flagship_b) + len(flagship_c)
+    if handled != len(flagships):
+        raise ValueError(f"Unhandled flagship section(s) in {case_dir / 'manifest.json'}")
+
+    parts.append('<h3>' + bilingual("Flagship (a) — NYLS-1 summer 2024",
+                                    "Cas phare (a) — NYLS-1 été 2024") + '</h3>')
+    for item in flagship_a:
+        parts.append(_case_article(case_dir, item))
+
+    parts.append('<h3>' + bilingual("Flagship (b) — 2023 drop (Pliocene & Corbières karst)",
+                                    "Cas phare (b) — Baisse de 2023 (Pliocène et karst des Corbières)") + '</h3>')
+    for item in flagship_b_summary:
+        parts.append(_case_article(case_dir, item))
+    for item in flagship_b:
+        group_en = item.get("group", "")
+        group_fr = AQUIFER_GROUP_FR.get(group_en, group_en)
+        well = item.get("well", item["case_id"])
+        summary = f'{escape(well)} — ' + bilingual(f'{group_en} ({item["window"]})',
+                                                   f'{group_fr} ({item["window"]})')
+        parts.append(_case_details(case_dir, item, summary))
+
+    parts.append('<h3>' + bilingual("Flagship (c) — MILLAS C2-1 canal drop (summer 2023 vs 2022)",
+                                    "Cas phare (c) — Baisse des canaux à MILLAS C2-1 (été 2023 vs 2022)") + '</h3>')
+    for item in flagship_c:
+        parts.append(_case_article(case_dir, item))
+
+    parts.append('<h3>' + bilingual("Rule-selected sample", "Échantillon sélectionné par règle") + '</h3>')
+    parts.append(
+        '<details id="case-studies-sample"><summary>'
+        + bilingual(
+            f"Rule-selected sample ({len(sample)} wells: median and worst drought NSE per aquifer group)",
+            f"Échantillon sélectionné par règle ({len(sample)} piézomètres : NSE de sécheresse médian et pire par groupe aquifère)",
+        ) + '</summary>'
+    )
+    for item in sample:
+        group_en = item.get("group", "")
+        group_fr = AQUIFER_GROUP_FR.get(group_en, group_en)
+        well = item.get("well", item["case_id"])
+        roles = item.get("roles", "")
+        nse = item.get("drought_nse")
+        nse_txt = f"NSE {nse:.3f}" if isinstance(nse, (int, float)) else ""
+        summary = f'{escape(well)} — ' + bilingual(
+            f'{group_en} ({roles}, {nse_txt})',
+            f'{group_fr} ({roles}, {nse_txt})',
+        )
+        parts.append(_case_details(case_dir, item, summary))
+    parts.append('</details>')
+
+    parts.append('<h3>' + bilingual("What-if mitigations", "Scénarios d’atténuation") + '</h3>')
+    for item in mitigations:
+        parts.append(_case_article(case_dir, item))
+
+    parts.append('</section>')
+    return "".join(parts), {
+        "run": run_name,
+        "generated_at_utc": manifest["generated_at_utc"],
+        "flagships": len(flagships),
+        "sample": len(sample),
+        "mitigations": len(mitigations),
+        "sensitivity_omitted": n_sensitivity,
+    }
+
+
+def benchmark_html(benchmark_md=BENCHMARK_MD):
+    """Render docs/xai_benchmark_v5.md with its PNG figures embedded as data URIs."""
+    benchmark_md = Path(benchmark_md)
+    rendered = render_markdown(benchmark_md.read_text(encoding="utf-8"), base_dir=benchmark_md.parent)
+    parts = [
+        '<section id="benchmark"><h2>'
+        + bilingual("Explanation benchmark (R5.3)", "Banc d’essai des explications (R5.3)") + '</h2>',
+        '<p data-lang="fr">'
+        + escape("Le rapport du banc d’essai ci-dessous est rendu directement depuis docs/xai_benchmark_v5.md "
+                 "(en anglais) avec ses deux figures intégrées hors ligne.")
+        + '</p>',
+        f'<div class="md-report">{rendered}</div></section>',
+    ]
+    return "".join(parts)
+
+
+def newest_input_timestamp(manifest, case_dir=CASE_STUDIES_DIR, benchmark_md=BENCHMARK_MD):
+    """Return a deterministic UTC timestamp from the newest snapshot input file."""
+    paths = [DATASET_DIR / "wells.parquet", DATASET_DIR / "heads_weekly.parquet",
+             Path(benchmark_md), Path(case_dir) / "manifest.json"]
+    for entry in manifest.get("files", {}).values():
+        if isinstance(entry, dict) and entry.get("path"):
+            paths.append(ROOT / entry["path"])
+    for spec in EXPLANATIONS:
+        run_dir = data.RUN_ROOT / spec[0]
+        paths.extend((run_dir / "config.json", run_dir / "manifest.json"))
+    case_manifest = json.loads((Path(case_dir) / "manifest.json").read_text(encoding="utf-8"))
+    for bucket in ("flagships", "sample", "mitigations"):
+        for item in case_manifest["cases"][bucket]:
+            paths.append(Path(case_dir) / item["file_en"])
+            paths.append(Path(case_dir) / item["file_fr"])
+    paths.extend((ROOT / "reports/figures/r5_randomisation_v5.png",
+                  ROOT / "reports/figures/r5_deletion_v5.png"))
+    mtimes = [int(path.stat().st_mtime) for path in paths if path.is_file()]
+    return datetime.fromtimestamp(max(mtimes), tz=timezone.utc).isoformat(timespec="seconds")
 
 
 STYLE = """
@@ -282,6 +513,10 @@ th,td{border:1px solid #d9e0e4;padding:6px;text-align:left;vertical-align:top;ov
 th{background:#edf2f4;position:sticky;top:0}.badge{display:inline-block;border:2px solid;padding:2px 8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}.notice{background:#fff0cd;padding:12px}
 .plot{height:350px}.legend{display:flex;flex-wrap:wrap;gap:14px}
+.md-report h1{font-size:1.2em;margin-top:1em}.md-report h2{font-size:1.08em}.md-report h3{font-size:1em}
+.md-report blockquote{border-left:3px solid #ccd5da;margin:10px 0;padding:4px 12px;color:#415463}
+.figure-img{max-width:100%;height:auto;display:block;margin:12px auto;border:1px solid #d9e0e4}
+article{border-top:1px solid #e3e9ec;padding-top:14px;margin-top:14px}
 html[lang=en] [data-lang=fr],html[lang=fr] [data-lang=en]{display:none}
 :target{outline:2px solid #135c86;outline-offset:4px}
 """
@@ -315,23 +550,30 @@ if ('IntersectionObserver' in window) {
 """
 
 
-def build_offline(out=DEFAULT_OUT, store=None):
+def build_offline(out=DEFAULT_OUT, store=None, built_at=None):
     """Write the complete snapshot and return measured build details."""
     if DATASET != "v5":
         raise ValueError("Set PFE_DATASET=v5 before building the offline dashboard")
     started = perf_counter()
-    built = datetime.now(timezone.utc).isoformat(timespec="seconds")
     manifest = release.check("v5")
+    built = str(built_at) if built_at is not None else newest_input_timestamp(manifest)
     store = cq.kg_store("v5") if store is None else store
     table = data.wells_table()
     core = table.loc[table["core"]]
     choices = cq_cards.graph_choices(store)
     outlines, outline_info = outcrop_traces(store)
+    case_section, case_info = case_studies_html()
+    benchmark_section = benchmark_html()
     version = git_version(("src", "ontology", "configs", "tests/test_dashboard_offline.py"))
     metadata = {"dataset": "v5", "graph_release": manifest["released"],
                 "graph_files": manifest["files"], "code_version": version,
                 "dirty": "+uncommitted-" in version, "built_at": built,
-                "map_points": len(table), "core_wells": core["code_bss"].tolist(), "outcrops": outline_info}
+                "map_points": len(table), "core_wells": core["code_bss"].tolist(),
+                "outcrops": outline_info,
+                "explanations": [{"run": s[0], "well": s[1], "target": list(s[2]),
+                                  "reference": list(s[3]) if isinstance(s[3], (tuple, list)) else s[3]}
+                                 for s in EXPLANATIONS],
+                "case_studies": case_info}
     parts = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width, initial-scale=1">',
              '<title>Groundwater dashboard — offline backup</title>', f'<style>{STYLE}</style></head><body>',
@@ -339,10 +581,13 @@ def build_offline(out=DEFAULT_OUT, store=None):
              '<label for="language">English / Français </label><select id="language"><option value="en">English</option>'
              '<option value="fr">Français</option></select>',
              f'<p>Dataset / Jeu : v5 · Graph release / Graphe : {escape(manifest["released"])}<br>'
-             f'Code : {escape(version)} · dirty : {str(metadata["dirty"]).lower()}<br>UTC : {built}</p>',
+             f'Code : {escape(version)} · dirty : {str(metadata["dirty"]).lower()}<br>Inputs UTC : {escape(built)}</p>',
              '<nav><a href="#map">' + bilingual("Map", "Carte") + '</a><a href="#core">' + bilingual("Core wells", "Puits principaux")
              + '</a><a href="#console">' + bilingual("Frozen queries", "Requêtes figées") + '</a><a href="#explanations">'
-             + bilingual("Frozen explanations", "Explications figées") + '</a></nav>', '</header><main>',
+             + bilingual("Frozen explanations", "Explications figées") + '</a><a href="#case-studies">'
+             + bilingual("Case studies (R5)", "Études de cas (R5)") + '</a><a href="#benchmark">'
+             + bilingual("Explanation benchmark (R5.3)", "Banc d’essai des explications (R5.3)") + '</a></nav>',
+             '</header><main>',
              '<section id="map"><h2>' + label("map_title") + '</h2>',
              '<p>' + bilingual("65 wells; click a core well to open its section. Grey outlines are mapped surface units.",
                                "65 puits ; cliquez sur un puits principal pour ouvrir sa section. Les contours gris représentent les unités affleurantes.") + '</p>',
@@ -376,8 +621,11 @@ def build_offline(out=DEFAULT_OUT, store=None):
     parts.append('</section><section id="explanations"><h2>' + bilingual("Frozen explanations", "Explications figées") + '</h2>')
     for index, spec in enumerate(EXPLANATIONS):
         parts.append(explanation_html(store, spec, index))
-    parts.append('</section></main><footer>')
-    for key in ("source_text", "translation", "manouba_info", "scenario_wait"):
+    parts.append('</section>')
+    parts.append(case_section)
+    parts.append(benchmark_section)
+    parts.append('</main><footer>')
+    for key in ("source_text", "translation", "manouba_info"):
         parts.append('<p>' + label(key) + '</p>')
     parts.append('<p>' + bilingual(explain_tab.TEXT["en"]["guard"], explain_tab.TEXT["fr"]["guard"]) + '</p>')
     parts.append('<p>' + bilingual(report.CAVEAT_LINE["en"], report.CAVEAT_LINE["fr"]) + '</p></footer>')
@@ -391,11 +639,17 @@ def build_offline(out=DEFAULT_OUT, store=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--built-at", default=None,
+                        help="Optional fixed UTC timestamp string (defaults to newest input file mtime).")
     options = parser.parse_args()
-    built = build_offline(options.out)
+    built = build_offline(options.out, built_at=options.built_at)
     print(f'{built["path"]}: {built["bytes"]:,} bytes ({built["bytes"] / 1024**2:.2f} MiB), '
           f'{built["seconds"]:.2f} s; {built["map_points"]} wells, '
-          f'{built["outcrops"]["polygons"]} outcrop polygons')
+          f'{built["outcrops"]["polygons"]} outcrop polygons, '
+          f'{len(built["explanations"])} explanations, '
+          f'{built["case_studies"]["flagships"]} flagships / '
+          f'{built["case_studies"]["sample"]} sample / '
+          f'{built["case_studies"]["mitigations"]} mitigations')
 
 
 if __name__ == "__main__":

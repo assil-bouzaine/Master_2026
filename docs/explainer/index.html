@@ -871,8 +871,22 @@
 <section id="next" data-title="What comes next" data-depth="90 m">
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
-  <p class="short">The real-data comparisons (R4) are done: the knowledge does not make the model more accurate, but it makes its reasons right. Next come the explanations (R5) and the dashboard (R6).</p>
-  <h3>Where we are · 14 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p class="short">The real-data comparisons (R4) are done: the knowledge does not make the model more accurate, but it makes its reasons right where it fixes them. The explanations (R5) are under way; then the dashboard (R6).</p>
+  <h3>Where we are · 17 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
+  <p><strong>R5, the explanations, is under way.</strong> The case studies fixed in advance were computed on 14 December and read on 17 December<!-- src: docs/notes/step16_v5.md -->. Every number below is from the test years, so it is exploratory.</p>
+  <ul>
+    <li><strong>The Millas canal well (C2-1).</strong> In summer 2023 its water stood 1.4 m lower than in 2022; the model gives 0.9 m lower and puts half of that on the canals, whose summer water fell by about 40 %. Giving the canals back their 2022 water would raise the well by about a third of a metre in the model<!-- src: docs/case_studies_v5/mitigations/mitigation_2_tet_canal_2022_level_2023_en.md -->. This is the clearest "right reason": the ontology fixes the direction, and every week of data is validated.</li>
+    <li><strong>NYLS-1 in summer 2024.</strong> The model gets the fall (0.6 m against 1.0 m observed) and blames the dry years, not pumping: the declared drinking-water pumping around this well did not change between 2023 and 2024. The cut the BRGM describes came in 2023, and in our data the local rises show at other deep wells, not at NYLS-1<!-- src: docs/notes/step16_v5.md -->.</li>
+    <li><strong>A shortcut the explanations caught.</strong> In 2023, the worst drought year, several deep wells rose. The model reproduces those rises, but it explains them with the river Agly, which almost dried up that year: it learned "less river water, higher groundwater", which no physical path allows. The ontology had left the direction of those river links open, so nothing stopped it<!-- src: docs/notes/step16_v5.md -->. Where the ontology fixes a direction, the model's reasons are sound; where it does not, the model can be right for the wrong reason, and the explanations are what showed it.</li>
+    <li><strong>The step-by-step ladder is complete.</strong> The biggest single gain comes from the graph network that turns the knowledge map into model settings (about 6 % less error in the drought), then from splitting recharge into three paths (about 5 %); neither is a clear result on its own<!-- src: docs/results_arms_v5.md -->.</li>
+  </ul>
+  <h3>Next · from 17 December</h3>
+  <ol>
+    <li>The test Assil chose on 17 December: the same model with every river and canal response forced to point the physical way (about 2.5 hours on a Colab CPU machine). Does the 2023 explanation move to pumping, and what does it cost in accuracy<!-- src: docs/analysis_plan_v3.md -->?</li>
+    <li>The explanation benchmark: how faithful the explanations are, and whether they change when the model is scrambled; first on the hybrid (running on the laptop), then on the black box when its training ends (about 10 hours on an L4, restarted on 17 December)<!-- src: docs/gate_r5_checklist.md -->.</li>
+    <li>Then the dashboard (R6) and the final lock (R7).</li>
+  </ol>
+  <h3>Earlier · 14 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
   <p><strong>R4, the real-data comparisons of v5, is complete, and Gate R4 passed on 14 December.</strong> Its main runs finished overnight on 7–8 December; two seeds lost when Colab's connection failed that night were redone on 14 December on the same kind of machine<!-- src: docs/notes/step16_v5.md -->. Gate R4's checks: every planned seed exists and both sides of every comparison are scored on the same wells and weeks<!-- src: docs/results_arms_v5.md -->; no run with sign rules has a single response pointing the wrong way (64 runs)<!-- src: docs/rq2_signs_v5.md -->; and every saved model is rebuilt to check that it gives back its own predictions (on the kind of machine that made it, all 620 Colab models gave back their predictions exactly; see the decisions board)<!-- src: docs/gate_r4_checklist.md -->.</p>
   <p><strong>What R4 says</strong> (drought numbers are exploratory, because v5 was designed after seeing v4's drought scores)<!-- src: docs/analysis_plan_v3.md -->:</p>
   <ul>
@@ -887,12 +901,6 @@
   <p><strong>The Roussillon side of Gate R2 passed on 28 November</strong> and the plan was tagged <code>analysis-plan-v3</code><!-- src: docs/v5_plan.md --> before any tuning. The first tuning blew up in about half of its fits; the cause was found (invented pumping years made mirror-image ramps the model could chase), those years are now held flat, and the re-tune finished with no blow-up in 96<!-- src: docs/hgnn_tuning_v5.md --> trials. Best validation scores: A 0.591, B 0.632, C 0.641, D 0.640<!-- src: docs/hgnn_tuning_v5.md --> (median NSE over 3 starts).</p>
   <p><strong>Gate R3 passed on 5 December.</strong> The twin had to be run again (its first run was lost before it was downloaded), and then D beat C in all 30<!-- src: docs/results_twin_v5.md --> practice worlds: see "Twin v2: the verdict" in the previous chapter. A helper on the laptop now downloads Colab results every 15 minutes and stops the machine at the end, whether or not a chat is open<!-- src: docs/notes/step16_v5.md -->.</p>
   <p><strong>The explanation and dashboard code is written and tested</strong> on practice runs and on the validation years only: the black box's explanations (gradients along a path, switching relations off, the mask search), the checks that compare both models' explanations, a what-if tool that replays the model with changed pumping or canal water, and a dashboard with a map, a question console and an explanation page<!-- src: docs/v5_plan.md -->. They wait for the real runs.</p>
-  <h3>Next</h3>
-  <ol>
-    <li>R5 on the real runs: the case studies fixed in advance (NYLS-1 in summer 2024, the 2023 drop, the Millas canal well), the explanations and the what-if questions; the dashboard opens its test years<!-- src: docs/analysis_plan_v3.md -->.</li>
-    <li>The black box: its tuning was cut off on 8 December after 7 of 24 trials and resumed on 14 December from where it stopped (about 11 more hours on an L4)<!-- src: docs/notes/step16_v5.md -->; then its explanations are compared with the hybrid's.</li>
-    <li>Kaggle finishes the last steps of the step-by-step ladder (rungs 3 to 5)<!-- src: docs/results_arms_v5.md -->.</li>
-  </ol>
   <h3>The remaining phases</h3>
   <ol>
     <li><strong>R2<!-- src: docs/v5_plan.md --> · Finish the knowledge layer.</strong> Complete the graph checks, vocabulary alignments and paper-extraction work, with the split above.</li>
@@ -917,6 +925,10 @@
   <p class="chapter-no">Chapter 11</p>
   <h2>The decisions board</h2>
   <p class="short">The latest choices that settle how we test the model, followed by the earlier decisions.</p>
+  <h3>After the case studies · 17 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
+  <ul class="decisions">
+    <li><div class="q">A test after the case studies</div><div class="a">Run the main model once more with every river and canal response forced to be zero or positive, labelled as a check made after seeing the results (about 0.7 units).</div><p class="because">Why: the case studies showed the model explaining the 2023 deep-well rises with a river that dried up, a direction no physical path allows. The test shows whether the right reason (less pumping) takes over, and at what cost in accuracy.</p></li>
+  </ul>
   <h3>Gate R4 · 14 December 2026<!-- src: docs/analysis_plan_v3.md --></h3>
   <ul class="decisions">
     <li><div class="q">Checking the saved models</div><div class="a">Each saved model is rebuilt on the kind of machine that made it, where it must give back its predictions to within a hundredth of a millimetre; the gaps on another kind of processor are reported beside the result.</div><p class="because">Why: on the new desktop, 780 of 790 rebuilt models matched to within a tenth of a millimetre, but 10 differed by up to half a millimetre, because another kind of processor rounds numbers slightly differently (a real fault shows in centimetres)<!-- src: docs/analysis_plan_v3.md -->. Rebuilt on the kind of machine that made them, all 620 Colab models matched exactly<!-- src: docs/gate_r4_checklist.md -->.</p></li>

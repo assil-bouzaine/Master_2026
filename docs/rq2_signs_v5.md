@@ -780,6 +780,18 @@ Active pairs include no-rule inputs. Signed pairs are the active pairs with a re
 | p5_M6_D_residual_r1 | R1 | hard | gate3 | gate3 | river | 230 | 20 | 0 | 0.00% |
 | p5_M6_D_residual_r1 | R1 | hard | gate3 | gate3 | canal | 40 | 20 | 0 | 0.00% |
 
+## p5_S1_D_structure_r1
+
+| Run | Regime | Setting | Signs | Reference | Slot | Active pairs | Signed pairs | Wrong | Rate |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | recharge_local | 270 | 270 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | recharge_regional | 320 | 320 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | recharge_leakage | 190 | 190 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | pumping | 240 | 240 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | pumping_unattributed | 330 | 330 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | river | 230 | 20 | 0 | 0.00% |
+| p5_S1_D_structure_r1 | R1 | hard | structure | structure | canal | 40 | 20 | 0 | 0.00% |
+
 ## Skipped incomplete runs
 
 - p5_L1_r1: not a Hybrid-GNN v2 run (v4's response model, mode 'pooled', ablation ladder rung 1); its signs are not this tool's channels

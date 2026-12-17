@@ -1031,3 +1031,6 @@ response to a plain-wide cut (−8 % of declared drinking water, 2022 → 2023) 
 of pumping is constructed, not measured; the cut is small at any single link. The statement the evidence supports: the
 ontology's sign rules prevent the wrong reason; finding the right one needs pumping information the data do not carry. The
 main model stays `p5_M2_D_r1` (the design is not changed after seeing test results); this run is reported beside it.
+Signs: `docs/rq2_signs_v5.md` (68 runs) finds 0 wrong-signed gains for this run on the channels it checks, which are
+the export's constrained links (20 river well × seed pairs); every one of the 33 modelled wells' river gains is positive in every
+seed (`docs/r5_river_shortcut_v5.md`), as `--signs structure` imposes.

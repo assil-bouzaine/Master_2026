@@ -31,7 +31,33 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-17, from ≈ 17:45 local, on the laptop; R5 under way)
+## ▶ START HERE (stop of 2026-12-17 ≈ 20:40 local: Claude at ≈ 90 % of its 5-hour window; the laptop stays on overnight, Assil's word)
+
+**Running when Claude stopped:** the black box `r4bb` (Colab L4; trial 19 of arm C done at 19:08 UTC, then D's 24 trials and
+the finals; expected end ≈ 02:30–04:00 UTC; its watcher pulls and stops the session), and **T134** (neon, terminal `t5m`:
+the three post-freeze fixes; its report `results/_agents/reports/T134.md`; its edits stay **uncommitted until Claude reviews
+them**). Colab balance 74.48 units at 18:56 UTC.
+
+**Done this session (all committed):** ladder L3–L5 pulled, replayed (30/30 within 8.5e-6 m) and read; R5's case studies
+read (the river shortcut); plan v3 §9 items 11–14; T130 (hybrid benchmark: passes), T131 (black-box benchmark code + GPU
+step), T132 (offline backup with R5), T133 (post-freeze code; a cold rebuild of v5 with its builder is byte-identical but
+for dates and paths); the post-hoc river-sign run `p5_S1` and its reading (no accuracy cost, the shortcut gone, the right
+reason not recovered); `src/analysis/r5_river_shortcut.py`; Gate R5 and R6 checklists; explainer.
+
+**Next session, in order:**
+1. **Review T134** (diff against `.agents/briefs/T134_post_freeze_fixes.md`; rerun `tests.test_post_freeze`; commit naming
+   the worker). Until it is committed, build any Colab bundle from a clean tree (`git stash` is not for workers' files:
+   commit first, or pin a bundle from a `git worktree` of HEAD with `data/` and `results/` linked in).
+2. **The black box:** the "When the black box ends" steps below (checks, item 14's contrasts, the `r5bb` L4 session for
+   the black-box half of R5.3, `r5_xai report`), then **Gate R5**'s verdict (`docs/gate_r5_checklist.md`).
+3. **Gate R6:** `tests.test_dashboard`; regenerate the offline backup after the black-box rows; Assil opens it once in the
+   browser's offline mode.
+4. **R7.1** (as soon as Gate R6 passes, ≥ 4 post-freeze weeks): the commands at the end of `results/_agents/reports/T133.md`
+   (snapshots, two builds, `post_freeze score --confirmed`); then R7.2 (full `scripts/run_tests.py`, tag
+   `thesis-technical-freeze`).
+5. Then the paper: move `paper/` from v4 to v5 (results, R5's reading, the river shortcut and its sensitivity).
+
+## Earlier START HERE (session of 2026-12-17, from ≈ 17:45 local, on the laptop; R5 under way)
 
 **Machine:** back on the **laptop** (i3-7020U, 4 threads, 11 GB; battery reads 0 %: mains only, never unplug during a job).
 **Workers: agy only** (Assil, 2026-12-17: "only agy not codex"); two agy workers in parallel (`neon`, `neon2`) on non-overlapping files, one Gemini 5-hour window between them (stop at 70 %). agy stops at permission prompts: `hc read --lines 60 <terminal>`,

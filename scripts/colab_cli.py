@@ -99,7 +99,9 @@ def run_colab(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=60
     except OSError:
         sys.exit(f"Could not start colab {args[0]}")
     if result.returncode:
-        sys.exit(f"colab {args[0]} failed (exit {result.returncode})")
+        # Say why (2026-12-17: "colab new failed (exit 1)" alone could not tell no capacity from an expired login).
+        detail = (result.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
+        sys.exit(f"colab {args[0]} failed (exit {result.returncode})" + (": " + " | ".join(detail) if detail else ""))
     return result.stdout
 
 

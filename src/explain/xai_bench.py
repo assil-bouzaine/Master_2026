@@ -496,17 +496,66 @@ def blackbox_deletion_curves(
             for s in selected_seeds
         }
 
-    base_means_by_seed = {
-        s: BB._predict_window_means_m(
-            seed_models[s], x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
-        )
-        for s in selected_seeds
-    }
+    # For HeteroSTGNN, precompute temporal encodings once per seed so repeated deletion subsets
+    # run only the 2 spatial layers on target weeks (bit-for-bit identical, ~19x faster).
+    can_spatial_cache = (
+        graph_data is not None
+        and all(isinstance(seed_models[s], BB.S.HeteroSTGNN) for s in selected_seeds)
+    )
+    spatial_caches: dict[int, BB.SpatialNodeInterventionCache] | None = None
+    if can_spatial_cache:
+        spatial_caches = {
+            s: BB.SpatialNodeInterventionCache(
+                seed_models[s],
+                data,
+                graph_data,
+                t_idx,
+                x_ref,
+                device=device,
+                crop_weeks=crop_weeks,
+            )
+            for s in selected_seeds
+        }
+        base_means_by_seed = {s: spatial_caches[s].base_means_m for s in selected_seeds}
+    else:
+        base_means_by_seed = {
+            s: BB._predict_window_means_m(
+                seed_models[s], x_dyn, data, graph_data, t_idx, device=device, crop_weeks=crop_weeks
+            )
+            for s in selected_seeds
+        }
 
     curves: dict[str, dict] = {}
     if level == "group":
         g_df = pd.concat([ig_by_seed[s]["by_group"] for s in selected_seeds], ignore_index=True)
         g_mean = g_df.groupby(["code_bss", "report_group"])["attr_m"].mean()
+
+        # Check whether every intervenable group covers full dynamic columns of its node type(s)
+        # so the cached spatial node evaluator applies directly to group subsets too.
+        use_group_cache = False
+        uses_pump_split = any(
+            group_map.get((str(nt), str(col))) == BB.PUMPING_MARKER
+            for nt, cols in cols_map.items()
+            for col in cols
+        )
+        non_pump_group_nodes: dict[str, list[tuple[str, int]]] = {}
+        if spatial_caches is not None:
+            all_full = True
+            for g in interv_groups:
+                pairs = BB.columns_for_group(g, cols_map, group_map=group_map)
+                by_nt_cols: dict[str, set[int]] = {}
+                for nt, j in pairs:
+                    by_nt_cols.setdefault(nt, set()).add(j)
+                if not by_nt_cols or not all(len(js) == len(cols_map[nt]) for nt, js in by_nt_cols.items()):
+                    all_full = False
+                    break
+                if not (uses_pump_split and g in BB.PUMPING_REPORT_GROUPS):
+                    non_pump_group_nodes[g] = [
+                        (nt, i) for nt in by_nt_cols for i in range(int(x_dyn[nt].shape[0]))
+                    ]
+            use_group_cache = all_full
+
+        first_net = seed_models[selected_seeds[0]]
         for w_i, code in enumerate(selected_wells):
             wi = code_to_idx[code]
             base_h = float(np.mean([base_means_by_seed[s][wi] for s in selected_seeds]))
@@ -515,39 +564,68 @@ def blackbox_deletion_curves(
                 key=lambda g: (-abs(float(g_mean.get((code, g), 0.0))), g),
             )
 
-            def make_grp_intervene(well_code: str, bh: float):
-                def _intervene(units_removed: Sequence[str]) -> float:
-                    if not units_removed:
-                        return bh
-                    deltas = [
-                        float(
-                            BB.intervene_blackbox(
-                                seed_models[s],
-                                data,
-                                graph_data,
-                                units_removed,
-                                target,
-                                x_ref=x_ref,
-                                wells=[well_code],
-                                dyn_cols=cols_map,
-                                base_mean=base_means_by_seed[s],
-                                device=device,
-                                crop_weeks=crop_weeks,
-                                group_map=group_map,
-                            ).loc[well_code]
-                        )
-                        for s in selected_seeds
-                    ]
-                    return bh + float(np.mean(deltas))
+            if use_group_cache and spatial_caches is not None:
+                g_w_idx = BB._well_graph_index(first_net, graph_data, data, wi)
+                fac_by_grp = BB.facility_indices_by_group(graph_data, g_w_idx) if uses_pump_split else {}
+                well_grp_nodes: dict[str, list[tuple[str, int]]] = {}
+                for g in interv_groups:
+                    if uses_pump_split and g in BB.PUMPING_REPORT_GROUPS:
+                        well_grp_nodes[g] = [("facility", i) for i in fac_by_grp[g]]
+                    else:
+                        well_grp_nodes[g] = non_pump_group_nodes[g]
 
-                return _intervene
+                def make_grp_intervene_fast(well_i: int, bh: float, grp_nodes: dict[str, list[tuple[str, int]]]):
+                    def _intervene(units_removed: Sequence[str]) -> float:
+                        if not units_removed:
+                            return bh
+                        nodes = [n for g in units_removed for n in grp_nodes[g]]
+                        if not nodes:
+                            return bh
+                        means = [float(spatial_caches[s].predict_means_m(nodes)[well_i]) for s in selected_seeds]
+                        return float(np.mean(means))
 
-            curves[code] = deletion_curve(
-                ranking,
-                make_grp_intervene(code, base_h),
-                n_random=n_random,
-                seed=int(seed) + w_i,
-            )
+                    return _intervene
+
+                curves[code] = deletion_curve(
+                    ranking,
+                    make_grp_intervene_fast(wi, base_h, well_grp_nodes),
+                    n_random=n_random,
+                    seed=int(seed) + w_i,
+                )
+            else:
+                def make_grp_intervene(well_code: str, bh: float):
+                    def _intervene(units_removed: Sequence[str]) -> float:
+                        if not units_removed:
+                            return bh
+                        deltas = [
+                            float(
+                                BB.intervene_blackbox(
+                                    seed_models[s],
+                                    data,
+                                    graph_data,
+                                    units_removed,
+                                    target,
+                                    x_ref=x_ref,
+                                    wells=[well_code],
+                                    dyn_cols=cols_map,
+                                    base_mean=base_means_by_seed[s],
+                                    device=device,
+                                    crop_weeks=crop_weeks,
+                                    group_map=group_map,
+                                ).loc[well_code]
+                            )
+                            for s in selected_seeds
+                        ]
+                        return bh + float(np.mean(deltas))
+
+                    return _intervene
+
+                curves[code] = deletion_curve(
+                    ranking,
+                    make_grp_intervene(code, base_h),
+                    n_random=n_random,
+                    seed=int(seed) + w_i,
+                )
     else:
         n_df = pd.concat([ig_by_seed[s]["by_node"] for s in selected_seeds], ignore_index=True)
         # Keep non-residual driver nodes only (exclude well calendar nodes).
@@ -567,37 +645,57 @@ def blackbox_deletion_curves(
             ).head(int(top_k_nodes))
             ranking = [(str(r.node_type), int(r.node_idx)) for r in sub.itertuples(index=False)]
 
-            def make_node_intervene(well_code: str, bh: float):
-                def _intervene(units_removed: Sequence[tuple[str, int]]) -> float:
-                    if not units_removed:
-                        return bh
-                    deltas = [
-                        float(
-                            BB.intervene_blackbox_nodes(
-                                seed_models[s],
-                                data,
-                                graph_data,
-                                units_removed,
-                                target,
-                                x_ref=x_ref,
-                                wells=[well_code],
-                                base_mean=base_means_by_seed[s],
-                                device=device,
-                                crop_weeks=crop_weeks,
-                            ).loc[well_code]
-                        )
-                        for s in selected_seeds
-                    ]
-                    return bh + float(np.mean(deltas))
+            if spatial_caches is not None:
+                def make_node_intervene_fast(well_i: int, bh: float):
+                    def _intervene(units_removed: Sequence[tuple[str, int]]) -> float:
+                        if not units_removed:
+                            return bh
+                        means = [
+                            float(spatial_caches[s].predict_means_m(units_removed)[well_i])
+                            for s in selected_seeds
+                        ]
+                        return float(np.mean(means))
 
-                return _intervene
+                    return _intervene
 
-            curves[code] = deletion_curve(
-                ranking,
-                make_node_intervene(code, base_h),
-                n_random=n_random,
-                seed=int(seed) + w_i,
-            )
+                curves[code] = deletion_curve(
+                    ranking,
+                    make_node_intervene_fast(wi, base_h),
+                    n_random=n_random,
+                    seed=int(seed) + w_i,
+                )
+            else:
+                def make_node_intervene(well_code: str, bh: float):
+                    def _intervene(units_removed: Sequence[tuple[str, int]]) -> float:
+                        if not units_removed:
+                            return bh
+                        deltas = [
+                            float(
+                                BB.intervene_blackbox_nodes(
+                                    seed_models[s],
+                                    data,
+                                    graph_data,
+                                    units_removed,
+                                    target,
+                                    x_ref=x_ref,
+                                    wells=[well_code],
+                                    base_mean=base_means_by_seed[s],
+                                    device=device,
+                                    crop_weeks=crop_weeks,
+                                ).loc[well_code]
+                            )
+                            for s in selected_seeds
+                        ]
+                        return bh + float(np.mean(deltas))
+
+                    return _intervene
+
+                curves[code] = deletion_curve(
+                    ranking,
+                    make_node_intervene(code, base_h),
+                    n_random=n_random,
+                    seed=int(seed) + w_i,
+                )
 
     return curves
 

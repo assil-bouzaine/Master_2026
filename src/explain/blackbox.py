@@ -1536,6 +1536,110 @@ def intervene_blackbox_nodes(
     return delta
 
 
+class SpatialNodeInterventionCache:
+    """Exact temporal-encoding cache for repeated node/group interventions on ``HeteroSTGNN``.
+
+    Because ``TemporalEncoder`` operates independently per node and is strictly causal, replacing
+    all dynamic columns of any subset of nodes with ``x_ref`` over ``[0, t_end]`` produces the
+    exact same temporal representations at ``t_idx`` as splicing precomputed ``h_ref`` rows into
+    ``h_orig`` and running only the spatial ``HeteroConv`` layers and decoder on the target weeks.
+    """
+
+    def __init__(
+        self,
+        net: S.HeteroSTGNN,
+        data: Mapping,
+        graph_data,
+        t_idx: np.ndarray,
+        x_ref: Mapping[str, np.ndarray],
+        *,
+        device: str | torch.device | None = None,
+        crop_weeks: bool | str = "window",
+    ):
+        self.net = net
+        self.t_idx = np.asarray(t_idx, dtype=np.int64)
+        start, stop = _resolve_crop_bounds(net, data, self.t_idx, crop_weeks)
+        t_idx_rel = self.t_idx - start
+
+        param = next(net.parameters(), None)
+        dev = (
+            torch.device(device)
+            if device is not None
+            else (param.device if param is not None else torch.device("cpu"))
+        )
+        dtype = param.dtype if param is not None and param.is_floating_point() else torch.float32
+        self.dev = dev
+        self.dtype = dtype
+        self.x_dyn_types = frozenset(data["x_dyn"].keys())
+
+        net.eval()
+        self.net = net.to(dev)
+        self.gd_dev = S._graph_to_device(graph_data, dev, dtype=dtype)
+        x_in_dev = S._to_device_dict(_slice_x_dyn(data["x_dyn"], start, stop), dev, dtype=dtype)
+        x_ref_dev = S._to_device_dict(_slice_x_dyn(x_ref, start, stop), dev, dtype=dtype)
+
+        with torch.no_grad(), torch.autocast(device_type=dev.type, enabled=False):
+            self.h_orig = _encode_temporal_for_window(self.net, x_in_dev, self.gd_dev, t_idx_rel)
+            self.h_ref = _encode_temporal_for_window(self.net, x_ref_dev, self.gd_dev, t_idx_rel)
+
+        self.edge_index_dict = {et: self.gd_dev[et].edge_index for et in self.net.edge_types}
+        self.edge_weight_dict = {et: S.extract_edge_weight(self.gd_dev, et).detach() for et in self.net.edge_types}
+
+        well_stat = self.gd_dev[self.net.well_type].x
+        if self.net.well_graph_idx is not None:
+            well_stat = well_stat[self.net.well_graph_idx]
+        self.stat_exp = well_stat.unsqueeze(1).expand(-1, len(t_idx_rel), -1).contiguous()
+
+        n_wells = len(data["codes"])
+        mu_vec = np.empty(n_wells, dtype=np.float64)
+        sd_vec = np.empty(n_wells, dtype=np.float64)
+        for wi in range(n_wells):
+            mu_vec[wi], sd_vec[wi] = _well_stats_for(data, wi)
+        self.mu_vec = mu_vec
+        self.sd_safe_vec = sd_vec
+        self.base_means_m = self._run_spatial(self.h_orig)
+
+    def _run_spatial(self, h_dict: Mapping[str, torch.Tensor]) -> np.ndarray:
+        h: Mapping[str, torch.Tensor] = h_dict
+        with torch.no_grad(), torch.autocast(device_type=self.dev.type, enabled=False):
+            for layer_idx, conv in enumerate(self.net.convs):
+                out = (
+                    conv(h, self.edge_index_dict, edge_weight_dict=self.edge_weight_dict)
+                    if self.net.edge_types
+                    else {}
+                )
+                norms = self.net.spatial_norms[layer_idx]
+                next_h = {}
+                for nt in self.net.node_types:
+                    base = h[nt] + out[nt] if nt in out else h[nt]
+                    next_h[nt] = self.net.drop(F.relu(norms[nt](base)))
+                h = next_h
+            well_h = h[self.net.well_type]
+            if self.net.well_graph_idx is not None:
+                well_h = well_h[self.net.well_graph_idx]
+            y_hat = self.net.decoder(torch.cat([well_h, self.stat_exp], dim=-1)).squeeze(-1)
+            y_mean = y_hat.mean(dim=1).detach().cpu().numpy().astype(np.float64)
+        return self.mu_vec + self.sd_safe_vec * y_mean
+
+    def predict_means_m(self, nodes_to_replace: Iterable[tuple[str, int]]) -> np.ndarray:
+        """Return ``(N_wells,)`` mean simulated heads (m) after replacing ``nodes_to_replace``."""
+        by_nt: dict[str, list[int]] = {}
+        for nt, n_idx in nodes_to_replace:
+            nt_s = str(nt)
+            if nt_s not in self.x_dyn_types:
+                raise ValueError(f"Node type {nt_s!r} has no dynamic inputs")
+            by_nt.setdefault(nt_s, []).append(int(n_idx))
+        if not by_nt:
+            return self.base_means_m.copy()
+        h_mod = dict(self.h_orig)
+        for nt_s, idx_list in by_nt.items():
+            h_nt = self.h_orig[nt_s].clone()
+            idx_t = torch.as_tensor(idx_list, dtype=torch.long, device=self.dev)
+            h_nt[idx_t] = self.h_ref[nt_s][idx_t]
+            h_mod[nt_s] = h_nt
+        return self._run_spatial(h_mod)
+
+
 def fidelity_blackbox_models(
     seed_models: Mapping[int, nn.Module],
     data: Mapping,

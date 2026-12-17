@@ -293,6 +293,24 @@ if regime == "R2":
 else:
     subprocess.run(base_cmd, check=True)
 ' "$PY" "${s#hstgnn:}" "$PFE_DATASET" ;;
+    r5_xai_bb)   # R5.3 (plan v3 §9 item 11): black-box half of Gate R5's explanation benchmark on GPU.
+                 # torch_geometric starts with "torch", so EXCL skips its pin; captum is pinned in requirements.txt and installed
+                 # here only if the runtime still lacks it.
+                 $PY -c "import torch_geometric" 2>/dev/null || {
+                   if [ -n "${PIN_TARGET:-}" ]; then
+                     $PY -m pip install -q --no-deps --target "$PIN_TARGET" torch_geometric==2.8.1
+                   else
+                     $PY -m pip install -q --no-deps torch_geometric==2.8.1
+                   fi
+                 }
+                 $PY -c "import captum" 2>/dev/null || {
+                   if [ -n "${PIN_TARGET:-}" ]; then
+                     $PY -m pip install -q --no-deps --target "$PIN_TARGET" captum==0.9.0
+                   else
+                     $PY -m pip install -q --no-deps captum==0.9.0
+                   fi
+                 }
+                 $PY -m src.explain.r5_xai blackbox --window both --allow-test-period --device cuda ;;
     *)           echo "unknown step $s" ;;
   esac || echo "!! step $s failed, continuing"
 done

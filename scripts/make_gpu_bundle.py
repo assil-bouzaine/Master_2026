@@ -29,6 +29,7 @@ def bundle_files():
     export = PROCESSED / "kg" / f"export_{DATASET}_main"
     include = [ROOT / "src", ROOT / "scripts" / "run_gpu.sh", ROOT / "scripts" / "colab_run.py",
                ROOT / "requirements.txt", ROOT / "tests" / "__init__.py",
+               ROOT / "configs" / "explain_groups.csv",  # report groups read by src.explain (step r5_xai_bb)
                ROOT / "tests" / "test_ealstm.py", ROOT / "tests" / "test_taccari.py",
                ROOT / "tests" / "test_hetero_stgnn.py",
                DATASET_DIR, RAW / "safran" / "grid_cells_66.parquet",

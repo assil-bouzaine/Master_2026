@@ -76,8 +76,9 @@ def process_folder(folder, source, version=None):
     for v, vdir in found:
         runs, studies, extractions = [], [], []
         for d in sorted(vdir.iterdir()):
-            if d.name == "_diag" and d.is_dir():
-                # Diagnostics (src.models.hstgnn_profile and the like): records only, never scored.
+            if d.name in ("_diag", "r5_xai") and d.is_dir():
+                # Diagnostics (src.models.hstgnn_profile and the like) and the explanation benchmark's outputs
+                # (src.explain.r5_xai, GPU step r5_xai_bb; plan v3 §9 item 11): records only, never scored.
                 shutil.copytree(d, ROOT / "results" / v / d.name, dirs_exist_ok=True)
                 extractions.append(d.name)
                 continue

@@ -1,7 +1,8 @@
 """Download Météo-France SIM2 (SAFRAN-ISBA) daily data and keep the dept-66 cells.
 
-    python -m src.ingest.safran                  # 2005..current year, resumable
-    python -m src.ingest.safran --start 1990     # other first year
+    python -m src.ingest.safran                        # 2005..current year, resumable
+    python -m src.ingest.safran --start 1990           # other first year
+    python -m src.ingest.safran --snapshot 2026-12-20  # dated folder, default cache untouched
 
 Source: data.gouv.fr "Données changement climatique - SIM quotidienne"
 (dataset 6569b27598256cc583c917a7). One csv.gz per year for all of France
@@ -14,8 +15,14 @@ skipped, and a year is re-fetched only when the server copy is newer (the
 current year is updated monthly). The latest file is merged into the
 current year so the series reaches yesterday.
 
-Outputs (data/raw/safran/):
-    grid_cells_66.parquet        cell id, Lambert II (m), lon/lat
+--snapshot DAY (post-freeze check R7.1, docs/analysis_plan_v3.md §9 item 13)
+writes every downloaded year and merged `latest` file into
+data/raw/safran/snapshots/<DAY>/, resumable inside that folder, without
+touching data/raw/safran/sim2_66_*.parquet so dataset v5 still rebuilds from
+cold.
+
+Outputs (data/raw/safran/ or data/raw/safran/snapshots/<DAY>/):
+    grid_cells_66.parquet        cell id, Lambert II (m), lon/lat (shared in data/raw/safran/)
     sim2_66_<year>.parquet       daily values for the kept cells
 """
 import argparse
@@ -40,11 +47,15 @@ KEEP = ["LAMBX", "LAMBY", "DATE", "PRELIQ", "PRENEI", "T", "ETP", "EVAP", "PE",
         "SWI", "DRAINC", "RUNC"]
 
 
-def grid_cells(session):
-    path = OUT / "grid_cells_66.parquet"
+def grid_cells(session, out=None):
+    base_path = OUT / "grid_cells_66.parquet"
+    if base_path.exists():
+        return pd.read_parquet(base_path)
+    target = OUT if out is None else out
+    path = target / "grid_cells_66.parquet"
     if path.exists():
         return pd.read_parquet(path)
-    raw = OUT / "coordonnees_grille_safran_lambert-2-etendu.csv"
+    raw = target / "coordonnees_grille_safran_lambert-2-etendu.csv"
     if not raw.exists():
         r = session.get(GRID_URL, timeout=TIMEOUT)
         r.raise_for_status()
@@ -85,7 +96,7 @@ def filter_file(gz, cells):
     return df
 
 
-def fetch(session, name, cells, out_parquet):
+def fetch(session, name, cells, out_parquet, today=None):
     """Fetch QUOT_SIM2_<name>.csv.gz unless the cached extract is up to date."""
     url = f"{BASE}/QUOT_SIM2_{name}.csv.gz"
     meta_path = out_parquet.with_suffix(".json")
@@ -93,52 +104,74 @@ def fetch(session, name, cells, out_parquet):
     if out_parquet.exists() and meta_path.exists():
         if json.loads(meta_path.read_text())["last_modified"] == modified:
             return "cached", None
-    gz = OUT / f"QUOT_SIM2_{name}.csv.gz"
-    print(f"  {name}: downloading {size / 1e6:.0f} MB ...", flush=True)
+    gz = out_parquet.parent / f"QUOT_SIM2_{name}.csv.gz"
+    print(f"  {name}: downloading {size / 1e6:.0f} MB (server {modified}) ...", flush=True)
     download(session, url, gz)
     df = filter_file(gz, cells)
     tmp = out_parquet.with_suffix(".parquet.part")
     df.to_parquet(tmp, index=False)
     tmp.replace(out_parquet)
+    retrieved = (today or dt.date.today()).isoformat()
     meta_path.write_text(json.dumps({"url": url, "last_modified": modified,
                                      "national_bytes": size, "rows": len(df),
-                                     "retrieved": dt.date.today().isoformat()}))
+                                     "retrieved": retrieved}))
     gz.unlink()
     return "downloaded", df
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--start", type=int, default=2005)
-    args = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
-    s = make_session()
-    cells = grid_cells(s)
-    print(f"{len(cells)} SAFRAN cells inside {DEPT_BBOX}")
-    this_year = dt.date.today().year
-    for year in range(args.start, this_year + 1):
-        status, df = fetch(s, str(year), cells, OUT / f"sim2_66_{year}.parquet")
+def run(start=2005, snapshot=None, session=None, today=None):
+    """Download years ``start..today.year`` plus ``latest`` into ``OUT`` or a dated snapshot folder."""
+    out = OUT / "snapshots" / snapshot if snapshot else OUT
+    out.mkdir(parents=True, exist_ok=True)
+    s = make_session() if session is None else session
+    cells = grid_cells(s, out=out)
+    print(f"{len(cells)} SAFRAN cells inside {DEPT_BBOX} -> {out}")
+    this_year = (today or dt.date.today()).year
+    for year in range(start, this_year + 1):
+        status, df = fetch(s, str(year), cells, out / f"sim2_66_{year}.parquet", today=today)
         if status == "cached":
             print(f"  {year}: cached")
         else:
             print(f"  {year}: {len(df):,} rows, {df['date'].min().date()} .. {df['date'].max().date()}")
 
-    # Extend the current year with the rolling 'latest' file (last ~60 days).
-    status, latest = fetch(s, "latest", cells, OUT / "sim2_66_latest.parquet")
-    latest = pd.read_parquet(OUT / "sim2_66_latest.parquet")
-    cur_path = OUT / f"sim2_66_{this_year}.parquet"
-    cur = pd.read_parquet(cur_path)
-    merged = (pd.concat([cur, latest[latest["date"].dt.year == this_year]])
-              .drop_duplicates(["LAMBX", "LAMBY", "date"], keep="last")
-              .sort_values(["date", "LAMBX", "LAMBY"]))
-    if len(merged) != len(cur):
-        merged.to_parquet(cur_path, index=False)
-    print(f"  {this_year} extended with latest: up to {merged['date'].max().date()}")
+    # Extend the current year (and any other fetched year covered by latest) with the rolling
+    # 'latest' file (last ~60 days).
+    status, _ = fetch(s, "latest", cells, out / "sim2_66_latest.parquet", today=today)
+    latest = pd.read_parquet(out / "sim2_66_latest.parquet")
+    years_to_extend = sorted({this_year} | {
+        int(y) for y in latest["date"].dt.year.unique() if start <= int(y) <= this_year
+    })
+    for year in years_to_extend:
+        cur_path = out / f"sim2_66_{year}.parquet"
+        if not cur_path.exists():
+            continue
+        cur = pd.read_parquet(cur_path)
+        add = latest[latest["date"].dt.year == year]
+        if add.empty:
+            continue
+        merged = (pd.concat([cur, add])
+                  .drop_duplicates(["LAMBX", "LAMBY", "date"], keep="last")
+                  .sort_values(["date", "LAMBX", "LAMBY"]))
+        if len(merged) != len(cur):
+            tmp = cur_path.with_suffix(".parquet.part")
+            merged.to_parquet(tmp, index=False)
+            tmp.replace(cur_path)
+        print(f"  {year} extended with latest: up to {merged['date'].max().date()}")
 
-    files = sorted(OUT.glob("sim2_66_[0-9]*.parquet"))
+    files = sorted(out.glob("sim2_66_[0-9]*.parquet"))
     total = sum(len(pd.read_parquet(f, columns=["date"])) for f in files)
     print(f"done: {len(files)} years, {total:,} cell-days, "
           f"{sum(f.stat().st_size for f in files) / 1e6:.1f} MB on disk")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--start", type=int, default=2005)
+    ap.add_argument("--snapshot", metavar="DAY",
+                    help="download into data/raw/safran/snapshots/DAY without touching the default cache")
+    args = ap.parse_args(argv)
+    run(start=args.start, snapshot=args.snapshot)
 
 
 if __name__ == "__main__":

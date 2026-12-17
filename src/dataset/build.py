@@ -71,9 +71,10 @@ from scipy.sparse.csgraph import connected_components
 
 from src.config import CRS_L93, CRS_WGS84, DATASET, DATASET_DIR, INTERIM, R3_STARTS, RAW, ROOT
 from src.dataset.bnpe_v3 import harmonise, restricted_years
-from src.ingest.hubeau_piezo import CHRON, safe_name
+from src.ingest.hubeau_piezo import CHRON as DEFAULT_CHRON, safe_name
 
 OUT = DATASET_DIR
+CHRON = DEFAULT_CHRON
 WEEK = "W-SUN"
 VERSIONS = {
     "v1": {"forcing_start": "2005-01-01", "model_start": "2012-01-01",
@@ -246,8 +247,30 @@ def ips_class(z):
 
 
 # ------------------------------------------------------------------ forcing
+def safran_files(safran_snapshot=None):
+    """Yearly SAFRAN parquet files for build_forcing().
+
+    With ``safran_snapshot=None`` (v1-v5 default) reads ``data/raw/safran/sim2_66_<year>.parquet``.
+    With a dated snapshot (post-freeze candidate), requires ``data/raw/safran/snapshots/<DAY>/``
+    with at least one yearly file and overrides those years on top of the frozen base cache so
+    pulls made with ``--snapshot DAY --start 2026`` still have the warm-up years.
+    """
+    base_dir = RAW / "safran"
+    if not safran_snapshot:
+        return sorted(base_dir.glob("sim2_66_[0-9]*.parquet"))
+    snap_dir = base_dir / "snapshots" / safran_snapshot
+    if not snap_dir.is_dir():
+        raise FileNotFoundError(f"SAFRAN snapshot folder does not exist: {snap_dir}")
+    snap_files = sorted(snap_dir.glob("sim2_66_[0-9]*.parquet"))
+    if not snap_files:
+        raise FileNotFoundError(f"No sim2_66_<year>.parquet files in {snap_dir}")
+    by_name = {f.name: f for f in base_dir.glob("sim2_66_[0-9]*.parquet")}
+    by_name.update({f.name: f for f in snap_files})
+    return [by_name[name] for name in sorted(by_name)]
+
+
 def build_forcing():
-    files = sorted((RAW / "safran").glob("sim2_66_[0-9]*.parquet"))
+    files = safran_files(CFG.get("safran_snapshot"))
     d = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     d = d[d["date"] >= FORCING_START]
     d["cell_id"] = d["LAMBX"].astype(str) + "_" + d["LAMBY"].astype(str)
@@ -489,126 +512,171 @@ def build_cq15():
 
 
 # --------------------------------------------------------------------- main
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    wells = build_wells()
-    heads = pd.concat([weekly_heads(c) for c in wells["code_bss"]], ignore_index=True)
-    in_window = heads[heads["week"] >= MODEL_START].groupby("code_bss").size()
-    wells["n_weeks_model"] = wells["code_bss"].map(in_window).fillna(0).astype(int)
-    wells = wells[wells["n_weeks_model"] >= MIN_WEEKS].reset_index(drop=True)
-    heads = heads[heads["code_bss"].isin(wells["code_bss"])]
-    heads["sgi"] = np.concatenate([sgi(g) for _, g in heads.groupby("code_bss", sort=False)])
-    heads["ips_class"] = heads["sgi"].map(ips_class)
+def build_dataset(version=None, *, cfg=None, out=None, run_cq15=True):
+    """Build a dataset version (default: ``DATASET``) into ``out`` (default: ``DATASET_DIR``).
 
-    gw = gpd.GeoDataFrame(wells, geometry=gpd.points_from_xy(wells["x"], wells["y"]),
-                          crs=CRS_WGS84)
-    nc = nearest_cell(gw)
-    wells["cell_id"] = nc["cell_id"].values
-    wells["cell_dist_m"] = nc["cell_dist_m"].round(0).values
+    When ``cfg`` and ``out`` are passed (post-freeze candidate builds in ``src.dataset.post_freeze``),
+    every version-name branch (``version == 'v5'``, ``version >= 'v4'``) follows ``version`` (the
+    base version) and module globals are restored on exit. Default calls from ``main()`` keep
+    v1-v5 behaviour unchanged.
+    """
+    global OUT, CFG, CHRON, HYDRO, FORCING_START, MODEL_START, QUALITY_LOG
 
-    forcing = build_forcing()
-    if CFG.get("end_at_forcing"):
-        # A model week needs weather, so stop heads at the last complete forcing week.
-        heads = heads[heads["week"] <= forcing["week"].max()]
+    target_version = DATASET if version is None else version
+    target_cfg = dict(VERSIONS[target_version]) if cfg is None else dict(cfg)
+    target_out = DATASET_DIR if out is None else out
+    custom_out = out is not None
+
+    saved = (OUT, CFG, CHRON, HYDRO, FORCING_START, MODEL_START, QUALITY_LOG)
+    OUT = target_out
+    CFG = target_cfg
+    CHRON = (RAW / "hubeau" / "snapshots" / CFG["piezo_snapshot"] / "chroniques"
+             if CFG.get("piezo_snapshot") else DEFAULT_CHRON)
+    HYDRO = (RAW / "hubeau_hydro" / "snapshots" / CFG["hydro_snapshot"]
+             if CFG.get("hydro_snapshot") else RAW / "hubeau_hydro")
+    FORCING_START = CFG["forcing_start"]
+    MODEL_START = CFG["model_start"]
+    QUALITY_LOG = {}
+
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        wells = build_wells()
+        heads = pd.concat([weekly_heads(c) for c in wells["code_bss"]], ignore_index=True)
         in_window = heads[heads["week"] >= MODEL_START].groupby("code_bss").size()
         wells["n_weeks_model"] = wells["code_bss"].map(in_window).fillna(0).astype(int)
-    gauges, rivers = build_rivers()
-    pts, pumping, last_bnpe = build_pumping(forcing)
+        wells = wells[wells["n_weeks_model"] >= MIN_WEEKS].reset_index(drop=True)
+        heads = heads[heads["code_bss"].isin(wells["code_bss"])]
+        heads["sgi"] = np.concatenate([sgi(g) for _, g in heads.groupby("code_bss", sort=False)])
+        heads["ips_class"] = heads["sgi"].map(ips_class)
 
-    # leave-wells-out folds, stratified by aquifer group (v4: nearby wells kept together)
-    folds = grouped_folds(wells) if CFG.get("fold_link_m") else random_folds(wells)
-    wells["fold"] = wells["code_bss"].map(folds)
+        gw = gpd.GeoDataFrame(wells, geometry=gpd.points_from_xy(wells["x"], wells["y"]),
+                              crs=CRS_WGS84)
+        nc = nearest_cell(gw)
+        wells["cell_id"] = nc["cell_id"].values
+        wells["cell_dist_m"] = nc["cell_dist_m"].round(0).values
 
-    end = heads["week"].max()
-    lwo = {"n_folds": N_FOLDS, "seed": SEED, "stratified_by": "BD LISA group"}
-    if CFG.get("fold_link_m"):
-        lwo["grouped_by"] = f"single-linkage blocks of wells < {CFG['fold_link_m']} m apart"
-    splits = {"week_rule": WEEK, "model_start": MODEL_START, "forcing_start": FORCING_START,
-              "train": [MODEL_START, TRAIN_END],
-              "validation": ["2020-01-01", VAL_END],
-              "test": ["2022-05-01", str(end.date())],
-              "leave_wells_out": lwo | {"fold_of_well": folds}}
-    if CFG.get("artesian_windows"):
-        splits["r3_starts"] = R3_STARTS
+        forcing = build_forcing()
+        if CFG.get("end_at_forcing"):
+            # A model week needs weather, so stop heads at the last complete forcing week.
+            heads = heads[heads["week"] <= forcing["week"].max()]
+            in_window = heads[heads["week"] >= MODEL_START].groupby("code_bss").size()
+            wells["n_weeks_model"] = wells["code_bss"].map(in_window).fillna(0).astype(int)
+        gauges, rivers = build_rivers()
+        pts, pumping, last_bnpe = build_pumping(forcing)
 
-    keep_w = ["code_bss", "bss_id", "libelle_pe", "nom_commune", "x", "y", "altitude_station",
-              "profondeur_investigation", "code_bdlisa", "layer", "group", "stack_str",
-              "pos_in_stack", "pct_days_artesian", "record_years", "core", "n_weeks_model",
-              "cell_id", "cell_dist_m", "fold"]
-    keep_w += [c for c in wells.columns if c.startswith("pct_days_artesian_")]
-    wells[keep_w].to_parquet(OUT / "wells.parquet", index=False)
-    heads.to_parquet(OUT / "heads_weekly.parquet", index=False)
-    forcing.to_parquet(OUT / "forcing_weekly.parquet", index=False)
-    gauges.to_parquet(OUT / "gauges.parquet", index=False)
-    rivers.to_parquet(OUT / "rivers_weekly.parquet", index=False)
-    pts.to_parquet(OUT / "pumping_points.parquet", index=False)
-    pumping.to_parquet(OUT / "pumping_weekly.parquet", index=False)
-    if CFG.get("canal_basins"):  # v5: each canal intake's river basin and the weekly volume per basin
-        from src.dataset import canal_basins as CB
-        intakes, weekly_rows = CB.select_intakes(pw=pumping, pts=pts)
-        intakes_basin = CB.assign_basins(intakes, CB.load_river_reaches())
-        by_basin = CB.canal_series_by_basin(intakes_basin, weekly_rows=weekly_rows)
-        intakes_basin.to_parquet(OUT / "canal_intakes_basin.parquet", index=False)
-        by_basin.rename_axis(columns=None).reset_index().melt(
-            id_vars="week", var_name="basin", value_name="volume_m3").to_parquet(
-            OUT / "canal_basins_weekly.parquet", index=False)
-    restr = build_restrictions() if CFG.get("bnpe_rules") == "v3" else None
-    if restr is not None:
-        restr.to_parquet(OUT / "restrictions_weekly.parquet", index=False)
-    (OUT / "splits.json").write_text(json.dumps(splits, indent=1))
-    meta = {"version": DATASET, "built": date.today().isoformat(), "config": CFG,
-            "rows": {"wells": len(wells), "core_wells": int(wells["core"].sum()),
-                     "heads_weekly": len(heads), "forcing_weekly": len(forcing),
-                     "gauges": len(gauges), "rivers_weekly": len(rivers),
-                     "pumping_points": len(pts), "pumping_weekly": len(pumping)},
-            "last_week": str(end.date()), "last_bnpe_year": last_bnpe,
-            "ips_bounds": [round(b, 3) for b, _ in IPS_CLASSES[:-1]]}
-    if CFG.get("drop_bad_quality"):
-        kept = {c: v for c, v in QUALITY_LOG.items() if c in set(wells["code_bss"])}
-        meta["quality_filter"] = {"dropped": list(BAD_QUALITY), "per_well": kept} | {
-            k: sum(v[k] for v in kept.values())
-            for k in ("values_dropped", "weeks_changed", "weeks_emptied")}
-    if DATASET == "v5":
-        meta["cq15"] = build_cq15()
-    (OUT / "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
-    if DATASET >= "v4":  # suspect placeholders, masked when scoring (decided 2026-10-24)
-        from src.dataset.placeholders import main as flag_placeholders
-        flag_placeholders()
+        # leave-wells-out folds, stratified by aquifer group (v4: nearby wells kept together)
+        folds = grouped_folds(wells) if CFG.get("fold_link_m") else random_folds(wells)
+        wells["fold"] = wells["code_bss"].map(folds)
 
-    # ------------------------------------------------------------ report
-    print(f"wells: {len(wells)} (core {int(wells['core'].sum())}), by group:")
-    print(wells.groupby(["group", "core"], dropna=False).size().unstack(fill_value=0).to_string())
-    print(f"\nweekly heads: {len(heads):,} rows, {heads['week'].min().date()} .. {end.date()}")
-    hm = heads[heads["week"] >= MODEL_START]
-    for name, (a, b) in (("train", (MODEL_START, TRAIN_END)), ("validation", ("2020-01-01", VAL_END)),
-                         ("test", ("2022-05-01", str(end.date())))):
-        s = hm[hm["week"].between(a, b)]
-        core = s[s["code_bss"].isin(wells.loc[wells["core"], "code_bss"])]
-        print(f"  {name:<10} {a} .. {b}: {len(s):,} well-weeks ({len(core):,} core), "
-              f"not validated {100 * s['share_not_validated'].mean():.1f}%")
-    print(f"  SGI defined for {100 * heads['sgi'].notna().mean():.0f}% of well-weeks")
-    if CFG.get("drop_bad_quality"):
-        q = meta["quality_filter"]
-        print(f"  quality filter: {q['values_dropped']} values dropped; model-window weeks "
-              f"changed {q['weeks_changed']}, emptied {q['weeks_emptied']}")
-        core_w = wells.loc[wells["core"], ["code_bss", "fold", "group"]]
-        print("  folds (core wells per group):")
-        print(core_w.groupby(["fold", "group"]).size().unstack(fill_value=0).to_string())
-    test = hm[hm["week"] >= "2022-05-01"]
-    print("  IPS classes in the test period (% of well-weeks):")
-    print((100 * test["ips_class"].value_counts(normalize=True)).round(1)
-          .reindex([l for _, l in IPS_CLASSES]).to_string())
-    print(f"\nforcing: {forcing['cell_id'].nunique()} cells, {len(forcing):,} cell-weeks; "
-          f"wells' nearest cell within {wells['cell_dist_m'].max():.0f} m")
-    print(f"rivers: {len(gauges)} gauges with data ({int(gauges['is_canal'].sum())} canals), "
-          f"{len(rivers):,} gauge-weeks")
-    print(f"pumping: {len(pts)} ouvrages near the plain, last BNPE year {last_bnpe} "
-          f"(later years imputed), {len(pumping):,} rows")
-    yearly = (pumping.assign(y=pumping["week"].dt.year)
-              .merge(pts[["code_ouvrage", "source"]], on="code_ouvrage")
-              .groupby(["y", "source"])["volume_m3"].sum().div(1e6).unstack().round(1))
-    print(yearly.loc[2012:].to_string())
-    print(f"\n-> {OUT}")
+        end = heads["week"].max()
+        lwo = {"n_folds": N_FOLDS, "seed": SEED, "stratified_by": "BD LISA group"}
+        if CFG.get("fold_link_m"):
+            lwo["grouped_by"] = f"single-linkage blocks of wells < {CFG['fold_link_m']} m apart"
+        splits = {"week_rule": WEEK, "model_start": MODEL_START, "forcing_start": FORCING_START,
+                  "train": [MODEL_START, TRAIN_END],
+                  "validation": ["2020-01-01", VAL_END],
+                  "test": ["2022-05-01", str(end.date())],
+                  "leave_wells_out": lwo | {"fold_of_well": folds}}
+        if CFG.get("artesian_windows"):
+            splits["r3_starts"] = R3_STARTS
+
+        keep_w = ["code_bss", "bss_id", "libelle_pe", "nom_commune", "x", "y", "altitude_station",
+                  "profondeur_investigation", "code_bdlisa", "layer", "group", "stack_str",
+                  "pos_in_stack", "pct_days_artesian", "record_years", "core", "n_weeks_model",
+                  "cell_id", "cell_dist_m", "fold"]
+        keep_w += [c for c in wells.columns if c.startswith("pct_days_artesian_")]
+        wells[keep_w].to_parquet(OUT / "wells.parquet", index=False)
+        heads.to_parquet(OUT / "heads_weekly.parquet", index=False)
+        forcing.to_parquet(OUT / "forcing_weekly.parquet", index=False)
+        gauges.to_parquet(OUT / "gauges.parquet", index=False)
+        rivers.to_parquet(OUT / "rivers_weekly.parquet", index=False)
+        pts.to_parquet(OUT / "pumping_points.parquet", index=False)
+        pumping.to_parquet(OUT / "pumping_weekly.parquet", index=False)
+        if CFG.get("canal_basins"):  # v5: each canal intake's river basin and the weekly volume per basin
+            from src.dataset import canal_basins as CB
+            intakes, weekly_rows = CB.select_intakes(pw=pumping, pts=pts)
+            intakes_basin = CB.assign_basins(intakes, CB.load_river_reaches())
+            by_basin = CB.canal_series_by_basin(intakes_basin, weekly_rows=weekly_rows)
+            intakes_basin.to_parquet(OUT / "canal_intakes_basin.parquet", index=False)
+            by_basin.rename_axis(columns=None).reset_index().melt(
+                id_vars="week", var_name="basin", value_name="volume_m3").to_parquet(
+                OUT / "canal_basins_weekly.parquet", index=False)
+        restr = build_restrictions() if CFG.get("bnpe_rules") == "v3" else None
+        if restr is not None:
+            restr.to_parquet(OUT / "restrictions_weekly.parquet", index=False)
+        (OUT / "splits.json").write_text(json.dumps(splits, indent=1))
+        meta = {"version": target_version, "built": date.today().isoformat(), "config": CFG,
+                "rows": {"wells": len(wells), "core_wells": int(wells["core"].sum()),
+                         "heads_weekly": len(heads), "forcing_weekly": len(forcing),
+                         "gauges": len(gauges), "rivers_weekly": len(rivers),
+                         "pumping_points": len(pts), "pumping_weekly": len(pumping)},
+                "last_week": str(end.date()), "last_bnpe_year": last_bnpe,
+                "ips_bounds": [round(b, 3) for b, _ in IPS_CLASSES[:-1]]}
+        if CFG.get("drop_bad_quality"):
+            kept = {c: v for c, v in QUALITY_LOG.items() if c in set(wells["code_bss"])}
+            meta["quality_filter"] = {"dropped": list(BAD_QUALITY), "per_well": kept} | {
+                k: sum(v[k] for v in kept.values())
+                for k in ("values_dropped", "weeks_changed", "weeks_emptied")}
+        if target_version == "v5":
+            if run_cq15:
+                meta["cq15"] = build_cq15()
+            else:
+                meta["cq15"] = {"status": "skipped", "reason": "candidate build keeps frozen base CQ15"}
+        (OUT / "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+        if target_version >= "v4":  # suspect placeholders, masked when scoring (decided 2026-10-24)
+            if not custom_out:
+                from src.dataset.placeholders import main as flag_placeholders
+                flag_placeholders()
+            else:
+                from src.dataset.placeholders import placeholder_weeks
+                mask, _ = placeholder_weeks(wells["code_bss"])
+                before_test = mask["week"] < pd.Timestamp(splits["test"][0])
+                assert not before_test.any(), (
+                    f"a flagged week falls before the test period: the models trained on it\n{mask[before_test]}"
+                )
+                mask.to_parquet(OUT / "placeholder_weeks.parquet", index=False)
+
+        # ------------------------------------------------------------ report
+        print(f"wells: {len(wells)} (core {int(wells['core'].sum())}), by group:")
+        print(wells.groupby(["group", "core"], dropna=False).size().unstack(fill_value=0).to_string())
+        print(f"\nweekly heads: {len(heads):,} rows, {heads['week'].min().date()} .. {end.date()}")
+        hm = heads[heads["week"] >= MODEL_START]
+        for name, (a, b) in (("train", (MODEL_START, TRAIN_END)), ("validation", ("2020-01-01", VAL_END)),
+                             ("test", ("2022-05-01", str(end.date())))):
+            s = hm[hm["week"].between(a, b)]
+            core = s[s["code_bss"].isin(wells.loc[wells["core"], "code_bss"])]
+            print(f"  {name:<10} {a} .. {b}: {len(s):,} well-weeks ({len(core):,} core), "
+                  f"not validated {100 * s['share_not_validated'].mean():.1f}%")
+        print(f"  SGI defined for {100 * heads['sgi'].notna().mean():.0f}% of well-weeks")
+        if CFG.get("drop_bad_quality"):
+            q = meta["quality_filter"]
+            print(f"  quality filter: {q['values_dropped']} values dropped; model-window weeks "
+                  f"changed {q['weeks_changed']}, emptied {q['weeks_emptied']}")
+            core_w = wells.loc[wells["core"], ["code_bss", "fold", "group"]]
+            print("  folds (core wells per group):")
+            print(core_w.groupby(["fold", "group"]).size().unstack(fill_value=0).to_string())
+        test = hm[hm["week"] >= "2022-05-01"]
+        print("  IPS classes in the test period (% of well-weeks):")
+        print((100 * test["ips_class"].value_counts(normalize=True)).round(1)
+              .reindex([l for _, l in IPS_CLASSES]).to_string())
+        print(f"\nforcing: {forcing['cell_id'].nunique()} cells, {len(forcing):,} cell-weeks; "
+              f"wells' nearest cell within {wells['cell_dist_m'].max():.0f} m")
+        print(f"rivers: {len(gauges)} gauges with data ({int(gauges['is_canal'].sum())} canals), "
+              f"{len(rivers):,} gauge-weeks")
+        print(f"pumping: {len(pts)} ouvrages near the plain, last BNPE year {last_bnpe} "
+              f"(later years imputed), {len(pumping):,} rows")
+        yearly = (pumping.assign(y=pumping["week"].dt.year)
+                  .merge(pts[["code_ouvrage", "source"]], on="code_ouvrage")
+                  .groupby(["y", "source"])["volume_m3"].sum().div(1e6).unstack().round(1))
+        print(yearly.loc[2012:].to_string())
+        print(f"\n-> {OUT}")
+        return meta
+    finally:
+        OUT, CFG, CHRON, HYDRO, FORCING_START, MODEL_START, QUALITY_LOG = saved
+
+
+def main():
+    build_dataset()
 
 
 if __name__ == "__main__":

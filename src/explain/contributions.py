@@ -53,7 +53,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from src.config import DATASET, INTERIM, PROCESSED, R3_STARTS, RESULTS_DIR, ROOT
+from src.config import DATASET, DATASET_DIR, INTERIM, PROCESSED, R3_STARTS, RESULTS_DIR, ROOT
 from src.dataset.build import MODEL_START, TRAIN_END
 from src.dataset.placeholders import load_mask
 from src.dataset.pumping import seasonal_drinking_water
@@ -110,8 +110,10 @@ def _run_dir(run: str | Path, dataset: str = DATASET) -> Path:
 
 
 def _dataset_dir(dataset: str = DATASET, dataset_dir: str | Path | None = None) -> Path:
-    """Resolve the processed dataset directory."""
-    return Path(dataset_dir) if dataset_dir is not None else PROCESSED / f"dataset_{dataset}"
+    """Resolve the processed dataset directory, honouring PFE_DATASET_DIR for the active dataset."""
+    if dataset_dir is not None:
+        return Path(dataset_dir)
+    return DATASET_DIR if dataset == DATASET else PROCESSED / f"dataset_{dataset}"
 
 
 def _parse_window(window: str | tuple[str, str] | list[str]) -> tuple[pd.Timestamp, pd.Timestamp]:

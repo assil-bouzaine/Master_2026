@@ -14,6 +14,8 @@ Monthly means over the weeks that are both observed and simulated; the simulated
 | LSTM tuned (Optuna, 5 seeds)                                           |      32 |          1341 |    0.49 |         0.74 |           0.27 |  0.5  |      0.75 |      0.19 |      0.64 |            0.63 |
 | Distance-graph ST-GNN tuned (5 seeds)                                  |      32 |          1341 |    0.46 |         0.73 |           0.27 |  0.49 |      0.72 |      0.18 |      0.62 |            0.63 |
 | Taccari-graph ST-GNN tuned (5 seeds)                                   |      32 |          1341 |    0.44 |         0.73 |           0.33 |  0.51 |      0.68 |      0.17 |      0.59 |            0.63 |
+| Hetero-STGNN black box, distance graph C (tuned, 5 seeds)              |      32 |          1341 |    0.46 |         0.76 |           0.29 |  0.57 |      0.76 |      0.17 |      0.66 |            0.63 |
+| Hetero-STGNN black box, knowledge graph D (tuned, 5 seeds)             |      32 |          1341 |    0.38 |         0.68 |           0.31 |  0.51 |      0.58 |      0.13 |      0.53 |            0.63 |
 
 ## Drought class, recovery phase (provisional: few validated weeks)
 
@@ -25,6 +27,8 @@ Monthly means over the weeks that are both observed and simulated; the simulated
 | LSTM tuned (Optuna, 5 seeds)                                           |      31 |           369 |    0.31 |         0.6  |           0.32 |  0.47 |      0.23 |      0.69 |      0.15 |            0.22 |
 | Distance-graph ST-GNN tuned (5 seeds)                                  |      31 |           369 |    0.29 |         0.59 |           0.31 |  0.41 |      0.16 |      0.72 |      0.11 |            0.22 |
 | Taccari-graph ST-GNN tuned (5 seeds)                                   |      31 |           369 |    0.31 |         0.59 |           0.31 |  0.44 |      0.16 |      0.72 |      0.11 |            0.22 |
+| Hetero-STGNN black box, distance graph C (tuned, 5 seeds)              |      31 |           369 |    0.28 |         0.6  |           0.27 |  0.4  |      0.1  |      0.62 |      0.08 |            0.22 |
+| Hetero-STGNN black box, knowledge graph D (tuned, 5 seeds)             |      31 |           369 |    0.31 |         0.62 |           0.3  |  0.43 |      0.12 |      0.57 |      0.1  |            0.22 |
 
 ## Confusion matrices
 
@@ -66,6 +70,8 @@ lag = shift (weeks, |lag| ≤ 12) of the best correlation between simulated and 
 | LSTM tuned (Optuna, 5 seeds)                                           |      33 |               0 |            0.85 |                    2   |                 0.04 |                     45 |             0.16 |
 | Distance-graph ST-GNN tuned (5 seeds)                                  |      33 |               0 |            0.82 |                    3   |                 0.1  |                     24 |             0.37 |
 | Taccari-graph ST-GNN tuned (5 seeds)                                   |      33 |              -1 |            0.82 |                    3   |                 0.2  |                     31 |             0.5  |
+| Hetero-STGNN black box, distance graph C (tuned, 5 seeds)              |      33 |               0 |            0.88 |                    2.5 |                 0.37 |                     17 |             0.75 |
+| Hetero-STGNN black box, knowledge graph D (tuned, 5 seeds)             |      33 |               0 |            0.7  |                    3   |                 0.23 |                     51 |             0.4  |
 
 ## Representative hydrographs (rule, not hand-picked)
 

@@ -55,6 +55,12 @@ if DATASET >= "v4":
     SIM[2] = ("pastas_seasonal_canal", "Pastas (seasonal + canal), full series at construction "
                                        "(historical)")
     SIM[3] = ("pastas_wellmodel", "Pastas WellModel, full series at construction (historical)")
+if DATASET >= "v5":
+    # The black box of plan v3 §6 (R4.1): Hetero-STGNN on the hybrid's HeteroData, tuned per graph on validation only
+    # (24 trials and a 3-seed re-selection, plan v3 §9 item 8), 5 seeds on a Colab L4 in bf16 (run `r4bbf`).
+    _at = [run for run, _ in SIM].index("ensemble_sim")
+    SIM[_at:_at] = [("hstgnn_C", "Hetero-STGNN black box, distance graph C (tuned, 5 seeds)"),
+                    ("hstgnn_D", "Hetero-STGNN black box, knowledge graph D (tuned, 5 seeds)")]
 # rows of earlier versions that a version does not re-run: v4 re-runs only the configurations
 # selected on v3 (docs/analysis_plan.md §5), not the untuned defaults or the tuned LightGBM
 # with its own-climatology input

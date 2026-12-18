@@ -1144,3 +1144,22 @@ plain distance either; if anything it does worse there, while it does better in 
 structured hybrid is as accurate as the free-form network on the same links, and only the hybrid can say how much of a
 change each cause made. So the accuracy finding of R4 holds for both kinds of model: the knowledge's value is in the reasons
 it lets a model give, not in the fit.
+
+### R5.3, the black-box half of the explanation benchmark, and Gate R5 (2026-12-18)
+Session `r5bb` (Colab L4, the bundle pinned from clean `89a2f05`, the final folders restored; 19:41–23:21 UTC, ≈ 10 units;
+balance 14.72 units after). `docs/xai_benchmark_v5.md` now holds both halves; the rules are plan v3 §9 item 11's.
+- **Black box, by item 11's rules:** deletion better than chance (by group 31/33 wells in both summers; by its 20 largest
+  driver nodes 31/33 and 28/33); the randomisation check **passes** in both summers (all layers shuffled: median rank
+  correlation 0.828 and 0.861, below the between-seed 0.902 and 0.916).
+- **Where the two models differ:** the hybrid's group contributions add up to its prediction exactly (5 × 10⁻⁷ m); the
+  black box's Integrated Gradients do not at some wells (largest gap 5.0 m in 2023, 3.4 m in 2024), and its largest group
+  matters less (fidelity+ median 0.18 m against 0.54 m). Its explanations also vary more between seeds (0.90–0.92 against
+  the hybrid's 0.98–0.99) and **disagree completely between the two graphs** (D against C: −0.04 and −0.10), although the
+  two black boxes are about equally accurate; the hybrid refitted on rewired graphs keeps 0.90–0.91.
+- **Caveat:** the explained black boxes run on the GPU and replay the scored models within 5.0 mm (D) and 11.1 mm (C)
+  (the saved predictions were made in fp32 on the CPU), small against the metre-scale summer anomalies explained.
+- **Gate R5 passed** (`docs/gate_r5_checklist.md`, verdict).
+
+**In plain words.** Both models' explanations pass the basic sanity checks, but only the hybrid's are exact, stable
+between runs and stable when the graph changes. Two black boxes of the same accuracy, given different maps, tell two
+unrelated stories about the same summer: explaining a free-form model after the fact is not enough to trust its reasons.

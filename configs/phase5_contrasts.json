@@ -63,6 +63,13 @@
       2,
       3,
       4
+    ],
+    "hstgnn_": [
+      0,
+      1,
+      2,
+      3,
+      4
     ]
   },
   "controls": [
@@ -232,6 +239,28 @@
       "name": "D with every river and canal sign fixed vs D (post hoc, plan v3 \u00a79 item 12)",
       "a": "p5_S1_D_structure_r1",
       "b": "p5_M2_D_r1",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "Black box: knowledge-graph edges vs distance graph (plan v3 \u00a79 item 14 (i); 5 seeds each, Colab L4)",
+      "a": "hstgnn_D",
+      "b": "hstgnn_C",
+      "regimes": [
+        ""
+      ],
+      "reconstructions": [
+        1
+      ]
+    },
+    {
+      "name": "Hybrid vs black box on the same edges (plan v3 \u00a79 item 14 (ii); hybrid on CPU, black box on L4)",
+      "a": "p5_M2_D_r1",
+      "b": "hstgnn_D",
       "regimes": [
         ""
       ],

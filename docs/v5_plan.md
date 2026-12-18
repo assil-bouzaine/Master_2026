@@ -111,7 +111,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 |---|---|---|---|
 | 5.1 | `src/explain/result_graph.py`: runs, heads, contributions, statements as `lulcw-xai` RDF; CQ10 shapes | C, N | ✅ code (T110, committed `b2db359` 2026-12-05): the explanation pipeline reads Hybrid-GNN v2 runs (three recharge channels, basin canals, checkpoint replay), `result_graph.py` writes and validates a run's CQ10 facts; tested on synthetic runs and the 26 Nov smoke run (validation window only); ✅ real runs: the case studies' CQ10 facts (2026-12-14): 29 graphs, all conform (0 violations; `docs/case_studies_v5/manifest.json`) |
 | 5.2 | Case studies (NYLS-1 2024 vs average and vs 2023; 2023 drop; C2-1 canal) + what-if explanations | C | 🔄 what-if engine ✅ code (T114, `e751c5b`: pumping and canal scenarios through the unchanged `prepare()`, exact per-channel split, validation windows until Gate R3); crop-change scenarios + CQ16 facts ✅ code (T118, `cb362b9`; the potential/applied point is settled: the query reports `?potentialAbstractionChangeM3` and says so); ✅ case studies generated after Gate R4 (2026-12-14, `docs/case_studies_v5/`); ✅ reading 2026-12-17 (step 16 note: sound reasons where the ontology fixes the sign, a likely shortcut through the free-signed river links behind the 2023 Pliocene rises; Gate R5 criterion 2 met for NYLS-1 and C2-1); ✅ the post-hoc river-sign sensitivity (plan v3 §9 item 12): the shortcut removed at no accuracy cost, the right reason not recovered |
-| 5.3 | Integrated Gradients + GNNExplainer on the black box; fidelity+/−, deletion curves; Adebayo randomisation check | N, C | 🔄 code: T111 (neon, from 2026-12-05; `src/explain/blackbox.py`, `src/explain/xai_bench.py`; captum 0.9.0 pinned); ✅ runs, windows and reading rules fixed before any number (plan v3 §9 item 11, 2026-12-17); 🔄 hybrid half T130 (neon, 2026-12-17); black-box half after the black box's final fits (`r4bb`) |
+| 5.3 | Integrated Gradients + GNNExplainer on the black box; fidelity+/−, deletion curves; Adebayo randomisation check | N, C | 🔄 code: T111 (neon, from 2026-12-05; `src/explain/blackbox.py`, `src/explain/xai_bench.py`; captum 0.9.0 pinned); ✅ runs, windows and reading rules fixed before any number (plan v3 §9 item 11, 2026-12-17); ✅ hybrid half (T130, `d24f1ce`, 2026-12-17: passes; fidelity exact, deletion better than chance at 31/33 wells, randomisation check passes; `docs/xai_benchmark_v5.md`); ✅ black-box half's code and GPU step `r5_xai_bb` (T131, `f296af5`); 🔄 its L4 run after the black box's final fits (`r4bb`, running on 2026-12-18) |
 
 ### R6 — dashboard (SO5, CQ16)
 | Step | Task | Owner | Status |
@@ -122,7 +122,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 ### R7 — final technical lock
 | Step | Task | Owner | Status |
 |---|---|---|---|
-| 7.1 | Score frozen v4 and v5 on the weeks observed after the v5 freeze | C | ⬜ |
+| 7.1 | Score frozen v4 and v5 on the weeks observed after the v5 freeze | C | 🔄 rules fixed before any post-freeze week was pulled (plan v3 §9 item 13, `777d695`; Assil: pull as soon as Gate R6 passes, ≥ 4 post-freeze weeks); code ✅ (T133, `0c8b88f`); fixes T134 done (neon, 2026-12-17: frozen calendar-year denominators in the seasonal drinking-water spread, frozen tables kept whole, the project's climatology as skill reference), **not yet reviewed or committed**; the pull and scoring after Gate R6 |
 | 7.2 | Full test gate from cold start; tag `thesis-technical-freeze` | C | ⬜ |
 
 ## 4. Compute plan

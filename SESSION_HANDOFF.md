@@ -31,7 +31,62 @@ date.
 
 ---
 
-## ▶ START HERE (stop of 2026-12-17 ≈ 20:40 local: Claude at ≈ 90 % of its 5-hour window; the laptop stays on overnight, Assil's word)
+## ▶ START HERE (stop of 2026-12-18 ≈ 01:45 local = 00:45 UTC, at Assil's request: "check where we are and update everything so we continue next session then stop"; the laptop stays on)
+
+**Running at the stop: only the black box `r4bb`** (Colab L4, unit `colab-launch-r4bb3`: the watcher pulls every 15 min and
+stops the session after its final pull). No worker runs: neon finished T134 and its terminal (`t5m`) is closed.
+- Arm C: tuning done (24 trials, last at 20:10 UTC), re-selection done at 21:22 UTC (`hstgnn_C_tuning/reselect.json`).
+- Arm D: tuning since 21:22 UTC, 12 of 24 trials done at 00:02 UTC (≈ 12 min a trial; best validation median NSE so far
+  0.552, trial 2).
+- Still to come on Colab: D's last 12 trials (≈ until 02:30 UTC), D's re-selection (≈ 1.2 h, like C's), then the finals:
+  5 seeds of C, then 5 of D. **Expected end ≈ 05:00–07:00 UTC.**
+- One pull timed out at 00:15 UTC (`colab ssh timed out after 60 seconds`); the 00:30 pull worked. The local `colab exec`
+  client lost its connection at 18:51 UTC (`exec.log`), as expected: the job runs detached on Colab, and the pulls are
+  what matter.
+- **The watcher's deadline is 09:20 UTC** (16 h after 17:20 UTC). At that time it pulls once more and force-stops the
+  session, finished or not. If the finals are still running near 08:30 UTC:
+  - stop the old unit with `systemctl --user stop colab-launch-r4bb3`. That kills only the watcher; the launcher `exec`s
+    into it, and the job on Colab is detached.
+  - Start a new watcher before 09:20 UTC: `systemd-run --user --unit=colab-watch-r4bb systemd-inhibit
+    --what=sleep:idle:handle-lid-switch --why="Colab black box (r4bb)" bash "$PWD/scripts/colab_watch.sh" r4bb 900 6`.
+- Colab balance: 74.48 units at 18:56 UTC. At ≈ 2.7 units/h, ≈ 40–45 units should be left when `r4bb` ends.
+
+**T134 is done but not yet reviewed.** Neon wrote its report at 20:42 UTC (`results/_agents/reports/T134.md`). The edits
+are **uncommitted** in 4 files: `src/dataset/pumping.py`, `src/dataset/post_freeze.py`, `src/analysis/post_freeze.py`,
+`tests/test_post_freeze.py` (+468/−104). What the report claims:
+- **Fix 1:** with a `post_freeze` record in `meta.json`, `seasonal_drinking_water` sums each calendar year only up to the
+  frozen tables' last weeks. Without the record it is byte-for-byte unchanged (checked on v5 and v4).
+- **Fix 2:** `merge_post_freeze` keeps every frozen table whole up to its own last week (`frozen_last_weeks` in the
+  record).
+- **Fix 3:** the skill reference is `src.models.naive.climatology` on the frozen v5 heads (difference 0.0 against
+  `results/v5/naive_climatology`).
+- **Real-data check through 2026-12-20:** the replay of the past fails without fix 1 (0.348 m v5, 0.305 m v4) and passes
+  with it (1.2e-5 m v5, 6.2e-6 m v4). `test_post_freeze` takes 3 min 12 s, `test_routing` 1 min 23 s; both pass.
+
+Its three open points, to settle in the review:
+1. `response.py:panel_arrays` takes winter-month means per calendar year. This matters only for `--pumping split`
+   checkpoints, and none of R7.1's models uses one; the file was outside the brief.
+2. Sparse frozen tables (`placeholder_weeks`, `restrictions_weekly`) end at max(base last week, their own last week).
+3. v5's 2-day river row of 2026-11-29 is kept frozen. So v5 models see a 2-day mean in the window's first week, while v4
+   gets the full 7-day row (the size is recorded in `shared_max_diff`).
+
+**Next session, in order:**
+1. **Review T134:** diff against `.agents/briefs/T134_post_freeze_fixes.md`, decide the three points above, rerun
+   `tests.test_post_freeze`, then commit, naming the worker.
+2. **The black box:** follow the "When the black box ends" steps in the 2026-12-17 (≈ 17:45) block below: checks, item
+   14's contrasts, the `r5bb` L4 session for the black-box half of R5.3, `r5_xai report`. Then give **Gate R5**'s verdict.
+   Build the `r5bb` bundle only after T134 is committed, so the tree is clean. The `r5bb` command there now gives its
+   watcher 6 h instead of 4, because the step takes 1–3.5 L4-hours plus setup.
+3. **Gate R6:** run `tests.test_dashboard`, regenerate the offline backup with the black-box rows, then Assil opens it
+   once in the browser's offline mode.
+4. **R7.1** after Gate R6 (≥ 4 post-freeze weeks; the T133 report's commands), then R7.2 (full `scripts/run_tests.py`,
+   tag `thesis-technical-freeze`; push only on Assil's word).
+5. Then the paper, from v4 to v5.
+
+Nothing is pushed: the branch is ahead of `origin` and waits for Assil's word. `docs/v5_plan.md` R5.3 and R7.1 statuses
+were updated at this stop.
+
+## Earlier START HERE (stop of 2026-12-17 ≈ 20:40 local: Claude at ≈ 90 % of its 5-hour window; the laptop stays on overnight, Assil's word)
 
 **Running when Claude stopped:** the black box `r4bb` (Colab L4; trial 19 of arm C done at 19:08 UTC, then D's 24 trials and
 the finals; expected end ≈ 02:30–04:00 UTC; its watcher pulls and stops the session), and **T134** (neon, terminal `t5m`:
@@ -84,7 +139,7 @@ then `hc send --force <terminal> "1"`.
    bundle from a **clean** tree pinned at `results/_colab_cli/r5bb/gpu_bundle.zip` (workers edit `src/`; `push-gpu` uses a
    pinned bundle when one is there); then `systemd-run --user --unit=colab-launch-r5bb systemd-inhibit
    --what=sleep:idle:handle-lid-switch --why="Colab R5.3 black box" bash "$PWD/scripts/colab_launch_retry.sh" r5bb l4 - 300
-   72 4 push-gpu --dataset v5 --steps r5_xai_bb --restore "$PWD/results/_colab_cli/r5bb/restore"`; after the pull,
+   72 6 push-gpu --dataset v5 --steps r5_xai_bb --restore "$PWD/results/_colab_cli/r5bb/restore"`; after the pull,
    `src.explain.r5_xai report` → Gate R5 criterion 3 (`docs/gate_r5_checklist.md`).
 4. If a `colab exec` client loses its connection at its first setup command (seen 2026-11-28 and 2026-12-17): the
    runtime stays IDLE with no remote runner (`colab_cli status NAME`); kill the stuck client by PID and push the same job

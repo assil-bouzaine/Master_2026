@@ -39,15 +39,20 @@ re-selection 09:13 UTC. Both tunings are complete (`results/v5/hstgnn_{C,D}_tuni
 rf 156, 619 epochs; 3-seed validation median NSE 0.527), D trial 17 (width 64, rf 156, 691 epochs; 0.557). Balance 34.90
 units (the black box cost ≈ 43, not ≈ 28).
 
-**Running now (≈ 20:00 UTC): R5.3's black-box half, session `r5bb`** (Colab L4, unit `colab-launch-r5bb`, bundle pinned
-from clean `89a2f05`, restore folder with both final folders; watcher every 15 min, deadline 6 h → ≈ 01:41 UTC; started
-19:41 UTC; expected 2–3.5 h → **end ≈ 21:45–23:15 UTC**). Balance 24.71 units at 19:30 UTC. When it ends ("final pull
-done", "stop exit 0" in `results/_colab_cli/r5bb/watch.log`; the importer copies `r5_xai/`): `PYTHONIOENCODING=utf-8
-PFE_DATASET=v5 .venv/bin/python -m src.explain.r5_xai report` → `docs/xai_benchmark_v5.md` and its two figures → Gate R5
-criterion 3 and **Gate R5's verdict** (`docs/gate_r5_checklist.md`, plan v3 §9 item 11's rule: the black box passes the
-randomisation check if its trained-vs-shuffled median rank correlation is below its between-seed one). Then Gate R6:
-`tests.test_dashboard` (official run), `src.dashboard.offline` (regenerate with the black-box rows), then **Assil opens
-`reports/dashboard_offline/index.html` once with the browser in offline mode**.
+**State at ≈ 23:40 UTC:** nothing runs on Colab (balance 14.72 units). **R5.3 is complete and Gate R5 PASSED**
+(`c2fbe10`; `docs/gate_r5_checklist.md`, verdict; step 16 note, last section): both models pass the deletion and
+randomisation checks, but only the hybrid's explanations are exact and stable; the black box's Integrated Gradients do
+not add up at some wells and its explanations on the two graphs are uncorrelated (−0.04 / −0.10) at equal accuracy.
+**Gate R6 (from ≈ 23:40 UTC):** `tests.test_dashboard` (official run), `src.dashboard.offline` (rebuilt with the black-box
+rows) and `tests.test_dashboard_offline` were run on the laptop (logs in the scratchpad: `gate_r6_*.log`); then **Assil
+opens `reports/dashboard_offline/index.html` once with the browser in offline mode** (DevTools → Network → Offline) and
+says whether every tab and page shows; then Gate R6's verdict in `docs/gate_r6_checklist.md`.
+**Assil asked (≈ 23:00 UTC) to understand the results before deciding the paper's framing** (the two questions of
+`docs/paper_v5_plan.md` §5); Claude gave him a plain-words overview and answered "so our research is no good?" (no: the
+accuracy null is a carefully tested finding; the knowledge gives correct physics at no cost, better attribution in the
+twin, and explanations that caught a shortcut). Ask the two questions again only when he says he is ready.
+**R7.1** (post-freeze weeks): the 4th week after 2026-11-22 ends 2026-12-20; SAFRAN's lag puts the earliest pull ≈ 22–23
+Dec, after Gate R6 (T133 report's commands; T134's rule: a frozen row stays only where a frozen prediction depends on it).
 
 **The black box is done** (`r4bbf`, 15:39–19:30 UTC, ≈ 10 units; step 16 note, last section): validation NSE C 0.497,
 D 0.581; drought C 0.222, D 0.062. Item 14 (exploratory): D vs C on the black box +0.101 [+0.049, +0.206], hybrid vs black

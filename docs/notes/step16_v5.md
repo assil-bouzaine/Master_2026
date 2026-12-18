@@ -1116,3 +1116,31 @@ them is fair.
 and the old version's frozen results are still checked against what they were. Four tests were really out of date and
 one of them could have overwritten a real file in a future run; those are fixed. The black box cannot be retrained to the
 same numbers on a GPU, which is why every result about it uses the saved models.
+
+### The black box's final fits and its accuracy contrasts (plan v3 §6, §9 items 8 and 14; exploratory)
+**What was done.** Session `r4bbf` (Colab L4, the tuning's pinned bundle, 15:39–19:30 UTC, ≈ 10 units): 5 seeds per graph,
+bf16, the tuned settings (checked equal to `best.json`). Validation median NSE per seed: C 0.492, 0.554, 0.447, 0.408, 0.388
+(≈ 12.3 min a seed); D 0.589, 0.532, 0.511, 0.553, 0.510 (≈ 29.8 min). Imported and rescored locally; both folders checked
+(`predictions.parquet` = the panel-scaled seed mean to 0.0 m); item 14's two rows wired (`717eabc`), `arms_report`
+regenerated: only those two rows changed.
+
+| 33 core wells, seed mean | validation NSE | drought NSE / skill / RMSE (m) | recovery NSE |
+|---|---|---|---|
+| black box, distance graph (`hstgnn_C`) | 0.497 | 0.222 / 0.561 / 0.477 | 0.529 |
+| black box, knowledge graph (`hstgnn_D`) | 0.581 | 0.062 / 0.501 / 0.494 | 0.557 |
+| hybrid, knowledge graph (`p5_M2_D_r1`, main) | 0.647 | 0.120 / 0.452 / 0.693 | 0.368 |
+| hybrid, distance graph (`p5_M2_C_r1`) | 0.634 | 0.163 / 0.529 / 0.598 | 0.503 |
+| LSTM (`lstm_tuned`) | 0.663 | 0.215 / 0.590 / 0.527 | 0.464 |
+
+- **(i) Knowledge graph vs distance graph on the black box:** median per-well log(RMSE D / RMSE C) **+0.101 [+0.049, +0.206]**,
+  D better at 24 % of the wells; same-arm bands ±0.06 (D) and ±0.04 (C): "undecided" by the rule (the interval excludes 0
+  but reaches below the 0.05 smallest effect of interest). The ranking flips with the period: D is ahead on validation and
+  in the recovery, behind in the drought.
+- **(ii) The hybrid against the black box on the same graph:** **−0.144 [−0.245, +0.126]**, hybrid better at 61 % of the
+  wells: undecided (a tie, as in v4: +0.044, p 0.71). The machine types differ by nature (CPU against L4).
+
+**In plain words.** A free-form network given the same knowledge graph does not use it to predict the drought better than
+plain distance either; if anything it does worse there, while it does better in the validation years. The physically
+structured hybrid is as accurate as the free-form network on the same links, and only the hybrid can say how much of a
+change each cause made. So the accuracy finding of R4 holds for both kinds of model: the knowledge's value is in the reasons
+it lets a model give, not in the fit.

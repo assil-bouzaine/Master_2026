@@ -17,13 +17,20 @@ How it works
    ``data/processed/dataset_<base>_post_<DAY>/candidate/``. Static CQ15 outputs are skipped so
    the candidate never overwrites ``data/interim/irrigation_s2_parcels_<base>.parquet``.
 2. **Post-freeze dataset** (``data/processed/dataset_<base>_post_<DAY>/``): copies every file
-   of the frozen base folder unchanged, then replaces each weekly table with the frozen base rows
-   up to the base's last week (byte-for-byte values) followed by the candidate's rows for weeks
-   strictly after the base's last week and up to ``new_last_week`` (the last week with complete
-   forcing in every cell). Static tables (wells, pumping points, gauges, CQ15 shares, folds,
-   ``splits.json``) stay the frozen base's.
+   of the frozen base folder unchanged, then extends each weekly table by keeping every frozen
+   base row a frozen prediction depends on (up to the base's last week; for ``forcing_weekly`` and
+   ``pumping_weekly``, read by calendar-year sums, up to their own last week, e.g. v4's 2026-10-11,
+   never past ``SCORED_AFTER`` = 2026-11-22, item 13's window boundary) and appending candidate
+   rows strictly after that cutoff up to ``new_last_week`` (the last week with complete forcing in
+   every cell). Frozen rows past a cutoff (v5's 2-day 2026-11-29 river means, v4's 1-day river
+   means of 2026-10-11/18) are replaced by the pull's and recorded in ``frozen_rows_replaced``.
+   Static tables (wells, pumping points, gauges, CQ15 shares, folds, ``splits.json``) stay the
+   frozen base's.
 3. **Audit record:** ``meta.json`` gains a ``post_freeze`` record storing the pull date,
-   snapshots, base last week, new last week, rows appended per weekly table, and the largest
+   snapshots, base last week, each weekly table's frozen last week (``frozen_last_weeks``, read
+   by ``src.dataset.pumping.seasonal_drinking_water`` so appended weeks never shift frozen
+   calendar-year denominators), new last week, rows appended per weekly table, the frozen rows
+   replaced by the pull's (``frozen_rows_replaced``, with their difference), and the largest
    difference between candidate and frozen rows on the weeks they share (informational only:
    measures source revisions, never used in the data).
 """
@@ -97,6 +104,36 @@ def snapshot_paths(pull_date: str, raw_root: Path = RAW) -> dict[str, Path]:
     }
 
 
+# Item 13's scored window starts after dataset v5's frozen last week, for both bases.
+SCORED_AFTER = pd.Timestamp("2026-11-22")
+# A frozen row stays only where a frozen prediction depends on it (T134 review, 2026-12-18). Every saved prediction
+# ends at its dataset's last week, so the rows of later weeks are inputs of a frozen prediction only through a sum
+# over a calendar year: src.dataset.pumping.seasonal_drinking_water sums each year's Apr-Oct deficit (forcing) and
+# drinking-water volume (pumping) over every row present, so v4's forcing and pumping rows of 2026-10-11 (past its last
+# week 2026-10-04) shape its frozen 2026 weeks and must stay. No other table enters such a sum (river_series reindexes
+# to the panel's weeks and its climatology uses training weeks only), so its later rows come from the pull: v5's
+# 2-day river mean of 2026-11-29 (the snapshot of 2026-11-25) would otherwise stand for the first scored week in v5's
+# inputs while v4 got the full week, and v4's rivers of 2026-10-11 and 2026-10-18 hold 1-day means. The replay check
+# guards the past either way: a frozen week that moved stops the scoring.
+CALENDAR_YEAR_TABLES = ("forcing_weekly", "pumping_weekly")
+
+
+def _table_frozen_last_week(stem: str, base_df: pd.DataFrame, base_last_week: pd.Timestamp) -> pd.Timestamp:
+    """Frozen cutoff for one weekly table: the base's last week, or for a table read by calendar-year
+    sums (``CALENDAR_YEAR_TABLES``) its own last week capped at ``SCORED_AFTER``.
+
+    Every base row up to the cutoff stays; candidate rows after it are appended. A calendar-year table
+    keeps rows past the base's last week (v4's 2026-10-11 forcing and pumping) because frozen weeks'
+    inputs are computed from them; no cutoff reaches into the scored window; sparse tables
+    (``placeholder_weeks``, ``restrictions_weekly``) never receive retroactive candidate rows inside
+    the frozen period.
+    """
+    if stem not in CALENDAR_YEAR_TABLES or len(base_df) == 0:
+        return base_last_week
+    tbl_max = pd.Timestamp(pd.to_datetime(base_df["week"]).max())
+    return max(base_last_week, min(tbl_max, SCORED_AFTER))
+
+
 def complete_forcing_last_week(
     base_forcing: pd.DataFrame,
     cand_forcing: pd.DataFrame,
@@ -108,12 +145,14 @@ def complete_forcing_last_week(
         raise ValueError("base forcing_weekly has no cells")
     value_cols = [c for c in base_forcing.columns if c not in ("cell_id", "week")]
 
-    frozen = base_forcing[base_forcing["week"] <= base_last_week]
-    later = cand_forcing[
-        (cand_forcing["week"] > base_last_week) & cand_forcing["cell_id"].isin(base_cells)
-    ]
-    combined = pd.concat([frozen[["cell_id", "week", *value_cols]],
-                          later[["cell_id", "week", *value_cols]]], ignore_index=True)
+    bf = base_forcing[["cell_id", "week", *value_cols]].copy()
+    cf = cand_forcing[["cell_id", "week", *value_cols]].copy()
+    bf["week"] = pd.to_datetime(bf["week"])
+    cf["week"] = pd.to_datetime(cf["week"])
+
+    forcing_last_week = _table_frozen_last_week("forcing_weekly", bf, base_last_week)
+    later = cf[(cf["week"] > forcing_last_week) & cf["cell_id"].isin(base_cells)]
+    combined = pd.concat([bf[bf["week"] <= forcing_last_week], later], ignore_index=True)
     if value_cols:
         complete_rows = combined.dropna(subset=value_cols)
     else:
@@ -223,9 +262,11 @@ def merge_post_freeze(
 ) -> dict:
     """Create ``out_dir`` by copying frozen ``base_dir`` and appending candidate's later weeks.
 
-    Every frozen base row with ``week <= base_last_week`` stays byte-for-byte unchanged in value;
-    only rows with ``base_last_week < week <= new_last_week`` (and belonging to base entities) are
-    appended from ``candidate_dir``. Static files and ``splits.json`` stay the frozen base's.
+    Every base row up to its table's frozen last week (``_table_frozen_last_week``) stays
+    byte-for-byte unchanged in value; only candidate rows strictly after that week and up to
+    ``new_last_week`` (and belonging to base entities) are appended. Frozen rows past their cutoff
+    are replaced by the candidate's and recorded. Static files and ``splits.json`` stay the frozen
+    base's.
     """
     if base not in SUPPORTED_BASES:
         raise ValueError(f"base must be one of {SUPPORTED_BASES}, got {base!r}")
@@ -249,8 +290,14 @@ def merge_post_freeze(
     new_last_week = complete_forcing_last_week(base_forcing, cand_forcing, base_last_week)
     entities = _load_base_entities(base_dir, base_forcing)
 
+    if base_last_week > SCORED_AFTER or (base == "v5" and base_last_week != SCORED_AFTER):
+        raise ValueError(f"base {base} last week {base_last_week.date()} does not fit item 13's window, "
+                         f"which starts after {SCORED_AFTER.date()}")
+
+    frozen_last_weeks: dict[str, str] = {}
     rows_appended: dict[str, int] = {}
     shared_max_diff: dict[str, dict] = {}
+    frozen_rows_replaced: dict[str, dict] = {}
 
     for stem, keys, entity_spec in WEEKLY_TABLES:
         base_file = base_dir / f"{stem}.parquet"
@@ -265,12 +312,23 @@ def merge_post_freeze(
         base_df["week"] = pd.to_datetime(base_df["week"])
         cand_df["week"] = pd.to_datetime(cand_df["week"])
 
-        shared_max_diff[stem] = shared_table_diff(base_df, cand_df, keys, base_last_week)
+        table_last_week = _table_frozen_last_week(stem, base_df, base_last_week)
+        frozen_last_weeks[stem] = str(table_last_week.date())
+        shared_max_diff[stem] = shared_table_diff(base_df, cand_df, keys, table_last_week)
 
-        frozen = base_df[base_df["week"] <= base_last_week].copy()
+        frozen = base_df[base_df["week"] <= table_last_week].copy()
         appended = cand_df[
-            (cand_df["week"] > base_last_week) & (cand_df["week"] <= new_last_week)
+            (cand_df["week"] > table_last_week) & (cand_df["week"] <= new_last_week)
         ].copy()
+        if len(frozen) != len(base_df):
+            # Frozen rows no frozen prediction depends on (see CALENDAR_YEAR_TABLES), replaced by the pull's: how
+            # many, and how far the pull's values are from them (informational, like shared_max_diff).
+            replaced = base_df[base_df["week"] > table_last_week]
+            frozen_rows_replaced[stem] = {
+                "rows": int(len(replaced)),
+                "weeks": sorted(str(w.date()) for w in pd.DatetimeIndex(replaced["week"]).unique()),
+                "diff": shared_table_diff(replaced, appended, keys, new_last_week),
+            }
         if entity_spec is not None:
             ent_key, ent_col = entity_spec
             allowed = entities.get(ent_key)
@@ -317,10 +375,12 @@ def merge_post_freeze(
         "pull_date": pull_date,
         "snapshots": {k: pull_date for k in SNAPSHOT_KEYS},
         "base_last_week": str(base_last_week.date()),
+        "frozen_last_weeks": frozen_last_weeks,
         "new_last_week": str(new_last_week.date()),
         "appended_weeks": int(n_appended_weeks),
         "rows_appended": rows_appended,
         "shared_max_diff": shared_max_diff,
+        "frozen_rows_replaced": frozen_rows_replaced,
     }
     (out_dir / "meta.json").write_text(
         json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8"

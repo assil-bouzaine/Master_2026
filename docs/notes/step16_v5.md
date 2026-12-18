@@ -1034,3 +1034,46 @@ main model stays `p5_M2_D_r1` (the design is not changed after seeing test resul
 Signs: `docs/rq2_signs_v5.md` (68 runs) finds 0 wrong-signed gains for this run on the channels it checks, which are
 the export's constrained links (20 river well × seed pairs); every one of the 33 modelled wells' river gains is positive in every
 seed (`docs/r5_river_shortcut_v5.md`), as `--signs structure` imposes.
+
+## 2026-12-18 — the black box's tuning done, its final fits relaunched; T134 reviewed
+
+### What was done
+- **Black box `r4bb`:** both tunings finished, but the watcher's 16 h deadline (09:27 UTC) stopped the session 14 min
+  into arm C's first final seed: arm D's search settled on width 64, where a fit takes ≈ 30 min instead of ≈ 12 (its
+  24 trials ended 06:01 UTC, its re-selection 09:13 UTC). Winners: **C** trial 12 (width 32, receptive field 156 weeks,
+  619 epochs; 3-seed validation median NSE **0.527**), **D** trial 17 (width 64, receptive field 156, 691 epochs;
+  **0.557**; re-selection: trials 17, 13, 16 at 0.557, 0.554, 0.548). The session cost ≈ 43 units (78.30 → 34.90), not the
+  ≈ 28 estimated, because of width 64. The finals run as session `r4bbf` with **the same pinned bundle** (md5
+  654bbf32…, the tuning's code; its final-fit step is identical to HEAD's) and the two tuning folders restored, 5 seeds
+  each, bf16 as tuned; expected ≈ 3.5 L4-hours (C ≈ 12 min a seed, D ≈ 30 min), ≈ 10 units; watcher deadline 7 h. The
+  L4 first answered HTTP 503 (no capacity); the launcher retries every 5 min.
+- **T134 (neon) reviewed** against its brief. Fix 1 (frozen calendar-year denominators in
+  `pumping.seasonal_drinking_water`, the code path unchanged without a `post_freeze` record: byte-for-byte on v5 and v4),
+  fix 2 (the merge records each table's frozen last week) and fix 3 (`src.models.naive.climatology` on the frozen v5
+  heads as the skill reference, equal to `results/v5/naive_climatology`) checked line by line. Its three open points:
+  1. *`response.py:panel_arrays` (winter means per calendar year, `--pumping split` only):* no change. None of item 13's
+     three models (`p5_M2_D_r1`, `p5_M2_C_r1`, `p4_B2_D_r1`) uses it, the scorer's model list is fixed, and a frozen
+     week that moved would fail the replay check, which stops the scoring.
+  2. *Sparse tables (`placeholder_weeks`, `restrictions_weekly`):* accepted: never a retroactive candidate row inside
+     the frozen period.
+  3. *v5's 2-day river row of 2026-11-29:* **amended.** The brief (Claude's, 2026-12-17) had asked to keep every frozen
+     table whole up to its own last week. A frozen prediction depends on a row past its dataset's last week only through
+     a calendar-year sum: `seasonal_drinking_water` reads forcing and pumping, so v4's rows of 2026-10-11 must stay; no
+     other table enters such a sum. The merge now keeps forcing and pumping up to their own last week (never past
+     2026-11-22, item 13's window boundary) and every other table up to the base's last week; the later frozen rows come
+     from the pull and are recorded (`frozen_rows_replaced`, with the difference). What this replaces: v5's river means
+     of 2026-11-29 (2 days of 7, the snapshot of 2026-11-25), which would have stood for the first scored week in v5's
+     inputs while v4 got the full week, and v4's river means of 2026-10-11 (some stations 1 day) and 2026-10-18 (1 day,
+     every station), which reach v4's window through its kernels. Item 13 says the new weeks' inputs come from the pull;
+     the rule gives v4 and v5 the same river inputs over the scored weeks and does not leave v4 with truncated ones.
+  `tests.test_post_freeze` rerun after the amendment, all checks pass (≈ 5 min): the synthetic merge (the 2-day row
+  replaced and recorded, a v5 base off the 2026-11-22 boundary refused) and the real-data replays through the extended
+  folders (the synthetic candidate now completes a partial last week, as a pull would): **v5 1.2 × 10⁻⁵ m, v4 6.0 × 10⁻⁶ m**
+  (without fix 1: 0.348 m and 0.305 m, as the worker found). v4's figure moved from 6.17 to 6.00 × 10⁻⁶ m with the new
+  river rows: FFT convolution spreads round-off from late inputs into early outputs (numerical, not causal).
+
+### In plain words
+The black box's settings are chosen for both graphs, and its last step, the five final fits per graph, is running again
+on exactly the code that chose them. The post-freeze check (R7.1) is now ready for the real pull: the past replays to
+within 0.01 mm, and the new weeks get complete, identical inputs for the old and the new model, so the comparison between
+them is fair.

@@ -52,6 +52,7 @@ from src.dataset.build import BAD_QUALITY, TRAIN_END
 from src.dataset.post_freeze import post_freeze_dir, validate_pull_date
 from src.models.evaluate import nse as compute_nse, support_hash
 from src.models.manifest import code_version
+from src.models.naive import climatology as naive_climatology
 
 MIN_WINDOW_WEEKS = 4
 DEFAULT_TOL_M = 1e-4
@@ -89,25 +90,21 @@ def training_climatology(
     train_start: str | pd.Timestamp | None = None,
     train_end: str | pd.Timestamp = TRAIN_END,
 ) -> pd.DataFrame:
-    """Per-well training-period ISO-week mean observed head (week 53 merged into week 52).
+    """Project training-period ISO-week climatology via ``src.models.naive.climatology``.
 
-    Returns a DataFrame indexed by ``code_bss`` with integer columns ``1..52``. Any ISO week
-    never observed for a well in training is filled by linear interpolation across ISO weeks.
+    Uses observed training weeks ``[train_start, train_end]`` only (excluding pre-2005
+    warm-up weeks), folds ISO week 53 into week 52, interpolates missing ISO weeks, and
+    applies the 5-week circular rolling mean of ``src.models.naive.climatology`` — the
+    benchmark used by every other skill score in the project.
     """
     h = base_heads.dropna(subset=["head"]).copy()
     h["week"] = pd.to_datetime(h["week"])
-    mask = h["week"] <= pd.Timestamp(train_end)
     if train_start is not None:
-        mask &= h["week"] >= pd.Timestamp(train_start)
-    tr = h.loc[mask].copy()
-    if tr.empty:
+        h = h[h["week"] >= pd.Timestamp(train_start)]
+    end_ts = pd.Timestamp(train_end)
+    if (h["week"] <= end_ts).sum() == 0:
         raise ValueError(f"No observed training heads found in [{train_start}, {train_end}]")
-    tr["woy"] = tr["week"].dt.isocalendar().week.clip(upper=52).astype(int)
-    clim = tr.groupby(["code_bss", "woy"])["head"].mean().unstack()
-    clim = clim.reindex(columns=range(1, 53))
-    if clim.isna().any().any():
-        clim = clim.T.interpolate(limit_direction="both").T
-    return clim
+    return naive_climatology(h, end_ts)
 
 
 def lookup_climatology(clim: pd.DataFrame, code_bss: pd.Series, weeks: pd.Series) -> np.ndarray:
@@ -640,8 +637,10 @@ def render_report(
         "and suspect placeholders)",
         f"- **Validated share of observed well-weeks:** {_fmt_pct(validated_share)} "
         f"(strictly 100% validated weeks: {_fmt_pct(strict_validated_share)}; validation lags by months)",
-        f"- **Climatology reference:** each well's training-period (≤ 2019-12-31) ISO-week mean "
-        "observed head (week 53 merged into 52), from the frozen base heads.",
+        "- **Climatology reference:** each well's training-period (2005–2019) ISO-week mean "
+        "observed head (week 53 merged into 52), circularly smoothed over 5 weeks via "
+        "`src.models.naive.climatology` on the frozen v5 heads (the benchmark of every other "
+        "skill score in the project).",
         f"- **Saved tables and manifest:** `{out_dir_rel}/`",
         "",
         "## Replay integrity check",

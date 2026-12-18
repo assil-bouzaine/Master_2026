@@ -10,16 +10,24 @@ No network access and no real post-freeze observations are used. Covers:
    merged, logs server dates in sidecar JSON, is resumable without extra downloads, and never
    touches base `sim2_66_*.parquet` files; `build.safran_files` overrides snapshot years cleanly.
 3. Part C (`src.dataset.post_freeze`): candidate config differs from base only in the three
-   snapshot keys; `--dry-run` writes nothing; synthetic merge keeps frozen rows byte-for-byte,
-   appends candidate's later complete-forcing weeks with zero duplicates and base entities only,
-   and records the full `post_freeze` audit block in `meta.json`.
+   snapshot keys; `--dry-run` writes nothing; synthetic merge keeps every frozen table whole up to
+   its own frozen last week (including trailing weeks past `meta['last_week']`), appends candidate's
+   later complete-forcing weeks with zero duplicates and base entities only, and records
+   `frozen_last_weeks` in `meta.json['post_freeze']`.
 4. Part D (`src.analysis.post_freeze`): refuses without `--confirmed`, enforces >= 4 window
-   weeks and >= half-observed qualifying core wells (excluding placeholders), matches exact
-   hand-computed climatology (week 53 -> 52), RMSE, bias, skill, NSE, SGI agreement and
+   weeks and >= half-observed qualifying core wells (excluding placeholders), matches
+   `src.models.naive.climatology` (training weeks only, circularly smoothed over 5 weeks, verified
+   against `results/v5/naive_climatology`), RMSE, bias, skill, NSE, SGI agreement and
    `arms_report` cluster-bootstrap log(RMSE) comparisons, and renders the descriptive report.
-5. Real-data replay check (no post-freeze rows): with `PFE_DATASET_DIR` pointing to a scratch
-   copy of `dataset_v5` and `PFE_RESULTS` pointing to a scratch cache, seed 0 of `p5_M2_D_r1`
-   replays its saved predictions within 1e-4 m and changes no file under `results/v5/`.
+5. Seasonal drinking water (`src.dataset.pumping.seasonal_drinking_water`): byte-for-byte
+   unchanged on frozen `dataset_v5` and `dataset_v4` (no `post_freeze` record); with a
+   `post_freeze` record, freezes `annual` and `tot` denominators at each table's frozen last week
+   so frozen rows never shift while later rows use those frozen denominators (and new calendar
+   years use their own sums).
+6. Real-data integration check (no network): builds synthetic post-freeze extensions of copies of
+   `dataset_v5` and `dataset_v4` through `merge_post_freeze` (+4 weeks after 2026-11-22), shows
+   `p5_M2_D_r1` seed 0 and `p4_B2_D_r1` seed 0 FAIL replay integrity (> 1e-4 m) without Fix 1
+   and PASS (<= 1e-4 m) with Fix 1, leaving `results/v4/` and `results/v5/` unchanged.
 """
 from __future__ import annotations
 
@@ -45,7 +53,9 @@ from src.analysis import post_freeze as PF_SCORE
 from src.config import PROCESSED, ROOT
 from src.dataset import build as B
 from src.dataset import post_freeze as PF_BUILD
+from src.dataset import pumping as PUMP
 from src.ingest import safran as SAF
+from src.models.naive import climatology as naive_climatology
 
 
 # ---------------------------------------------------------------------------
@@ -275,6 +285,8 @@ def test_candidate_config_and_dry_run():
 
 def _write_synthetic_dataset(folder: Path, *, weeks: list[str], head_shift: float = 0.0,
                              extra_well: bool = False, partial_river_week: str | None = None,
+                             extra_forcing_pumping_weeks: list[str] = (),
+                             forcing_shift: float = 0.0,
                              incomplete_forcing_week: str | None = None,
                              placeholder_weeks_list: list[tuple[str, str]] = ()):
     folder.mkdir(parents=True, exist_ok=True)
@@ -304,6 +316,7 @@ def _write_synthetic_dataset(folder: Path, *, weeks: list[str], head_shift: floa
     )
 
     wk_ts = [pd.Timestamp(w) for w in weeks]
+    fp_ts = wk_ts + [pd.Timestamp(w) for w in extra_forcing_pumping_weeks]
     head_rows = []
     for wi, w in enumerate(wk_ts):
         for ci, c in enumerate(well_codes):
@@ -315,12 +328,12 @@ def _write_synthetic_dataset(folder: Path, *, weeks: list[str], head_shift: floa
     pd.DataFrame(head_rows).to_parquet(folder / "heads_weekly.parquet", index=False)
 
     forcing_rows = []
-    for wi, w in enumerate(wk_ts):
+    for wi, w in enumerate(fp_ts):
         for cid in ("C1", "C2"):
             forcing_rows.append({
-                "cell_id": cid, "week": w, "PRELIQ": 5.0 + wi, "PRENEI": 0.0,
-                "ETP": 2.0, "EVAP": 1.0, "PE": 3.0 + wi, "DRAINC": 0.5,
-                "RUNC": 0.1, "T": 10.0, "SWI": 0.5, "rain": 5.0 + wi,
+                "cell_id": cid, "week": w, "PRELIQ": 5.0 + wi + forcing_shift, "PRENEI": 0.0,
+                "ETP": 2.0, "EVAP": 1.0, "PE": 3.0 + wi + forcing_shift, "DRAINC": 0.5,
+                "RUNC": 0.1, "T": 10.0, "SWI": 0.5, "rain": 5.0 + wi + forcing_shift,
             })
     if incomplete_forcing_week is not None:
         # Only C1 present (C2 missing) -> must NOT count as complete forcing in every cell.
@@ -340,9 +353,9 @@ def _write_synthetic_dataset(folder: Path, *, weeks: list[str], head_shift: floa
     pd.DataFrame(river_rows).to_parquet(folder / "rivers_weekly.parquet", index=False)
 
     pump_rows = []
-    for wi, w in enumerate(wk_ts):
+    for wi, w in enumerate(fp_ts):
         pump_rows.append({"code_ouvrage": "F1", "usage": "drinking water", "week": w,
-                          "volume_m3": 100.0 + wi, "imputed": True, "imputation": "fill"})
+                          "volume_m3": 100.0 + wi + forcing_shift, "imputed": True, "imputation": "fill"})
         pump_rows.append({"code_ouvrage": "F2", "usage": "canals", "week": w,
                           "volume_m3": 50.0 + wi, "imputed": True, "imputation": "fill"})
     pd.DataFrame(pump_rows).to_parquet(folder / "pumping_weekly.parquet", index=False)
@@ -396,7 +409,7 @@ def test_post_freeze_merge():
             head_shift=0.25,  # deliberate historical revision on shared weeks (must NOT alter frozen rows)
             extra_well=True,  # W_NEW must NOT leak into merged heads_weekly
             incomplete_forcing_week="2026-12-27",  # partial forcing week must NOT extend new_last_week
-            placeholder_weeks_list=[("W1", "2026-11-08"), ("W2", "2026-12-06")],
+            placeholder_weeks_list=[("W1", "2026-11-08"), ("W2", "2026-11-15"), ("W2", "2026-12-06")],
         )
 
         meta = PF_BUILD.merge_post_freeze(base_dir, cand_dir, out_dir, base="v5", pull_date="2026-12-20")
@@ -407,7 +420,7 @@ def test_post_freeze_merge():
                             "irrigation_s2_wells.parquet", "splits.json"):
             assert (out_dir / static_name).read_bytes() == (base_dir / static_name).read_bytes(), static_name
 
-        # Check post_freeze record.
+        # Check post_freeze record including per-table frozen_last_weeks.
         assert pf["pull_date"] == "2026-12-20"
         assert pf["snapshots"] == {
             "piezo_snapshot": "2026-12-20",
@@ -415,38 +428,111 @@ def test_post_freeze_merge():
             "safran_snapshot": "2026-12-20",
         }
         assert pf["base_last_week"] == "2026-11-22"
+        assert pf["frozen_last_weeks"]["heads_weekly"] == "2026-11-22"
+        assert pf["frozen_last_weeks"]["forcing_weekly"] == "2026-11-22"
+        assert pf["frozen_last_weeks"]["pumping_weekly"] == "2026-11-22"
+        # v5's 2-day 2026-11-29 river row is an input of no frozen prediction (rivers enter no calendar-year sum):
+        # the rivers are frozen at the base's last week and that row comes from the pull.
+        assert pf["frozen_last_weeks"]["rivers_weekly"] == "2026-11-22"
+        assert pf["frozen_last_weeks"]["placeholder_weeks"] == "2026-11-22"
         assert pf["new_last_week"] == "2026-12-20"  # 2026-12-27 ignored because C2 was missing
         assert pf["appended_weeks"] == 4
         assert abs(pf["shared_max_diff"]["heads_weekly"]["per_column"]["head"] - 0.25) < 1e-12
 
-        # Check every weekly table: frozen rows byte-for-byte identical, appended rows exact, no duplicates.
-        base_last = pd.Timestamp("2026-11-22")
+        # Check every weekly table: every frozen row kept up to the table's frozen last week,
+        # candidate rows appended strictly after it, no duplicates, no retroactive placeholders.
         for stem, keys, _ in PF_BUILD.WEEKLY_TABLES:
             b = pd.read_parquet(base_dir / f"{stem}.parquet")
             c = pd.read_parquet(cand_dir / f"{stem}.parquet")
             m = pd.read_parquet(out_dir / f"{stem}.parquet")
+            tbl_last = pd.Timestamp(pf["frozen_last_weeks"][stem])
 
             assert not m.duplicated(list(keys)).any(), f"duplicated keys in {stem}"
 
-            b_frozen = b[b["week"] <= base_last].reset_index(drop=True)
-            m_frozen = m[m["week"] <= base_last].reset_index(drop=True)
+            m_frozen = m[m["week"] <= tbl_last].reset_index(drop=True)
+            b_frozen = b[b["week"] <= tbl_last].reset_index(drop=True)
             pd.testing.assert_frame_equal(m_frozen, b_frozen, check_exact=True)
+            if len(b_frozen) != len(b):
+                assert pf["frozen_rows_replaced"][stem]["rows"] == len(b) - len(b_frozen), stem
+            else:
+                assert stem not in pf["frozen_rows_replaced"], stem
 
-            m_app = m[m["week"] > base_last].reset_index(drop=True)
+            m_app = m[m["week"] > tbl_last].reset_index(drop=True)
             assert len(m_app) == pf["rows_appended"][stem], stem
-            c_exp = c[(c["week"] > base_last) & (c["week"] <= pd.Timestamp("2026-12-20"))]
+            c_exp = c[(c["week"] > tbl_last) & (c["week"] <= pd.Timestamp("2026-12-20"))]
             if "code_bss" in c_exp.columns:
                 c_exp = c_exp[c_exp["code_bss"].isin(["W1", "W2", "W3"])]
             c_exp = c_exp[list(b.columns)].reset_index(drop=True)
             pd.testing.assert_frame_equal(m_app, c_exp, check_exact=True)
 
-        # Verify partial 2026-11-29 river row (q_m3s=99.0, 2 days) was replaced by candidate's full 7-day row.
+        # The frozen 2-day 2026-11-29 river row (q_m3s=99.0, 2 days) is replaced by the candidate's full week
+        # (q_m3s=2.8, 7 days) and recorded; the scored weeks 2026-11-29 .. 2026-12-20 all come from the candidate.
         riv = pd.read_parquet(out_dir / "rivers_weekly.parquet")
         r29 = riv[(riv["week"] == pd.Timestamp("2026-11-29")) & (riv["code_station"] == "G1")]
         assert len(r29) == 1 and int(r29["n_days"].iloc[0]) == 7 and abs(r29["q_m3s"].iloc[0] - 2.8) < 1e-12
+        assert sorted(riv[riv["week"] > pd.Timestamp("2026-11-22")]["week"].dt.strftime("%Y-%m-%d").unique()) == [
+            "2026-11-29", "2026-12-06", "2026-12-13", "2026-12-20"
+        ]
+        rep_riv = pf["frozen_rows_replaced"]["rivers_weekly"]
+        assert rep_riv["rows"] == 1 and rep_riv["weeks"] == ["2026-11-29"], rep_riv
+        assert rep_riv["diff"]["per_column"]["n_days"] == 5.0, rep_riv
+        assert abs(rep_riv["diff"]["per_column"]["q_m3s"] - (99.0 - 2.8)) < 1e-12, rep_riv
+        assert set(pf["frozen_rows_replaced"]) == {"rivers_weekly"}, pf["frozen_rows_replaced"]
 
-    print("  4. Part C synthetic merge: frozen rows byte-for-byte unchanged, appended rows exact, "
-          "no duplicates, incomplete forcing & extra well excluded, post_freeze record verified")
+        # A "v5" base whose last week is not item 13's boundary is refused.
+        bad_base = root / "dataset_v5_bad"
+        _write_synthetic_dataset(bad_base, weeks=base_weeks[:-1])
+        try:
+            PF_BUILD.merge_post_freeze(bad_base, cand_dir, root / "bad_out", base="v5", pull_date="2026-12-20")
+        except ValueError as exc:
+            assert "item 13" in str(exc), exc
+        else:
+            raise AssertionError("a v5 base ending 2026-11-15 was accepted")
+
+        # Mimic dataset_v4: forcing_weekly and pumping_weekly run to 2026-10-11 past meta last_week 2026-10-04.
+        v4_base = root / "dataset_v4"
+        v4_cand = root / "candidate_v4"
+        v4_out = root / "dataset_v4_post_2026-12-20"
+        v4_base_weeks = ["2026-09-27", "2026-10-04"]
+        v4_cand_weeks = [str(w.date()) for w in pd.date_range("2026-09-27", "2026-12-20", freq="W-SUN")]
+        _write_synthetic_dataset(
+            v4_base,
+            weeks=v4_base_weeks,
+            extra_forcing_pumping_weeks=["2026-10-11"],
+            partial_river_week="2026-10-18",
+            forcing_shift=0.0,
+        )
+        _write_synthetic_dataset(
+            v4_cand,
+            weeks=v4_cand_weeks,
+            forcing_shift=3.5,  # deliberate revision on 2026-10-11 (must NOT overwrite frozen v4 row)
+        )
+        v4_meta = PF_BUILD.merge_post_freeze(v4_base, v4_cand, v4_out, base="v4", pull_date="2026-12-20")
+        v4_pf = v4_meta["post_freeze"]
+        assert v4_pf["base_last_week"] == "2026-10-04"
+        assert v4_pf["frozen_last_weeks"]["forcing_weekly"] == "2026-10-11"
+        assert v4_pf["frozen_last_weeks"]["pumping_weekly"] == "2026-10-11"
+        # v4's rivers are frozen at its last week: its partial 2026-10-18 row comes from the pull, while forcing and
+        # pumping (read by calendar-year sums) keep their 2026-10-11 rows.
+        assert v4_pf["frozen_last_weeks"]["rivers_weekly"] == "2026-10-04"
+        assert v4_pf["frozen_rows_replaced"]["rivers_weekly"]["weeks"] == ["2026-10-18"], v4_pf["frozen_rows_replaced"]
+        assert set(v4_pf["frozen_rows_replaced"]) == {"rivers_weekly"}, v4_pf["frozen_rows_replaced"]
+        assert v4_pf["new_last_week"] == "2026-12-20"
+        f_base = pd.read_parquet(v4_base / "forcing_weekly.parquet")
+        f_merged = pd.read_parquet(v4_out / "forcing_weekly.parquet")
+        pd.testing.assert_frame_equal(
+            f_merged[f_merged["week"] <= pd.Timestamp("2026-10-11")].reset_index(drop=True),
+            f_base.reset_index(drop=True),
+            check_exact=True,
+        )
+        # Scored window still starts strictly after v5's 2026-11-22.
+        win = PF_SCORE.post_freeze_window("2026-11-22", pf["new_last_week"], v4_pf["new_last_week"])
+        assert str(win[0].date()) == "2026-11-29" and len(win) == 4
+
+    print("  4. Part C synthetic merge: every frozen row a frozen prediction depends on kept (v4 forcing/pumping "
+          "to 2026-10-11 for the calendar-year sums), later frozen rows replaced by the candidate's and recorded "
+          "(v5's 2-day 2026-11-29 and v4's 2026-10-18 river rows), frozen_last_weeks recorded, no duplicates, "
+          "incomplete forcing & extra well excluded, a v5 base off item 13's boundary refused")
 
 
 # ---------------------------------------------------------------------------
@@ -501,17 +587,34 @@ def test_scoring_guards_and_maths():
             # mean over 2014..2019 (offsets -2.5..+2.5) equals base_lvl + 0.01 * woy exactly!
             yr_off = (w.year - 2016.5) * 0.2
             tr_rows.append({"code_bss": code, "week": w, "head": base_lvl + 0.01 * woy + yr_off})
-    base_heads = pd.DataFrame(tr_rows)
+    # Include pre-training warm-up rows (2013) with a huge +50 m shift to verify train_start excludes them.
+    warmup_rows = [
+        {"code_bss": code, "week": w, "head": 60.0 + ci}
+        for ci, (code, _, _, _) in enumerate(well_specs)
+        for w in pd.date_range("2013-01-06", "2013-12-29", freq="W-SUN")
+    ]
+    base_heads = pd.DataFrame(warmup_rows + tr_rows)
     clim = PF_SCORE.training_climatology(base_heads, "2014-01-01", "2019-12-31")
-    # Check week 53 folded into week 52: 2016-01-03 has ISO week 53.
+    tr_only = base_heads[base_heads["week"] >= pd.Timestamp("2014-01-01")]
+    expected_clim = naive_climatology(tr_only, pd.Timestamp("2019-12-31"))
+    pd.testing.assert_frame_equal(clim, expected_clim, check_exact=True)
+    # Check week 53 folded into week 52 (2016-01-03 has ISO week 53) and circular 5-week smoothing is active
+    # (ISO week 51 averages [49, 50, 51, 52, 1], which differs from the unsmoothed week-51 mean).
     assert int(pd.Timestamp("2016-01-03").isocalendar().week) == 53
-    for ci, (code, _, _, _) in enumerate(well_specs[:6]):
-        # Verify exact mean of observed training heads in ISO week 48 (2026-11-29) and 51 (2026-12-20).
-        for w in win:
-            woy = min(int(w.isocalendar().week), 52)
-            sub = base_heads[(base_heads["code_bss"] == code)
-                             & (base_heads["week"].dt.isocalendar().week.clip(upper=52) == woy)]
-            assert abs(clim.at[code, woy] - sub["head"].mean()) < 1e-12
+    unsmoothed_w51 = tr_only[(tr_only["code_bss"] == "C0")
+                             & (tr_only["week"].dt.isocalendar().week == 51)]["head"].mean()
+    assert abs(clim.at["C0", 51] - unsmoothed_w51) > 0.05
+
+    # Parity on frozen dataset_v5 with the project's saved results/v5/naive_climatology benchmark.
+    v5_splits = json.loads((PROCESSED / "dataset_v5" / "splits.json").read_text())
+    v5_heads = pd.read_parquet(PROCESSED / "dataset_v5" / "heads_weekly.parquet")
+    v5_clim = PF_SCORE.training_climatology(v5_heads, v5_splits["train"][0], v5_splits["train"][1])
+    nav_path = ROOT / "results" / "v5" / "naive_climatology" / "predictions.parquet"
+    if nav_path.is_file():
+        nav = pd.read_parquet(nav_path)
+        nav_26 = nav[nav["week"] >= pd.Timestamp("2026-01-01")]
+        got_nav = PF_SCORE.lookup_climatology(v5_clim, nav_26["code_bss"], nav_26["week"])
+        assert np.max(np.abs(got_nav - nav_26["pred"].to_numpy())) < 1e-12
 
     # Post-freeze window observations
     obs_rows = []
@@ -642,12 +745,126 @@ def test_scoring_guards_and_maths():
     assert diff_bad > PF_SCORE.DEFAULT_TOL_M and worst_c == "C0" and worst_w == "2026-11-22"
 
     print("  5. Part D guards & maths: refuses without --confirmed and < 4 weeks; filters core wells "
-          "and placeholders; exact climatology (W53->W52), RMSE, bias, skill, NSE, SGI, integrity "
-          "diff and arms_report log-ratio bootstrap match")
+          "and placeholders; naive.climatology 5-week circular smooth matches results/v5 benchmark; "
+          "exact RMSE, bias, skill, NSE, SGI, integrity diff and arms_report bootstrap match")
 
 
 # ---------------------------------------------------------------------------
-# 5. Real-data check (no post-freeze rows): copy of dataset_v5 + seed 0 replay
+# 5. Fix 1: seasonal_drinking_water unchanged without post_freeze; frozen denominators with it
+# ---------------------------------------------------------------------------
+
+def _legacy_seasonal_drinking_water(ds_dir: Path, pw: pd.DataFrame, pts: pd.DataFrame) -> pd.DataFrame:
+    """Exact pre-T134 formula (sums over all rows present)."""
+    f = pd.read_parquet(ds_dir / "forcing_weekly.parquet", columns=["cell_id", "week", "ETP", "rain"])
+    f["year"] = f["week"].dt.year
+    f["deficit"] = (f["ETP"] - f["rain"]).clip(lower=0)
+    f.loc[~f["week"].dt.month.between(4, 10), "deficit"] = 0.0
+    tot = f.groupby(["cell_id", "year"])["deficit"].transform("sum")
+    f["w"] = f["deficit"] / tot
+    d = pw.merge(pts[["code_ouvrage", "cell_id"]], on="code_ouvrage")
+    dw = d["usage"] == "drinking water"
+    d["year"] = d["week"].dt.year
+    annual = d[dw].groupby(["code_ouvrage", "year"])["volume_m3"].transform("sum")
+    d = d.merge(f[["cell_id", "week", "w"]], on=["cell_id", "week"], how="left")
+    flat = d.loc[dw, "volume_m3"]
+    d.loc[dw, "volume_m3"] = ((1 - PUMP.SEASONAL_SHARE) * flat
+                              + PUMP.SEASONAL_SHARE * annual * d.loc[dw, "w"].fillna(0))
+    return d[pw.columns]
+
+
+def test_seasonal_drinking_water_post_freeze():
+    # (a) Byte-for-byte unchanged on frozen dataset_v5 and dataset_v4 (no post_freeze record).
+    for version in ("v5", "v4"):
+        ds_dir = PROCESSED / f"dataset_{version}"
+        pw = pd.read_parquet(ds_dir / "pumping_weekly.parquet")
+        pts = pd.read_parquet(ds_dir / "pumping_points.parquet")
+        expected = _legacy_seasonal_drinking_water(ds_dir, pw, pts)
+        with patch.object(PUMP, "DS", ds_dir):
+            got = PUMP.seasonal_drinking_water(pw, pts)
+        pd.testing.assert_frame_equal(got, expected, check_exact=True)
+
+    # (b) With post_freeze record: frozen rows unchanged; later rows in the partial year reuse
+    # frozen denominators (including Apr-Oct rows with deficit > 0); new calendar year uses its own.
+    with tempfile.TemporaryDirectory(prefix="pfe_test_sdw_") as tmp:
+        root = Path(tmp)
+        frozen_dir = root / "frozen"
+        ext_dir = root / "extended"
+        frozen_dir.mkdir()
+        ext_dir.mkdir()
+
+        pts = pd.DataFrame([
+            {"code_ouvrage": "F1", "cell_id": "C1"},
+            {"code_ouvrage": "F2", "cell_id": "C1"},
+        ])
+        frozen_weeks = pd.to_datetime(["2026-07-05", "2026-10-04", "2026-10-11"])
+        ext_weeks = pd.to_datetime([
+            "2026-07-05", "2026-10-04", "2026-10-11",
+            "2026-10-18", "2026-11-01",
+            "2027-05-02", "2027-05-09",
+        ])
+
+        def _forcing(wks):
+            return pd.DataFrame([
+                {"cell_id": "C1", "week": w, "ETP": 10.0 + i, "rain": 2.0}
+                for i, w in enumerate(wks)
+            ])
+
+        def _pumping(wks):
+            rows = []
+            for w in wks:
+                rows.append({"code_ouvrage": "F1", "usage": "drinking water", "week": w, "volume_m3": 100.0})
+                rows.append({"code_ouvrage": "F2", "usage": "irrigation", "week": w, "volume_m3": 40.0})
+            return pd.DataFrame(rows)
+
+        _forcing(frozen_weeks).to_parquet(frozen_dir / "forcing_weekly.parquet", index=False)
+        pw_frozen = _pumping(frozen_weeks)
+        (frozen_dir / "meta.json").write_text(json.dumps({"version": "v4", "last_week": "2026-10-04"}))
+
+        _forcing(ext_weeks).to_parquet(ext_dir / "forcing_weekly.parquet", index=False)
+        pw_ext = _pumping(ext_weeks)
+        (ext_dir / "meta.json").write_text(json.dumps({
+            "version": "v4",
+            "last_week": "2026-10-04",
+            "post_freeze": {
+                "base": "v4",
+                "pull_date": "2027-05-09",
+                "base_last_week": "2026-10-04",
+                "frozen_last_weeks": {
+                    "forcing_weekly": "2026-10-11",
+                    "pumping_weekly": "2026-10-11",
+                },
+                "new_last_week": "2027-05-09",
+            },
+        }))
+
+        with patch.object(PUMP, "DS", frozen_dir):
+            out_frozen = PUMP.seasonal_drinking_water(pw_frozen, pts)
+        with patch.object(PUMP, "DS", ext_dir):
+            out_ext = PUMP.seasonal_drinking_water(pw_ext, pts)
+
+        # Frozen rows (<= 2026-10-11) match byte-for-byte.
+        got_frozen_part = out_ext[out_ext["week"] <= pd.Timestamp("2026-10-11")].reset_index(drop=True)
+        pd.testing.assert_frame_equal(got_frozen_part, out_frozen.reset_index(drop=True), check_exact=True)
+
+        # Post-freeze Oct 18 (index 3 -> ETP=13, rain=2, deficit=11) uses frozen 2026 tot (8+9+10=27)
+        # and frozen 2026 annual (3 * 100 = 300).
+        dw_ext = out_ext[out_ext["usage"] == "drinking water"].set_index("week")["volume_m3"]
+        exp_oct18 = 0.5 * 100.0 + 0.5 * 300.0 * (11.0 / 27.0)
+        assert abs(dw_ext.loc[pd.Timestamp("2026-10-18")] - exp_oct18) < 1e-12
+        # Post-freeze Nov 01 (outside Apr-Oct -> w=0): 0.5 * flat.
+        assert abs(dw_ext.loc[pd.Timestamp("2026-11-01")] - 50.0) < 1e-12
+        # New calendar year 2027 (indices 5,6 -> deficits 13, 14 -> tot=27; annual=200).
+        exp_27_0 = 0.5 * 100.0 + 0.5 * 200.0 * (13.0 / 27.0)
+        exp_27_1 = 0.5 * 100.0 + 0.5 * 200.0 * (14.0 / 27.0)
+        assert abs(dw_ext.loc[pd.Timestamp("2027-05-02")] - exp_27_0) < 1e-12
+        assert abs(dw_ext.loc[pd.Timestamp("2027-05-09")] - exp_27_1) < 1e-12
+
+    print("  6. Fix 1 (seasonal_drinking_water): byte-for-byte unchanged on frozen v5 & v4; "
+          "frozen denominators preserved with post_freeze (partial year + new year verified)")
+
+
+# ---------------------------------------------------------------------------
+# 6. Real-data integration check (4 synthetic weeks appended via merge_post_freeze)
 # ---------------------------------------------------------------------------
 
 def _snapshot_tree(root: Path) -> dict[str, tuple[int, int]]:
@@ -661,12 +878,76 @@ def _snapshot_tree(root: Path) -> dict[str, tuple[int, int]]:
     return snap
 
 
-def test_real_copy_replays():
+def _make_synthetic_candidate(base_dir: Path, cand_dir: Path, target_end: pd.Timestamp) -> None:
+    """Copy ``base_dir`` to ``cand_dir`` and append shifted copies of each table's last complete week."""
+    shutil.copytree(base_dir, cand_dir)
+    for stem in ("heads_weekly", "forcing_weekly", "rivers_weekly", "pumping_weekly", "canal_basins_weekly"):
+        path = cand_dir / f"{stem}.parquet"
+        if not path.is_file():
+            continue
+        df = pd.read_parquet(path)
+        df["week"] = pd.to_datetime(df["week"])
+        tbl_max = df["week"].max()
+        if tbl_max >= target_end:
+            continue
+        first_new = tbl_max + pd.Timedelta(days=7)
+        if "n_days" in df.columns:
+            max_days = df.groupby("week")["n_days"].max()
+            complete_wks = max_days[max_days >= 7].index
+            src_week = pd.Timestamp(complete_wks.max()) if len(complete_wks) else tbl_max
+            if src_week < tbl_max:
+                # The last week was partial at the freeze (v5's rivers: 2 days of 2026-11-29); by the pull it
+                # is complete, so the candidate carries a full row for it (and a value unlike the frozen one).
+                df = df[df["week"] <= src_week]
+                first_new = src_week + pd.Timedelta(days=7)
+        else:
+            src_week = tbl_max
+        template = df[df["week"] == src_week].copy()
+        extra_weeks = pd.date_range(first_new, target_end, freq="W-SUN")
+        if len(extra_weeks):
+            merged = pd.concat([df, *[template.assign(week=w) for w in extra_weeks]], ignore_index=True)
+            merged.to_parquet(path, index=False)
+
+
+def _run_seed0_replay(
+    *,
+    base: str,
+    ds_dir: Path,
+    run_dir: Path,
+    base_last_week: str,
+    scratch_res: Path,
+    tol: float,
+    window_start: str | None = None,
+    window_end: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env["PFE_DATASET"] = base
+    env["PFE_DATASET_DIR"] = str(ds_dir)
+    env["PFE_RESULTS"] = str(scratch_res)
+    env["PYTHONIOENCODING"] = "utf-8"
+    code = (
+        "import json; from pathlib import Path; "
+        "from src.analysis.post_freeze import replay_model_in_process; "
+        f"win_df, _, summary = replay_model_in_process(Path({str(run_dir)!r}), {base_last_week!r}, "
+        f"{window_start!r}, {window_end!r}, tol={tol!r}, seeds=[0]); "
+        "summary['window_rows'] = int(len(win_df)); "
+        "summary['window_weeks'] = int(win_df['week'].nunique()) if len(win_df) else 0; "
+        "summary['window_all_finite'] = bool(win_df['pred'].notna().all()) if len(win_df) else False; "
+        "print(json.dumps(summary))"
+    )
+    return subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+def test_real_post_freeze_integration():
+    pull_date = "2026-12-20"
+    target_end = pd.Timestamp(pull_date)
     checks = [
-        ("v5", PROCESSED / "dataset_v5", ROOT / "results" / "v5" / "p5_M2_D_r1", "2026-11-22"),
-        ("v4", PROCESSED / "dataset_v4", ROOT / "results" / "v4" / "p4_B2_D_r1", "2026-10-04"),
+        ("v5", PROCESSED / "dataset_v5", ROOT / "results" / "v5" / "p5_M2_D_r1", "2026-11-22",
+         {"forcing_weekly": "2026-11-22", "pumping_weekly": "2026-11-22", "rivers_weekly": "2026-11-22"}),
+        ("v4", PROCESSED / "dataset_v4", ROOT / "results" / "v4" / "p4_B2_D_r1", "2026-10-04",
+         {"forcing_weekly": "2026-10-11", "pumping_weekly": "2026-10-11", "rivers_weekly": "2026-10-04"}),
     ]
-    for base, ds_dir, run_dir, base_last_week in checks:
+    for base, ds_dir, run_dir, base_last_week, exp_frozen_weeks in checks:
         assert ds_dir.is_dir(), f"Missing {ds_dir}"
         assert (run_dir / "seed_0.pt").is_file(), f"Missing {run_dir / 'seed_0.pt'}"
 
@@ -674,37 +955,79 @@ def test_real_copy_replays():
         before = _snapshot_tree(results_base)
         t0 = time.perf_counter()
 
-        with tempfile.TemporaryDirectory(prefix=f"pfe_test_{base}_copy_") as tmp:
+        with tempfile.TemporaryDirectory(prefix=f"pfe_test_{base}_pf_") as tmp:
             tmp_path = Path(tmp)
-            ds_copy = tmp_path / f"dataset_{base}_copy"
-            scratch_res = tmp_path / "scratch_results"
-            shutil.copytree(ds_dir, ds_copy)
+            base_copy = tmp_path / f"dataset_{base}_frozen"
+            cand_dir = tmp_path / f"dataset_{base}_cand"
+            pf_dir = tmp_path / f"dataset_{base}_post_{pull_date}"
+            shutil.copytree(ds_dir, base_copy)
+            _make_synthetic_candidate(base_copy, cand_dir, target_end)
 
-            env = os.environ.copy()
-            env["PFE_DATASET"] = base
-            env["PFE_DATASET_DIR"] = str(ds_copy)
-            env["PFE_RESULTS"] = str(scratch_res)
-            env["PYTHONIOENCODING"] = "utf-8"
-
-            code = (
-                "import json; from pathlib import Path; "
-                "from src.analysis.post_freeze import replay_model_in_process; "
-                f"_, int_df, summary = replay_model_in_process(Path({str(run_dir)!r}), {base_last_week!r}, "
-                "tol=1e-4, seeds=[0]); "
-                "print(json.dumps(summary))"
+            pf_meta = PF_BUILD.merge_post_freeze(
+                base_copy, cand_dir, pf_dir, base=base, pull_date=pull_date
             )
-            out = subprocess.check_output([sys.executable, "-c", code], cwd=ROOT, env=env, text=True)
-            summary = json.loads(out)
+            pf = pf_meta["post_freeze"]
+            assert pf["new_last_week"] == pull_date, pf
+            for stem, exp_wk in exp_frozen_weeks.items():
+                assert pf["frozen_last_weeks"][stem] == exp_wk, (base, stem, pf["frozen_last_weeks"])
+            # The partial river weeks past the base's last week come from the (synthetic) pull.
+            replaced_weeks = pf["frozen_rows_replaced"]["rivers_weekly"]["weeks"]
+            exp_replaced = ["2026-11-29"] if base == "v5" else ["2026-10-11", "2026-10-18"]
+            assert replaced_weeks == exp_replaced, (base, pf["frozen_rows_replaced"])
+            riv_pf = pd.read_parquet(pf_dir / "rivers_weekly.parquet")
+            assert not riv_pf.duplicated(["code_station", "week"]).any()
+            if base == "v5":  # the first scored week now holds the pull's full week, not the frozen 2-day mean
+                wk29 = riv_pf[pd.to_datetime(riv_pf["week"]) == pd.Timestamp("2026-11-29")]
+                assert len(wk29) and (wk29["n_days"] == 7).all(), wk29
+
+            # (a) Without Fix 1 (strip post_freeze record from a copy of pf_dir -> legacy sums over all rows):
+            # replay MUST fail the 1e-4 m integrity check.
+            pf_no_fix = tmp_path / f"dataset_{base}_no_fix"
+            shutil.copytree(pf_dir, pf_no_fix)
+            meta_stripped = json.loads((pf_no_fix / "meta.json").read_text(encoding="utf-8"))
+            meta_stripped.pop("post_freeze", None)
+            (pf_no_fix / "meta.json").write_text(json.dumps(meta_stripped, indent=1), encoding="utf-8")
+
+            proc_fail = _run_seed0_replay(
+                base=base,
+                ds_dir=pf_no_fix,
+                run_dir=run_dir,
+                base_last_week=base_last_week,
+                scratch_res=tmp_path / "scratch_no_fix",
+                tol=1e-4,
+            )
+            assert proc_fail.returncode != 0, f"{base}: replay without Fix 1 unexpectedly passed!"
+            assert "Integrity check FAILED" in proc_fail.stderr, proc_fail.stderr
+
+            # (b) With Fix 1 (post_freeze record from merge_post_freeze intact):
+            # every week up to base_last_week replays within 1e-4 m, and 4 post-freeze weeks are finite.
+            scratch_ok = tmp_path / "scratch_with_fix"
+            proc_ok = _run_seed0_replay(
+                base=base,
+                ds_dir=pf_dir,
+                run_dir=run_dir,
+                base_last_week=base_last_week,
+                scratch_res=scratch_ok,
+                tol=1e-4,
+                window_start="2026-11-29",
+                window_end=pull_date,
+            )
+            assert proc_ok.returncode == 0, f"{base}: replay with Fix 1 failed:\n{proc_ok.stderr}"
+            summary = json.loads(proc_ok.stdout)
             assert summary["max_abs_head_m"] <= 1e-4, summary
-            assert (scratch_res / "_cache" / "panel.parquet").is_file(), (
+            assert summary["window_weeks"] == 4 and summary["window_all_finite"], summary
+            assert (scratch_ok / "_cache" / "panel.parquet").is_file(), (
                 "cache must land in scratch PFE_RESULTS"
             )
 
         after = _snapshot_tree(results_base)
         assert before == after, f"replay modified files under results/{base}/"
-        print(f"  6 ({base}). Real-data copy replay ({run_dir.name} seed 0 on copy of dataset_{base}, "
-              f"no rows appended): max |Δhead| = {summary['max_abs_head_m']:.3e} m <= 1e-4 m "
-              f"({time.perf_counter() - t0:.1f}s); results/{base}/ unchanged ({len(after)} files verified)")
+        fail_line = proc_fail.stderr.strip().splitlines()[-1]
+        print(f"  7 ({base}). Real-data post-freeze integration ({run_dir.name} seed 0, extended to {pull_date} "
+              f"via merge_post_freeze): WITHOUT Fix 1 failed as expected ({fail_line}); "
+              f"WITH Fix 1 max |Δhead| = {summary['max_abs_head_m']:.3e} m <= 1e-4 m, "
+              f"4 window weeks finite ({time.perf_counter() - t0:.1f}s); "
+              f"results/{base}/ unchanged ({len(after)} files verified)")
 
 
 if __name__ == "__main__":
@@ -713,5 +1036,6 @@ if __name__ == "__main__":
     test_candidate_config_and_dry_run()
     test_post_freeze_merge()
     test_scoring_guards_and_maths()
-    test_real_copy_replays()
+    test_seasonal_drinking_water_post_freeze()
+    test_real_post_freeze_integration()
     print("test_post_freeze: all checks passed")

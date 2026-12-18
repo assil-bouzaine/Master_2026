@@ -51,9 +51,19 @@ baseline report lists the black box on v5 (`89a2f05`); `tests.test_dashboard` pr
 officially after Gate R5); **`r5bb`'s bundle pinned** (`results/_colab_cli/r5bb/gpu_bundle.zip`, built from clean
 `89a2f05`, md5 0a72c258…).
 
+**Also done (≈ 16:00–17:20 UTC, committed `fc0be31`…`f61ab31`):** `docs/paper_v5_plan.md` (the paper's move to v5, with
+four points for Assil: how the two rounds appear, what stays in the thesis, the venue's limits, the front matter: **ask him
+when he is back**, AskUserQuestion, recommendation first); **R7.2 pre-check** (the test runner had pinned v4 on every
+module; now `--dataset`, default v5, with per-module declarations; 4 stale tests fixed, one of which could have written
+the real `dataset_v5/meta.json`; ontology docs regenerated for 0.13.0; **119 pass, 1 excluded, 0 fail**; step 16 note,
+last section); 28 v5 run folders rescored for their missing drought skill (GPU baselines, Chronos-2, 8 RQ2 runs:
+imported before the climatology existed; other metrics identical). Finals so far: C validation 0.492 / 0.554 / 0.447 /
+0.408 / 0.388 (Colab's own drought median NSE 0.222, exploratory), D seed 0 0.589; the same seed gives different numbers
+than in the tuning (GPU non-determinism, step note). Balance 30.18 units at 17:22 UTC.
+
 **When `r4bbf` ends** (`watch.log`: "final pull done", "stop exit 0"; `results/v5/hstgnn_C/`, `hstgnn_D/` with
 `seed_0..4.{pt,parquet}`, `predictions.parquet`, `metrics_summary.csv`):
-1. Item 14: check the seed files read in `arms_report` (code check done: `seed_<s>.parquet` = `code_bss, week, z`, scaled by
+1. Run `/tmp/claude-1000/s/971967263960/scratchpad/post_finals/check_and_stage.py` if the scratchpad survives (checks the folders and stages r5bb's restore), else do it by hand. Item 14: check the seed files read in `arms_report` (code check done: `seed_<s>.parquet` = `code_bss, week, z`, scaled by
    the same `build_panel` mu/sd), then add to `configs/phase5_contrasts.json`: `planned_seeds` `"hstgnn_": [0,1,2,3,4]` and two
    exploratory rows (`hstgnn_D` vs `hstgnn_C`; `p5_M2_D_r1` vs `hstgnn_D`, regimes `[""]`, reconstructions `[1]`); run
    `arms_report`, `baseline_report`, `hydro_errors` (v5).

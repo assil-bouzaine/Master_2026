@@ -39,11 +39,19 @@ re-selection 09:13 UTC. Both tunings are complete (`results/v5/hstgnn_{C,D}_tuni
 rf 156, 619 epochs; 3-seed validation median NSE 0.527), D trial 17 (width 64, rf 156, 691 epochs; 0.557). Balance 34.90
 units (the black box cost ≈ 43, not ≈ 28).
 
-**Running now:** the finals, session **`r4bbf`** (Colab L4, Intel Xeon host; unit `colab-launch-r4bbf`, watcher pulls
-every 15 min, deadline 7 h → ≈ 22:37 UTC): `hstgnn:C hstgnn:D`, 5 seeds each, bf16, on **the same pinned bundle as the
-tuning** (`results/_colab_cli/r4bbf/gpu_bundle.zip`, md5 654bbf32…; the final-fit step is identical at HEAD), tuning
-folders restored. Started 15:39:51 UTC; expected C ≈ 1 h, D ≈ 2.5 h → **end ≈ 19:15 UTC** (≈ 10 units). The L4 answered
-HTTP 503 twice before the allocation (15:35 UTC).
+**Running now (≈ 20:00 UTC): R5.3's black-box half, session `r5bb`** (Colab L4, unit `colab-launch-r5bb`, bundle pinned
+from clean `89a2f05`, restore folder with both final folders; watcher every 15 min, deadline 6 h → ≈ 01:41 UTC; started
+19:41 UTC; expected 2–3.5 h → **end ≈ 21:45–23:15 UTC**). Balance 24.71 units at 19:30 UTC. When it ends ("final pull
+done", "stop exit 0" in `results/_colab_cli/r5bb/watch.log`; the importer copies `r5_xai/`): `PYTHONIOENCODING=utf-8
+PFE_DATASET=v5 .venv/bin/python -m src.explain.r5_xai report` → `docs/xai_benchmark_v5.md` and its two figures → Gate R5
+criterion 3 and **Gate R5's verdict** (`docs/gate_r5_checklist.md`, plan v3 §9 item 11's rule: the black box passes the
+randomisation check if its trained-vs-shuffled median rank correlation is below its between-seed one). Then Gate R6:
+`tests.test_dashboard` (official run), `src.dashboard.offline` (regenerate with the black-box rows), then **Assil opens
+`reports/dashboard_offline/index.html` once with the browser in offline mode**.
+
+**The black box is done** (`r4bbf`, 15:39–19:30 UTC, ≈ 10 units; step 16 note, last section): validation NSE C 0.497,
+D 0.581; drought C 0.222, D 0.062. Item 14 (exploratory): D vs C on the black box +0.101 [+0.049, +0.206], hybrid vs black
+box −0.144 [−0.245, +0.126], both undecided. Reports regenerated (`222aecd`).
 
 **Done this session (committed):** T134 reviewed and committed (`9937b89`; open point 3 amended: a frozen row stays only
 where a frozen prediction depends on it, so the partial river weeks after each freeze come from the pull; step 16 note);

@@ -123,7 +123,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 | Step | Task | Owner | Status |
 |---|---|---|---|
 | 7.1 | Score frozen v4 and v5 on the weeks observed after the v5 freeze | C | 🔄 rules fixed before any post-freeze week was pulled (plan v3 §9 item 13, `777d695`; Assil: pull as soon as Gate R6 passes, ≥ 4 post-freeze weeks); code ✅ (T133, `0c8b88f`); ✅ fixes T134 (neon, 2026-12-17; reviewed and committed 2026-12-18: frozen calendar-year denominators in the seasonal drinking-water spread; the merge keeps a frozen row only where a frozen prediction depends on it, so the partial river weeks after each freeze come from the pull; the project's climatology as skill reference; real-data replays v5 1.2e-5 m, v4 6.0e-6 m); the pull and scoring after Gate R6 |
-| 7.2 | Full test gate from cold start; tag `thesis-technical-freeze` | C | ⬜ |
+| 7.2 | Full test gate from cold start; tag `thesis-technical-freeze` | C | 🔄 pre-check 2026-12-18 (`2ed72e0`): the runner tested v4 on every module until then; now `--dataset` (default v5) with per-module declarations (18 modules check frozen v4 artefacts and run under v4; `test_explain_report` excluded: the v4 graph release is stale on this branch by design); 4 stale tests fixed (one could have written the real `dataset_v5/meta.json`), ontology docs regenerated for 0.13.0; result 119 pass, 1 excluded, 0 fail on a dirty tree. The gate's run after R7.1, from a clean tree |
 
 ## 4. Compute plan
 

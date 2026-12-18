@@ -65,6 +65,14 @@ if DATASET >= "v5":
 # selected on v3 (docs/analysis_plan.md §5), not the untuned defaults or the tuned LightGBM
 # with its own-climatology input
 NOT_RERUN = {"lgbm_tuned", "lstm", "stgnn_distance", "taccari"} if DATASET >= "v4" else set()
+NOT_RERUN_WHY = "only the configurations selected on v3 are re-run, `docs/analysis_plan.md` §5"
+if DATASET >= "v5":
+    # v5 plan R4.1 (T105, T107): the reference and the tuned baselines are re-run on v5; the historical Pastas fits,
+    # the own-climatology LightGBM sensitivity, EA-LSTM (an explicit choice, colab_run.V5_STEPS), LightGBM's forecast
+    # and the ensemble (one of its members, stgnn_distance, is not re-run) stay v4 rows.
+    NOT_RERUN |= {"pastas_seasonal_canal", "pastas_wellmodel", "lgbm_sim", "ealstm_tuned", "ensemble_sim", "lgbm_fc"}
+    NOT_RERUN_WHY = ("v5 plan R4.1 re-runs the Pastas reference, LightGBM, the LSTM, the two ST-GNNs, the black box "
+                     "and Chronos-2; the other rows stay v4's, `docs/results_baselines_v4.md`")
 # RQ1 regimes (docs/analysis_plan.md section 4) of the tuned models: run-name suffixes
 REGIME_MODELS = [("lgbm_noclim", "LightGBM"), ("lstm", "LSTM"),
                  ("ealstm", "EA-LSTM"),
@@ -438,8 +446,8 @@ def main():
         "KGE'' = Tang et al. 2021 (datum-free). See `docs/analysis_plan.md`.\n",
         "## Main table\n", fmt(t).to_markdown(index=False), "",
         ("**Not run yet** (rows missing above): " + "; ".join(missing) + ".\n") if missing else "",
-        *([f"**Not re-run on {DATASET}** (only the configurations selected on v3 are re-run, "
-           "`docs/analysis_plan.md` §5): " + "; ".join(not_rerun) + ".\n"] if not_rerun else []),
+        *([f"**Not re-run on {DATASET}** ({NOT_RERUN_WHY}): " + "; ".join(not_rerun) + ".\n"]
+          if not_rerun else []),
         "## Drought-phase NSE by aquifer group (number of core wells)\n",
         fmt(g).to_markdown(index=False), "",
         f"## Significance against the hydrology reference ({REFERENCE})\n",

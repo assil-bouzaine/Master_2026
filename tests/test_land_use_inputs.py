@@ -19,6 +19,9 @@ checks before packaging", and never let cached seeds of other land-use inputs be
    land-use columns are exactly the ones the current index gives; its other columns equal
    the base panel.
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import argparse
 import hashlib
 import json

@@ -5,19 +5,28 @@ section 14). Results go to results/_tests/<UTC timestamp>_<git short hash>.json,
 with a full .log for each module beside it. Some modules contain small synthetic
 test fits. These are allowed on the laptop; no module may train a project model.
 
-    PYTHONIOENCODING=utf-8 .venv/bin/python scripts/run_tests.py --jobs 1
+    PYTHONIOENCODING=utf-8 .venv/bin/python scripts/run_tests.py --jobs 1            # every module on v5
+    PYTHONIOENCODING=utf-8 .venv/bin/python scripts/run_tests.py --dataset v4      # the v4 suite of record
     PYTHONIOENCODING=utf-8 .venv/bin/python scripts/run_tests.py --only routing response
 
 Names may be short (routing), file stems (test_routing), full module names
 (tests.test_routing), or paths (tests/test_routing.py). --skip takes the same names.
 --quick skips SLOW even when a slow module is named by --only. Unknown names and
 an empty selection are errors, so a typo cannot silently give a passing run.
+
+A module may declare, as a top-level line read here as text (never imported):
+    RUN_TESTS_DATASET = "v4"            # the dataset it tests (default: --dataset)
+    RUN_TESTS_EXCLUDE = "<reason>"      # it cannot run on this branch; the reason says why and
+                                        # where it was verified (recorded as "excluded")
+On the v5 branch (2026-12-18, R7.2) the modules that test frozen v4 artefacts declare v4, and
+the few that need v4's graph release (stale here by design: the ontology moved on) are excluded.
 """
 import argparse
 import json
 import math
 import os
 import platform
+import re
 import signal
 import subprocess
 import sys
@@ -60,6 +69,10 @@ def arguments(argv=None):
                         help="deadline for each module (default: 1800 seconds)")
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1,
                         help="simultaneous modules (default: 1; maximum: 2)")
+    # Every module gets this PFE_DATASET (the environment's own value is ignored, so a run is reproducible). The
+    # runner pinned v4 until 2026-12-18; on the v5 branch the dataset of record is v5 (R7.2, docs/v5_plan.md).
+    parser.add_argument("--dataset", choices=("v4", "v5"), default="v5",
+                        help="PFE_DATASET given to every module (default: v5)")
     args = parser.parse_args(argv)
     discovered = sorted(p.stem for p in (ROOT / "tests").glob("test_*.py") if p.is_file())
 
@@ -121,6 +134,7 @@ class Running:
     started: float
     log_path: Path
     log: BinaryIO
+    dataset: str
 
 
 def kill_module(process):
@@ -139,18 +153,38 @@ def module_result(module, started, log_path, status, exit_code):
     return {"module": module, "command": [sys.executable, "-m", f"tests.{module}"],
             "status": status, "exit_code": exit_code,
             "seconds": round(time.perf_counter() - started, 3),
-            "tail": output_tail(log_path), "log": str(log_path.relative_to(ROOT))}
+            "tail": output_tail(log_path) if log_path else [],
+            "log": str(log_path.relative_to(ROOT)) if log_path else None}
+
+
+DECLARATION = re.compile(r"""^RUN_TESTS_(DATASET|EXCLUDE)\s*=\s*(["'])(.+?)\2\s*(?:#.*)?$""", re.M)
+
+
+def declarations(module):
+    """A module's own run settings (see the module docstring); read as text, never imported."""
+    text = (ROOT / "tests" / f"{module}.py").read_text(encoding="utf-8")
+    found = {key.lower(): value for key, _, value in DECLARATION.findall(text)}
+    if found.get("dataset") not in (None, "v4", "v5"):
+        raise SystemExit(f"{module}: RUN_TESTS_DATASET must be v4 or v5, got {found['dataset']!r}")
+    return found
 
 
 def run_modules(selected, run_id, args, record):
     """Poll at most two independent processes; keep output in separate files."""
     pending, active = deque(selected), []
-    env = {**os.environ, "PFE_DATASET": "v4", "PYTHONIOENCODING": "utf-8",
-           "PYTHONUNBUFFERED": "1"}
+    base_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
     try:
         while pending or active:
             while pending and len(active) < args.jobs:
                 name = pending.popleft()
+                declared = declarations(name)
+                if "exclude" in declared:
+                    print(f"Excluding {name}: {declared['exclude']}", flush=True)
+                    record({**module_result(name, time.perf_counter(), None, "excluded", None),
+                            "reason": declared["exclude"]})
+                    continue
+                dataset = declared.get("dataset", args.dataset)
+                env = {**base_env, "PFE_DATASET": dataset}
                 log_path = ROOT / "results" / "_tests" / f"{run_id}_{name}.log"
                 log = log_path.open("xb")
                 started = time.perf_counter()
@@ -163,9 +197,9 @@ def run_modules(selected, run_id, args, record):
                 except OSError as error:
                     log.write(f"Could not start module: {error}\n".encode("utf-8"))
                     log.close()
-                    record(module_result(name, started, log_path, "fail", None))
+                    record({**module_result(name, started, log_path, "fail", None), "dataset": dataset})
                     continue
-                active.append(Running(name, process, started, log_path, log))
+                active.append(Running(name, process, started, log_path, log, dataset))
             for item in active[:]:
                 code = item.process.poll()
                 timed_out = code is None and time.perf_counter() - item.started >= args.timeout
@@ -176,7 +210,8 @@ def run_modules(selected, run_id, args, record):
                     item.log.close()
                     active.remove(item)
                     status = "timeout" if timed_out else ("pass" if code == 0 else "fail")
-                    record(module_result(item.module, item.started, item.log_path, status, code))
+                    record({**module_result(item.module, item.started, item.log_path, status, code),
+                            "dataset": item.dataset})
             if active:
                 time.sleep(0.05)
     finally:
@@ -201,7 +236,8 @@ def print_summary(report, path):
         print(f"{row['module']:<{width}}  {row['status']:<7}  "
               f"{str(row['exit_code']):>5}  {row['seconds']:>10.3f}")
     print(f"\n{report['counts']['pass']} passed; {report['counts']['fail']} failed; "
-          f"{report['counts']['timeout']} timed out; {len(report['skipped'])} skipped; "
+          f"{report['counts']['timeout']} timed out; {report['counts']['excluded']} excluded (declared); "
+          f"{len(report['skipped'])} skipped; "
           f"{len(report['not_run'])} not run. Total: {report['seconds']:.3f} s")
     print(f"Results: {path.relative_to(ROOT)}", flush=True)
     if report["git_state_changed"]:
@@ -219,7 +255,8 @@ def main(argv=None):
     report = {"schema_version": 1, "started_at": started.isoformat(), "finished_at": None,
               **metadata, "python_version": platform.python_version(),
               "python_executable": sys.executable, "argv": sys.argv if argv is None else argv,
-              "environment": {"PFE_DATASET": "v4", "PYTHONIOENCODING": "utf-8",
+              "environment": {"PFE_DATASET": args.dataset + " (modules may declare another)",
+                              "PYTHONIOENCODING": "utf-8",
                               "PYTHONUNBUFFERED": "1"},
               "jobs": args.jobs, "timeout_seconds": args.timeout, "quick": args.quick,
               "slow_modules": sorted(SLOW), "discovered": discovered, "selected": selected,
@@ -232,7 +269,7 @@ def main(argv=None):
         done = {row["module"] for row in report["results"]}
         report["not_run"] = [name for name in selected if name not in done]
         report["counts"] = {status: sum(row["status"] == status for row in report["results"])
-                            for status in ("pass", "fail", "timeout")}
+                            for status in ("pass", "fail", "timeout", "excluded")}
         save_results(path, report)
 
     def record(row):

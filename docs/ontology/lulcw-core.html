@@ -618,14 +618,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/core/0.12.0">https://w3id.org/lulcw/core/0.12.0</a>
+              <a href="https://w3id.org/lulcw/core/0.13.0">https://w3id.org/lulcw/core/0.13.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.12.0</p></dd>
+            <dd><p>0.13.0</p></dd>
           </div>
           <div>
             <dt>
@@ -697,6 +697,9 @@
         <div class="hierarchy">
           <ul class="hierarchy">
             <li>
+              <a href="#AdministrativeArea">administrative area</a>
+            </li>
+            <li>
               <a href="#AnswerStatus">answer status</a>
             </li>
             <li>
@@ -738,6 +741,52 @@
           </ul>
         </div>
         <h3 id="class-definitions">Class Definitions</h3>
+        <div class="property entity" id="AdministrativeArea">
+          <h3>administrative areacirconscription administrative
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#AdministrativeArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A territorial administrative unit (such as a commune, municipality or governorate) identified by a national register code, used to anchor administrative context such as water-use restrictions without conflating it with a hydrogeological unit.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.opengis.net/ont/geosparql#Feature">geo:Feature</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#inAdministrativeArea">in administrative area</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="AnswerStatus">
           <h3>answer statusstatut de réponse
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -1027,6 +1076,27 @@
                   <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#absenceCoverageEnd">absence-coverage end</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#absenceCoverageStart">absence-coverage start</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
               </td>
             </tr>
             <tr>
@@ -1526,6 +1596,9 @@
               <a href="#role">has role</a>
             </li>
             <li>
+              <a href="#inAdministrativeArea">in administrative area</a>
+            </li>
+            <li>
               <a href="#inRelease">in release</a>
             </li>
             <li>
@@ -1819,6 +1892,44 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="inAdministrativeArea">
+          <h3>in administrative areadans la circonscription administrative
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#inAdministrativeArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The administrative area (e.g. commune) in which a monitoring point, abstraction facility or feature is located according to its register record.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#AdministrativeArea">administrative area</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="inRelease">
           <h3>in releasedans la version
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -1982,6 +2093,98 @@
       </div>
       <div class="section" id="datatypeproperties">
         <h2>Datatype Properties</h2>
+        <div class="property entity" id="absence-coverageend">
+          <h3>absence-coverage endfin de couverture d'absence
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#absenceCoverageEnd</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Last calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; after this date, absence is unknown and never reported as none.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#DataRelease">data release</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="absence-coveragestart">
+          <h3>absence-coverage startdébut de couverture d'absence
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#absenceCoverageStart</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>First calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; before this date, absence is unknown and never reported as none.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#DataRelease">data release</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="reason">
           <h3>reasonraison
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -3478,6 +3681,98 @@
       </div>
       <div class="section" id="functionalproperties">
         <h2>Functional Properties</h2>
+        <div class="property entity" id="absence-coverageend">
+          <h3>absence-coverage endfin de couverture d'absence
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#absenceCoverageEnd</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Last calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; after this date, absence is unknown and never reported as none.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#DataRelease">data release</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="absence-coveragestart">
+          <h3>absence-coverage startdébut de couverture d'absence
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#absenceCoverageStart</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>First calendar date (inclusive) for which the absence of an event record in a data release is evidence that no event occurred; before this date, absence is unknown and never reported as none.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#DataRelease">data release</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="assessmentStatus">
           <h3>has assessment statusa pour statut d'évaluation
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -3848,6 +4143,44 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#DerivationRule">derivation rule</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="The ontology module or country profile of the LULC-Water network that declares this term. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/core">LULC-Water core module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="inAdministrativeArea">
+          <h3>in administrative areadans la circonscription administrative
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#inAdministrativeArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The administrative area (e.g. commune) in which a monitoring point, abstraction facility or feature is located according to its register record.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#AdministrativeArea">administrative area</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -4456,6 +4789,9 @@
           </h5>
           <ul class="second">
             <li style="margin-left:10px;">
+              <a href="#AdministrativeArea">administrative areacirconscription administrative</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#AnswerStatus">answer statusstatut de réponse</a>
             </li>
             <li style="margin-left:10px;">
@@ -4529,6 +4865,9 @@
               <a href="#evidenceKind">has evidence kinda pour nature de preuve</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#inAdministrativeArea">in administrative areadans la circonscription administrative</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#inRelease">in releasedans la version</a>
             </li>
             <li style="margin-left:10px;">
@@ -4549,6 +4888,12 @@
           <ul class="second">
             <li>
               <a href="#MD5checksum">MD5 checksumsomme MD5</a>
+            </li>
+            <li>
+              <a href="#absence-coverageend">absence-coverage endfin de couverture d'absence</a>
+            </li>
+            <li>
+              <a href="#absence-coveragestart">absence-coverage startdébut de couverture d'absence</a>
             </li>
             <li>
               <a href="#chainage(m)">chainage (m)abscisse (m)</a>
@@ -4700,6 +5045,12 @@
               <a href="#MD5checksum">MD5 checksumsomme MD5</a>
             </li>
             <li>
+              <a href="#absence-coverageend">absence-coverage endfin de couverture d'absence</a>
+            </li>
+            <li>
+              <a href="#absence-coveragestart">absence-coverage startdébut de couverture d'absence</a>
+            </li>
+            <li>
               <a href="#assessmentStatus">has assessment statusa pour statut d'évaluation</a>
             </li>
             <li>
@@ -4725,6 +5076,9 @@
             </li>
             <li>
               <a href="#evaluatedRule">evaluated rulerègle évaluée</a>
+            </li>
+            <li>
+              <a href="#inAdministrativeArea">in administrative areadans la circonscription administrative</a>
             </li>
             <li>
               <a href="#lengthonoutcrop(m)">length on outcrop (m)longueur sur l'affleurement (m)</a>
@@ -4812,7 +5166,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-core.ttl</code> (SHA-256 <code>59bc9f68ea37</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-core.ttl</code> (SHA-256 <code>19a4eced82ae</code>).</p>
 <div class="property entity" id="AnswerStatusScheme">
 <h3>AnswerStatusScheme</h3>
 <table>

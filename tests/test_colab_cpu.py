@@ -199,7 +199,9 @@ def test_pull(root):
 def test_restore(root):
     inputs, state, work, results = (root / name for name in ("inputs", "state", "work", "results"))
     inputs.mkdir(parents=True)
-    archived = local.CPU_RESULTS / "fixture"
+    # The remote restore reads results_cpu/<PFE_DATASET> (kaggle_cpu_run.DATASET), so the fixture follows it;
+    # local.CPU_RESULTS is the v4 default path and made this check fail on v5 (2026-12-18).
+    archived = Path("results_cpu") / remote.DATASET / "fixture"
     with zipfile.ZipFile(inputs / "state.zip", "w") as archive:
         for name in ("zip_only", "zip_then_input", "all_three"):
             archive.writestr((archived / name).as_posix(), "state.zip")
@@ -219,12 +221,18 @@ def test_pins(root):
     inputs, code, pins = (root / name for name in ("inputs", "code", "pins"))
     inputs.mkdir(parents=True)
     code.mkdir()
-    (code / "requirements.txt").write_text("numpy==1.0\npandas==2.0  # pin\nunrelated==3.0\n")
+    # On v5 the runner also installs and checks PyG and Optuna (and torch from the wheels): pins and printed
+    # versions for them too (2026-12-18: the fixture predated v5).
+    v5 = remote.DATASET == "v5"
+    extra = {"torch_geometric": "2.8.1", "optuna": "4.0", "torch": "2.0"} if v5 else {}
+    (code / "requirements.txt").write_text("numpy==1.0\npandas==2.0  # pin\nunrelated==3.0\n"
+                                           + "".join(f"{k}=={v}\n" for k, v in extra.items()))
     wheel = inputs / "fixture.whl"
     wheel.touch()
     assert remote.PINNED == local.PINNED
     output = [subprocess.CompletedProcess([], 0, "", ""),
-              subprocess.CompletedProcess([], 0, "numpy==1.0\npandas==2.0\n", "")]
+              subprocess.CompletedProcess([], 0, "numpy==1.0\npandas==2.0\n"
+                                          + "".join(f"{k}=={v}\n" for k, v in extra.items()), "")]
 
     def install_command(online):
         with (patch.dict(os.environ, {"PIP_ONLINE": online}), patch.multiple(
@@ -238,7 +246,9 @@ def test_pins(root):
             return pip.args[0]
 
     command = [sys.executable, "-m", "pip", "install"]
-    assert install_command("1") == [*command, "--target", str(pins), "--upgrade", "numpy==1.0", "pandas==2.0"]
+    online_extra = ["torch_geometric==2.8.1", "optuna==4.0"] if v5 else []
+    assert install_command("1") == [*command, "--target", str(pins), "--upgrade", "numpy==1.0", "pandas==2.0",
+                                    *online_extra]
     assert install_command("0") == [*command, "-q", "--no-index", "--no-deps", "--upgrade", "--target", str(pins), str(wheel)]
     print("  6. Online pip gets the two matching pins and Kaggle keeps its offline wheel command.")
 
@@ -274,16 +284,17 @@ def test_v5_pins(root):
     """Install the v5 encoder dependency on Colab and fail before dispatch if it cannot import."""
     code = root / "code"
     code.mkdir(parents=True)
-    (code / "requirements.txt").write_text("numpy==1.0\ntorch_geometric==2.8.1\n")
+    # Optuna joined the v5 install on 2026-11-28 (the tuners); the fixture follows since 2026-12-18.
+    (code / "requirements.txt").write_text("numpy==1.0\ntorch_geometric==2.8.1\noptuna==4.0\n")
     output = [subprocess.CompletedProcess([], 0, "", ""),
-              subprocess.CompletedProcess([], 0, "numpy==1.0\ntorch_geometric==2.8.1\n", "")]
+              subprocess.CompletedProcess([], 0, "numpy==1.0\ntorch_geometric==2.8.1\noptuna==4.0\n", "")]
     with (patch.dict(os.environ, {"PIP_ONLINE": "1"}),
           patch.multiple(remote, CODE=code, PINS=root / "pins", DATASET="v5", CHECKED=["numpy"]),
           patch.object(remote, "log"), patch.object(subprocess, "run", side_effect=output) as run):
         remote.install()
         install, check = run.call_args_list
-        assert install.args[0][-2:] == ["numpy==1.0", "torch_geometric==2.8.1"]
-        assert "import torch, torch_geometric, src.models.hybrid_gnn" in check.args[0][2]
+        assert install.args[0][-3:] == ["numpy==1.0", "torch_geometric==2.8.1", "optuna==4.0"]
+        assert "import torch, torch_geometric, optuna, src.models.hybrid_gnn" in check.args[0][2]
         assert check.kwargs["env"]["PFE_DATASET"] == "v5"
     output[1] = subprocess.CompletedProcess([], 1, "numpy==1.0\n", "no torch_geometric")
     with (patch.dict(os.environ, {"PIP_ONLINE": "1"}),
@@ -295,7 +306,7 @@ def test_v5_pins(root):
             assert "torch_geometric missing" in str(error) and "no torch_geometric" in str(error)
         else:
             raise AssertionError("v5 must fail before dispatch when PyG is missing")
-    print(" 10. v5 Colab installs the PyG pin and checks torch, PyG and Hybrid-GNN before dispatch.")
+    print(" 10. v5 Colab installs the PyG and Optuna pins and checks torch, PyG, Optuna and Hybrid-GNN before dispatch.")
 
 
 def test_slim_bundle(root):
@@ -377,7 +388,9 @@ def test_gpu_bundle(root):
                                    "ROOT = Path(__file__).resolve().parents[1]\n"
                                    "DATASET = 'v4'\nPROCESSED = ROOT / 'data' / 'processed'\n"
                                    "DATASET_DIR = ROOT / 'data' / 'processed' / 'dataset_v4'\n"
-                                   "RAW = ROOT / 'data' / 'raw'\nRESULTS_DIR = ROOT / 'results' / 'v4'\n")
+                                   "RAW = ROOT / 'data' / 'raw'\nRESULTS_DIR = ROOT / 'results' / 'v4'\n"
+                                   # make_gpu_bundle imports INTERIM since the R2.1/R2.3 inputs (2026-12-18 fix)
+                                   "INTERIM = ROOT / 'data' / 'interim'\n")
     ordinary = ("panel.parquet", "panel_f25.parquet", "panel_f50.parquet")
     for name in (*ordinary, "panel_lu_on.parquet"):
         (cache / name).touch()

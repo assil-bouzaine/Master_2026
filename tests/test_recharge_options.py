@@ -4,6 +4,9 @@ Run with PFE_DATASET=v4 python -m tests.test_recharge_options. The checks use th
 v4 cache and export. They stop at the model's fitting entry point and use a
 fixed initialization to compare predictions without fitting.
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import json
 import subprocess
 import sys
@@ -97,7 +100,12 @@ def test_bit_identity():
                     folder / "old", options, old_response, old_routing.routed_inputs)
                 new, after, config_after, schema_after = prepare_run(folder / "new", options)
                 assert_identical(new, old, f"{label} routing")
-                assert config_after == config_before and schema_after == schema_before, label
+                # T104 (2026-12-03) added --pre-record, whose default "zero" keeps the v4 behaviour; the historical
+                # config has no such key, so compare without it when it holds that default (2026-12-18).
+                later = json.loads(config_after)
+                if later.get("pre_record") == "zero" and "pre_record" not in json.loads(config_before):
+                    del later["pre_record"]
+                assert later == json.loads(config_before) and schema_after == schema_before, label
                 assert "DRAINC" not in after.args[1]["X"]
                 assert_identical(after.args[1], before.args[1], f"{label} model arrays")
                 for key in ("train_mask", "es_wells"):

@@ -1077,3 +1077,42 @@ The black box's settings are chosen for both graphs, and its last step, the five
 on exactly the code that chose them. The post-freeze check (R7.1) is now ready for the real pull: the past replays to
 within 0.01 mm, and the new weeks get complete, identical inputs for the old and the new model, so the comparison between
 them is fair.
+
+### R7.2 pre-check: the whole test suite on the v5 branch (2026-12-18)
+**What was done.** The first full run since 2026-11-21 (the R7.2 gate needs every module green; nothing is tagged yet).
+- **The runner pinned v4.** `scripts/run_tests.py` gave every module `PFE_DATASET=v4` (written in the v4 era), so a full
+  run on this branch tested v4. It now takes `--dataset` (default v5), and a module may declare, as a line the runner
+  reads as text, `RUN_TESTS_DATASET = "v4"` (it checks frozen v4 artefacts) or `RUN_TESTS_EXCLUDE = "<reason>"`; the
+  report records each module's dataset and every exclusion with its reason.
+- **First full run on v5** (120 modules, 65 min): 97 pass, 23 fail. Triage, each failure rerun under v4:
+  - *18 modules test frozen v4 artefacts* (`results/v4`, v4 caches and exports: the v4 arms report, explanations,
+    ladder and Phase 4 tables): they pass under v4 and now declare it.
+  - *1 exclusion:* `test_explain_report` reads v4's graph release, stale on this branch by design (the ontology moved on
+    for v5; the v4 graph stays frozen at `phase4-v1-frozen`); unchanged since T57 (2026-11-24), where it passed.
+  - *Real fixes:* `test_dataset_v5_audit`: T133's builder refactor reads `VERSIONS` and writes to `DATASET_DIR`, but the
+    mocked test patched `CFG` and `OUT`, so the mocked build ran into the canal-basin step and, past it, would have
+    written the real `data/processed/dataset_v5/meta.json`; it now patches both (checked: the real files keep their
+    Gate R1 dates). `test_colab_cpu`: three stale fixtures (the restore path fixed at v4; v5's install also pins PyG and,
+    since 2026-11-28, Optuna; the bundle check's stub config lacked `INTERIM`). `test_replay`: defaults to each version's
+    Pastas reference; v5's replays to 2 × 10⁻¹² m, while v4's fits now differ by up to 1.2 mm from 2023 on, because Pastas
+    reads the daily SAFRAN cache, which took Météo-France's republished 2023+ values in R1 (v4's stored predictions stay
+    the record; R7.1 uses no Pastas run). `test_ontology_docs`: the pyLODE pages dated from 0.12.0; regenerated for 0.13.0
+    (10 pages, `--check` passes). Two v4 modules: `test_recharge_options` (T104's informational `pre_record` key in the run
+    config; the fingerprint is unchanged) and `test_replay_response` (the z replay judged in metres, as plan v3 §9 items
+    9–10 state tolerances: `p4_B2_D_r1`, fitted on Colab's AMD CPUs, differs by 9 × 10⁻⁵ in z, 6 × 10⁻⁶ m).
+  - Rerun of the 23 with the new runner: 22 pass, 1 excluded. With the 97: **119 pass, 1 excluded, 0 fail** (pre-check on a
+    dirty tree; the gate's run comes from a clean tree at R7.2).
+- **Missing skills, found while reading the black box's first scores:** 28 v5 run folders had no drought skill against
+  climatology (the GPU baselines, Chronos-2 and the 8 RQ2 runs of `r4m4`, imported on 2026-12-07 before the climatology
+  run existed, 23:53 UTC). Rescored with `src.models.evaluate`: every other metric identical, 24,048 skill values
+  filled. `arms_report` scores its contrasts itself, so `docs/results_arms_v5.md` was never affected; the baseline
+  report's skill columns fill on its next regeneration.
+- **The black box's GPU fits are not bitwise reproducible:** the same seed and settings gave arm C validation median NSE
+  0.492 / 0.554 / 0.447 for seeds 0–2 in the finals, against 0.591 / 0.468 / 0.523 in the tuning's re-selection (bf16,
+  sparse aggregation with atomic adds, 619 epochs). The run-to-run spread is of the order of the between-seed spread, so
+  the contrasts rest on the saved checkpoints and 5-seed means, and the R5.3 replay checks the saved models, not refits.
+
+**In plain words.** The tests now check the version the thesis uses: the new version's code is checked on its own data,
+and the old version's frozen results are still checked against what they were. Four tests were really out of date and
+one of them could have overwritten a real file in a future run; those are fixed. The black box cannot be retrained to the
+same numbers on a GPU, which is why every result about it uses the saved models.

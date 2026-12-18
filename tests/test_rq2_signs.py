@@ -6,6 +6,9 @@ Known gains check rates, strict majorities, zero, medians and no-rule slots.
 The frozen hard runs must respect the constrained signs in every start and
 fold. A failure is a finding to investigate, rather than a reason to filter.
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import json
 import tempfile
 import time

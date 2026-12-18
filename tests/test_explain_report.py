@@ -19,6 +19,10 @@
 4. ``write_report`` and CLI smoke checks using temporary paths only (never writing into ``docs/``).
 """
 from __future__ import annotations
+# scripts/run_tests.py does not run this module on the v5 branch (2026-12-18, R7.2): it reads v4's graph
+# release, stale here by design (the ontology moved on for v5; the v4 graph stays frozen, tag
+# phase4-v1-frozen). Run it at that tag to check the v4 explanations.
+RUN_TESTS_EXCLUDE = "reads the v4 graph release, stale on the v5 branch by design (ontology past 0.8.0); module unchanged since 4bae417, where it passed under v4 (T57 review, 2026-11-24)"
 
 from contextlib import redirect_stdout
 import io

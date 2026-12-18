@@ -5,6 +5,9 @@
 Rebuild twice with the CLI, check every cell and command against main_table(),
 and compile all three fragments together when a LaTeX compiler is available.
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import math
 from pathlib import Path
 import re

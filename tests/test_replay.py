@@ -1,5 +1,6 @@
 """Inference replay of the Pastas reference: params.csv reproduces the stored predictions.
 
+    PFE_DATASET=v5 python -m tests.test_replay [run]      # default: pastas_seasonal_canal_trainobs_beststart
     PFE_DATASET=v4 python -m tests.test_replay [run]      # default: pastas_seasonal_canal
 
 Third review (docs/review_codex_2026-10-24.md §7): "a small cold rebuild and inference-replay
@@ -9,6 +10,12 @@ of src.models.pastas_baseline (nothing is solved) and simulating with those para
 give the stored weekly predictions. This is what lets the frozen reference be extended to
 weeks observed after the freeze (docs/analysis_plan.md §11). Checked on three core wells
 chosen by rule (first, middle and last fitted core well by code), to 1e-6 m.
+
+The default run is each version's reference: v5's Pastas reference (training heads only, best start). Pastas reads
+the daily SAFRAN cache (data/raw/safran), not the dataset's weekly table, and that cache took Météo-France's
+republished 2023+ values in R1 (2026-11-25; 0.01-0.17 % of totals): v5 was built and fitted on them (replay
+2e-12 m on 2026-12-18), while v4's fits predate them, so v4's replays differ by up to about 1 mm from 2023 on
+(1.17e-3 m at CARSTE) and v4's stored predictions stay the record.
 """
 import json
 import sys
@@ -16,6 +23,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from src.config import DATASET
 from src.dataset.load import _pumping_near_wells
 from src.dataset.pumping import canal_series, seasonal_drinking_water
 from src.models.evaluate import DS, RESULTS
@@ -24,7 +32,8 @@ from src.models.pastas_baseline import build_model, daily_forcing, weekly_to_dai
 TOL_M = 1e-6
 
 
-def main(run="pastas_seasonal_canal"):
+def main(run=None):
+    run = run or ("pastas_seasonal_canal_trainobs_beststart" if DATASET >= "v5" else "pastas_seasonal_canal")
     variant = run.split("_trainobs")[0].split("_start")[0]
     assert variant in ("pastas_seasonal_canal", "pastas_canal", "pastas_seasonal", "pastas"), \
         f"replay covers the single-stress variants, not {variant}"

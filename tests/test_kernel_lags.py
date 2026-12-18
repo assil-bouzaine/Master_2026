@@ -6,6 +6,9 @@ Read saved parameters to check the review's PONT example without refitting.
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python -m tests.test_kernel_lags
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory

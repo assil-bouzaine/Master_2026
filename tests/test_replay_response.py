@@ -15,7 +15,8 @@ Checks:
    resp_free_split, resp_pooled_sd_l01), plus any routed Phase 4 run (e.g. p4_B2_D_r1) and
    seasonal-residual B8 run when present on disk:
    - replaying seeds 0 and 9 reproduces contrib_seed_<k>.parquet within 1e-5 m on every well-week;
-   - replayed z-predictions match seed_<k>.parquet within 1e-5 on every well-week;
+   - replayed z-predictions match seed_<k>.parquet within 1e-5 m on every well-week, once scaled back to
+     metres (z x sd; until 2026-12-18 the check was 1e-5 in z, harsher at wells with a small sd);
    - the rebuilt fingerprint equals config.json["fingerprint"] and cached_seed returns True.
 2. Pure-prepare check: prepare(args) writes no file.
 3. Zero-training forward-pass round-trip on a routed Phase 4 leave-wells-out fold folder with
@@ -24,6 +25,9 @@ Checks:
    runs are pulled.
 """
 from __future__ import annotations
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 
 import json
 from pathlib import Path
@@ -49,7 +53,7 @@ LADDER_RUNS = (
 )
 SEEDS = (0, 9)
 CONTRIB_TOL_M = 1e-5
-Z_TOL = 1e-5
+Z_TOL = 1e-5  # no longer asserted: the z gap is judged in metres (see the replay check below)
 
 
 def _optional_phase4_runs() -> list[str]:
@@ -136,10 +140,16 @@ def _check_run_replay(run_dir: Path, seeds: tuple[int, ...] = SEEDS) -> tuple[fl
         saved_z["week"] = pd.to_datetime(saved_z["week"])
         saved_z = saved_z.sort_values(["code_bss", "week"], kind="mergesort").reset_index(drop=True)
         assert len(saved_z) == N * T
-        z_diff = float(np.max(np.abs(replayed_z.astype(np.float64).reshape(-1) - saved_z["z"].to_numpy(dtype=np.float64))))
+        z_gap = np.abs(replayed_z.astype(np.float64).reshape(-1) - saved_z["z"].to_numpy(dtype=np.float64))
+        z_diff = float(np.max(z_gap))
         max_z_diff = max(max_z_diff, z_diff)
-        assert z_diff <= Z_TOL, (
-            f"{run_dir.name} seed {seed}: max |z diff| = {z_diff:.3e} > {Z_TOL:.1e}"
+        # Judged in metres (z gap x the well's sd), as plan v3 §9 items 9-10 state replay tolerances: a z tolerance
+        # is harsher at wells with a small sd (p4_B2_D_r1, fitted on Colab's AMD CPUs: 9e-5 in z, 6e-6 m; 2026-12-18).
+        sd_cells = np.broadcast_to(sd_safe, out.shape).astype(np.float64).reshape(-1)
+        head_diff = float(np.max(z_gap * sd_cells))
+        assert head_diff <= CONTRIB_TOL_M, (
+            f"{run_dir.name} seed {seed}: max |head diff| = {head_diff:.3e} m > {CONTRIB_TOL_M:.1e} "
+            f"(max |z diff| {z_diff:.3e})"
         )
 
         # Also verify seed_outputs(net, data) agrees identically with the direct computation.

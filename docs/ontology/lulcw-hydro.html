@@ -468,6 +468,28 @@
     ]
   },
   {
+    "@id": "https://w3id.org/lulcw#PairTypeScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:PairType (CQ13)."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "well-pair types"
+      },
+      {
+        "@language": "fr",
+        "@value": "types de paires de pi\u00e9zom\u00e8tres"
+      }
+    ]
+  },
+  {
     "@id": "https://w3id.org/lulcw#RecordKindScheme",
     "@type": [
       "https://schema.org/DefinedTermSet"
@@ -486,6 +508,50 @@
       {
         "@language": "fr",
         "@value": "natures d'enregistrement"
+      }
+    ]
+  },
+  {
+    "@id": "https://w3id.org/lulcw#RestrictedResourceScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:RestrictedResource (CQ9)."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "restricted water resources"
+      },
+      {
+        "@language": "fr",
+        "@value": "ressources en eau restreintes"
+      }
+    ]
+  },
+  {
+    "@id": "https://w3id.org/lulcw#RestrictionLevelScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:RestrictionLevel ordered from vigilance (1) to crisis (4) (CQ9)."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "restriction levels"
+      },
+      {
+        "@language": "fr",
+        "@value": "niveaux de restriction"
       }
     ]
   },
@@ -603,7 +669,7 @@
   <body>
     <div id="content">
       <div class="section" id="metadata">
-        <h1>LULC-Water hydrogeology and surface-water moduleModule hydrogéologie et eaux de surface LULC-Waterpositions along the riverpositions le long du cours d'eauassociation typestypes d'associationconfinement statesétats de captivitécover statusesétats de couverturerecord kindsnatures d'enregistrementstratigraphic relation kindstypes de relation stratigraphiquewater sourcesmilieux de prélèvementwater usesusages de l'eau</h1>
+        <h1>LULC-Water hydrogeology and surface-water moduleModule hydrogéologie et eaux de surface LULC-Waterpositions along the riverpositions le long du cours d'eauassociation typestypes d'associationconfinement statesétats de captivitécover statusesétats de couverturewell-pair typestypes de paires de piézomètresrecord kindsnatures d'enregistrementrestricted water resourcesressources en eau restreintesrestriction levelsniveaux de restrictionstratigraphic relation kindstypes de relation stratigraphiquewater sourcesmilieux de prélèvementwater usesusages de l'eau</h1>
         <h2>Metadata</h2>
         <dl>
           <div>
@@ -630,8 +696,14 @@
                 <li><p>états de captivité</p></li>
                 <li><p>cover statuses</p></li>
                 <li><p>états de couverture</p></li>
+                <li><p>well-pair types</p></li>
+                <li><p>types de paires de piézomètres</p></li>
                 <li><p>record kinds</p></li>
                 <li><p>natures d'enregistrement</p></li>
+                <li><p>restricted water resources</p></li>
+                <li><p>ressources en eau restreintes</p></li>
+                <li><p>restriction levels</p></li>
+                <li><p>niveaux de restriction</p></li>
                 <li><p>stratigraphic relation kinds</p></li>
                 <li><p>types de relation stratigraphique</p></li>
                 <li><p>water sources</p></li>
@@ -666,14 +738,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/hydro/0.12.0">https://w3id.org/lulcw/hydro/0.12.0</a>
+              <a href="https://w3id.org/lulcw/hydro/0.13.0">https://w3id.org/lulcw/hydro/0.13.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.12.0</p></dd>
+            <dd><p>0.13.0</p></dd>
           </div>
           <div>
             <dt>
@@ -687,7 +759,10 @@
                 <li><p>Values of lulcw:AssociationType.</p></li>
                 <li><p>Values of lulcw:ConfinementState.</p></li>
                 <li><p>Values of lulcw:CoverStatus.</p></li>
+                <li><p>Values of lulcw:PairType (CQ13).</p></li>
                 <li><p>Values of lulcw:RecordKind.</p></li>
+                <li><p>Values of lulcw:RestrictedResource (CQ9).</p></li>
+                <li><p>Values of lulcw:RestrictionLevel ordered from vigilance (1) to crisis (4) (CQ9).</p></li>
                 <li><p>Values of lulcw:StratigraphicRelationKind.</p></li>
                 <li><p>Values of lulcw:WaterSource.</p></li>
                 <li><p>Values of lulcw:WaterUse found in the BNPE records of the study area.</p></li>
@@ -748,6 +823,15 @@
                 <li>
                   <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
                 </li>
+                <li>
+                  <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+                </li>
+                <li>
+                  <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+                </li>
+                <li>
+                  <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+                </li>
               </ul>
             </dd>
           </div>
@@ -780,6 +864,9 @@
               <a href="#CellWeight">cell weight</a>
             </li>
             <li>
+              <a href="#WellPair">comparable well pair</a>
+            </li>
+            <li>
               <a href="#ConfinementAssessment">confinement assessment</a>
             </li>
             <li>
@@ -802,6 +889,9 @@
             </li>
             <li>
               <a href="#MonitoringStation">groundwater-level monitoring station</a>
+            </li>
+            <li>
+              <a href="#HeadDifferenceSummary">head-difference summary</a>
             </li>
             <li>
               <a href="#HydrogeologicalSetting">hydrogeological setting</a>
@@ -865,6 +955,18 @@
               <a href="#RecordKind">record kind</a>
             </li>
             <li>
+              <a href="#RestrictedResource">restricted water resource</a>
+            </li>
+            <li>
+              <a href="#RestrictionLevel">restriction level</a>
+            </li>
+            <li>
+              <a href="#RestrictionOrder">restriction order</a>
+            </li>
+            <li>
+              <a href="#RestrictionPeriod">restriction period</a>
+            </li>
+            <li>
               <a href="#RiverGauge">river gauge</a>
             </li>
             <li>
@@ -915,6 +1017,9 @@
                   <a href="#ReachSearchZone">reach search zone</a>
                 </li>
               </ul>
+            </li>
+            <li>
+              <a href="#PairType">well-pair type</a>
             </li>
           </ul>
         </div>
@@ -1890,6 +1995,116 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="HeadDifferenceSummary">
+          <h3>head-difference summarybilan d'écart piézométrique
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#HeadDifferenceSummary</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A window-specific statistical summary of weekly observed groundwater head differences (shallow well minus deep well, in m NGF, training window only, placeholder weeks masked) for one lulcw:WellPair. A head difference is not a vertical hydraulic gradient (no screened intervals are known) and one observed period never establishes a permanent flow direction or head-ordering rule (CLAUDE.md §3). Windows with fewer than the declared minimum matched weeks carry counts only and no statistics.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/ns/sosa/Observation">sosa:Observation</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#deepOnlyWeeks">deep-only weeks</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#fractionNearZero">fraction near zero</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#fractionNegative">fraction shallow below deep</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#fractionPositive">fraction shallow above deep</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#matchedWeeks">matched weeks</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#medianHeadDifferenceM">median head difference (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#minMatchedWeeks">minimum matched weeks</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#nearZeroToleranceM">near-zero tolerance (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#p10HeadDifferenceM">10th percentile head difference (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#p90HeadDifferenceM">90th percentile head difference (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowOnlyWeeks">shallow-only weeks</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="HydrogeologicalSetting">
           <h3>hydrogeological settingcontexte hydrogéologique
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -2055,6 +2270,12 @@
                   </li>
                   <li>
                     <span>
+                      <a href="https://w3id.org/lulcw#deepUnit">deep unit</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
                       <a href="https://w3id.org/lulcw#hasMemberUnit">has member unit</a>
                       <sup class="sup-op" title="OWL Object Property">op</sup>
                     </span>
@@ -2098,6 +2319,12 @@
                   <li>
                     <span>
                       <a href="https://w3id.org/lulcw#settingUnit">setting unit</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowUnit">shallow unit</a>
                       <sup class="sup-op" title="OWL Object Property">op</sup>
                     </span>
                   </li>
@@ -2660,6 +2887,73 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="PairType">
+          <h3>well-pair typetype de paire de piézomètres
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#PairType</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Classification of a comparable vertical well pair separating spatial proximity candidates from site pairs supported by a cited document passage.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#pairType">has pair type</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#DocumentedSameSite">documented same-site pair</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#NearbyComparison">nearby comparison</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#SameSiteCandidate">same-site candidate</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="Piezometer">
           <h3>piezometerpiézomètre
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -2706,6 +3000,12 @@
                 <ul class="pylodelitlist">
                   <li>
                     <span>
+                      <a href="https://w3id.org/lulcw#deepWell">deep well</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
                       <a href="https://w3id.org/lulcw#hostedBy">hosted by</a>
                       <sup class="sup-op" title="OWL Object Property">op</sup>
                     </span>
@@ -2713,6 +3013,12 @@
                   <li>
                     <span>
                       <a href="https://w3id.org/lulcw#settingOf">setting of</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowWell">shallow well</a>
                       <sup class="sup-op" title="OWL Object Property">op</sup>
                     </span>
                   </li>
@@ -3002,6 +3308,279 @@
                   </li>
                   <li>
                     <a href="https://w3id.org/lulcw#ReconstructedRecord">reconstructed</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="RestrictedResource">
+          <h3>restricted water resourceressource en eau restreinte
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RestrictedResource</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The water-resource category governed by a drought restriction period or order (surface water, groundwater, or drinking-water supply); distinct categories are never conflated.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#restrictedResource">restricted resource</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#DrinkingWaterSupplyResource">drinking-water supply resource (restriction)</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#GroundwaterResource">groundwater resource (restriction)</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#SurfaceWaterResource">surface-water resource (restriction)</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="RestrictionLevel">
+          <h3>restriction levelniveau de restriction
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RestrictionLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Official drought restriction severity level (1 vigilance to 4 crisis). An administrative governance level, never an SGI drought class, compliance record, or measured pumping reduction.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#restrictionLevel">has restriction level</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#AlertLevel">alert</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#CrisisLevel">crisis</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#ReinforcedAlertLevel">reinforced alert</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#VigilanceLevel">vigilance</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="RestrictionOrder">
+          <h3>restriction orderarrêté de restriction
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RestrictionOrder</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>An official drought water-use restriction order issued by an administrative authority for a jurisdiction, carrying its identifier, official order number, effective dates, restricted resource type(s) and listed alert-zone names as literals (authoritative zone geometries are not available, so an order is never linked to an administrative area). Never a model input (docs/analysis_plan.md §7); serves as candidate order context for explanations.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#administrativeJurisdiction">administrative jurisdiction</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#listedAlertZoneName">listed alert-zone name</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#orderNumber">order number</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#orderStatus">order status</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#signedDate">signed date</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="RestrictionPeriod">
+          <h3>restriction periodpériode de restriction
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RestrictionPeriod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>One maximal contiguous run of calendar days with the same non-zero water-use restriction level for one administrative area and one restricted resource type, timed by an OWL-Time interval (start inclusive, end exclusive, day precision). Zero-level days inside the release's absence coverage mean no restriction; outside coverage, status is unknown. Never a model input (docs/analysis_plan.md §7: groundwater restrictions are triggered by the piezometers we predict; explanation context only).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#restrictedArea">restricted area</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#restrictionLevel">has restriction level</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
                   </li>
                 </ul>
               </td>
@@ -3952,6 +4531,101 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="WellPair">
+          <h3>comparable well pairpaire de piézomètres comparables
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#WellPair</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>An ordered shallow-over-deep pair of distinct monitoring piezometers in superposed hydrogeological units, classified by its pair type (NearbyComparison, SameSiteCandidate, or DocumentedSameSite). A head difference between two wells is not a vertical hydraulic gradient (screened intervals are unknown, and distant pairs also include horizontal water-table slope), and one observed period never establishes a permanent flow direction (CLAUDE.md §3).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#deepInvestigationDepthM">deep well investigation depth (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#deepUnit">deep unit</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#deepWell">deep well</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#localSuperposition">local superposition</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#pairType">has pair type</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowInvestigationDepthM">shallow well investigation depth (m)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowUnit">shallow unit</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#shallowWell">shallow well</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="WellZone">
           <h3>well zonezone autour d'un piézomètre
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -4075,6 +4749,12 @@
               <a href="#coveringUnit">covering unit</a>
             </li>
             <li>
+              <a href="#deepUnit">deep unit</a>
+            </li>
+            <li>
+              <a href="#deepWell">deep well</a>
+            </li>
+            <li>
               <a href="#wellA">first well</a>
             </li>
             <li>
@@ -4105,10 +4785,16 @@
               <a href="#hasObservationSeries">has observation series</a>
             </li>
             <li>
+              <a href="#pairType">has pair type</a>
+            </li>
+            <li>
               <a href="#alongRiverPosition">has position along the river</a>
             </li>
             <li>
               <a href="#recordKind">has record kind</a>
+            </li>
+            <li>
+              <a href="#restrictionLevel">has restriction level</a>
             </li>
             <li>
               <a href="#hasStackLayer">has stack layer</a>
@@ -4189,6 +4875,12 @@
               <a href="#reportingExtent">reporting extent</a>
             </li>
             <li>
+              <a href="#restrictedArea">restricted area</a>
+            </li>
+            <li>
+              <a href="#restrictedResource">restricted resource</a>
+            </li>
+            <li>
               <a href="#wellB">second well</a>
             </li>
             <li>
@@ -4208,6 +4900,12 @@
             </li>
             <li>
               <a href="#settingUnit">setting unit</a>
+            </li>
+            <li>
+              <a href="#shallowUnit">shallow unit</a>
+            </li>
+            <li>
+              <a href="#shallowWell">shallow well</a>
             </li>
             <li>
               <a href="#sharedUnit">shared unit</a>
@@ -4999,6 +5697,104 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deepUnit">
+          <h3>deep unitentité profonde
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The hydrogeological unit recorded for the deep well of a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deepWell">
+          <h3>deep wellpiézomètre profond
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepWell</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The piezometer monitoring the lower (deeper) hydrogeological unit in a comparable well pair (distinct from lulcw:shallowWell).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#Piezometer">piezometer</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -6069,6 +6865,55 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="pairType">
+          <h3>has pair typea pour type de paire
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#pairType</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Classification of a well pair as NearbyComparison, SameSiteCandidate (horizontal distance &lt;= 100 m only) or DocumentedSameSite (supported by a cited document passage).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#PairType">well-pair type</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="pieceOfReach">
           <h3>piece of reachportion du tronçon
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -6507,6 +7352,155 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="restrictedArea">
+          <h3>restricted areacirconscription restreinte
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#restrictedArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The administrative area to which a restriction period applies according to the source assignment; never used on lulcw:RestrictionOrder when zone geometries are unavailable.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionPeriod">restriction period</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="restrictedResource">
+          <h3>restricted resourceressource restreinte
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#restrictedResource</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A water-resource category (surface water, groundwater or drinking-water supply) governed by a restriction period (exactly one) or a restriction order (zero or more).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionPeriod">restriction period</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictedResource">restricted water resource</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="restrictionLevel">
+          <h3>has restriction levela pour niveau de restriction
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#restrictionLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The non-zero drought restriction level in force throughout a restriction period.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionPeriod">restriction period</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionLevel">restriction level</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="sectionOf">
           <h3>section ofsecteur de
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -6781,6 +7775,104 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowUnit">
+          <h3>shallow unitentité superficielle
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The hydrogeological unit recorded for the shallow well of a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowWell">
+          <h3>shallow wellpiézomètre superficiel
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowWell</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The piezometer monitoring the upper (shallower) hydrogeological unit in a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#Piezometer">piezometer</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -7289,6 +8381,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="administrativejurisdiction">
+          <h3>administrative jurisdictioncirconscription d'autorité
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#administrativeJurisdiction</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Code of the issuing administrative jurisdiction of a restriction order (e.g. French département code '66').</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="allocatedvolume(m)">
           <h3>allocated volume (m³)volume attribué (m³)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -7589,6 +8727,98 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="deepwellinvestigationdepth(m)">
+          <h3>deep well investigation depth (m)profondeur d'investigation du piézomètre profond (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepInvestigationDepthM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Investigation depth below ground, in metres, of the deep well of a pair; not a screened interval.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deep-onlyweeks">
+          <h3>deep-only weekssemaines observées au seul piézomètre profond
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepOnlyWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which only the deep well has a valid observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="eligibledeclaredvolume(m)">
           <h3>eligible declared volume (m³)volume déclaré éligible (m³)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -7682,6 +8912,144 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionnearzero">
+          <h3>fraction near zeropart proche de zéro
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionNearZero</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which |shallow minus deep| is at most lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionshallowbelowdeep">
+          <h3>fraction shallow below deeppart superficiel en dessous du profond
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionNegative</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which shallow head is below deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionshallowabovedeep">
+          <h3>fraction shallow above deeppart superficiel au-dessus du profond
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionPositive</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which shallow head exceeds deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
               </td>
             </tr>
             <tr>
@@ -7878,6 +9246,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="listedalert-zonename">
+          <h3>listed alert-zone namenom de zone d'alerte mentionné
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#listedAlertZoneName</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Verbatim name of an alert zone listed in a restriction order, stored as a literal because authoritative zone geometries are unavailable; never used to infer a commune-to-zone link.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="localinfluencecode">
           <h3>local influence codecode d'influence locale
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -7970,6 +9384,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="localsuperposition">
+          <h3>local superpositionsuperposition locale
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#localSuperposition</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Whether the shallow unit lies above the deep unit directly in the mapped geological stack under at least one of the two wells of the pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="mainstemlength(m)">
           <h3>main stem length (m)longueur du cours principal (m)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -8040,6 +9500,190 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="matchedweeks">
+          <h3>matched weekssemaines appariées
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#matchedWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which both wells of the pair have a quality-filtered, non-placeholder observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="medianheaddifference(m)">
+          <h3>median head difference (m)écart piézométrique médian (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#medianHeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Median of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks. Not a vertical hydraulic gradient.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="minimummatchedweeks">
+          <h3>minimum matched weeksnombre minimal de semaines appariées
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#minMatchedWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Minimum number of matched weeks required for a head-difference summary to report statistics (26 by default); below this count, only counts are reported.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="near-zerotolerance(m)">
+          <h3>near-zero tolerance (m)tolérance de quasi-égalité (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nearZeroToleranceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Tolerance in metres (0.05 m by default) defining near-equality of shallow and deep heads: |shallow - deep| &lt;= tolerance counts as near-zero, &gt; tolerance as positive, &lt; -tolerance as negative.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -8200,6 +9844,98 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="ordernumber">
+          <h3>order numbernuméro d'arrêté
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#orderNumber</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Official administrative reference number of a restriction order as published by the authority (e.g. DDTM-SER-2026-254-0001).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="orderstatus">
+          <h3>order statusstatut de l'arrêté
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#orderStatus</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Administrative lifecycle status of a restriction order as recorded in the source (e.g. abroge, publie).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="outcroparea(m)">
           <h3>outcrop area (m²)surface d'affleurement (m²)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -8224,6 +9960,98 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#OutcropCoverage">outcrop coverage</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="10thpercentileheaddifference(m)">
+          <h3>10th percentile head difference (m)10e centile de l'écart piézométrique (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#p10HeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>10th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="90thpercentileheaddifference(m)">
+          <h3>90th percentile head difference (m)90e centile de l'écart piézométrique (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#p90HeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>90th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -8372,6 +10200,144 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowwellinvestigationdepth(m)">
+          <h3>shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowInvestigationDepthM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Investigation depth below ground, in metres, of the shallow well of a pair; not a screened interval.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallow-onlyweeks">
+          <h3>shallow-only weekssemaines observées au seul piézomètre superficiel
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowOnlyWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which only the shallow well has a valid observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="signeddate">
+          <h3>signed datedate de signature
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#signedDate</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Calendar date on which the issuing authority signed a restriction order.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
               </td>
             </tr>
             <tr>
@@ -8689,6 +10655,52 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="administrativejurisdiction">
+          <h3>administrative jurisdictioncirconscription d'autorité
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#administrativeJurisdiction</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Code of the issuing administrative jurisdiction of a restriction order (e.g. French département code '66').</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
               </td>
             </tr>
             <tr>
@@ -9610,6 +11622,196 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="deepwellinvestigationdepth(m)">
+          <h3>deep well investigation depth (m)profondeur d'investigation du piézomètre profond (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepInvestigationDepthM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Investigation depth below ground, in metres, of the deep well of a pair; not a screened interval.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deep-onlyweeks">
+          <h3>deep-only weekssemaines observées au seul piézomètre profond
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepOnlyWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which only the deep well has a valid observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deepUnit">
+          <h3>deep unitentité profonde
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The hydrogeological unit recorded for the deep well of a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="deepWell">
+          <h3>deep wellpiézomètre profond
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#deepWell</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The piezometer monitoring the lower (deeper) hydrogeological unit in a comparable well pair (distinct from lulcw:shallowWell).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#Piezometer">piezometer</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="eligibledeclaredvolume(m)">
           <h3>eligible declared volume (m³)volume déclaré éligible (m³)
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -9703,6 +11905,144 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionnearzero">
+          <h3>fraction near zeropart proche de zéro
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionNearZero</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which |shallow minus deep| is at most lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionshallowbelowdeep">
+          <h3>fraction shallow below deeppart superficiel en dessous du profond
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionNegative</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which shallow head is below deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="fractionshallowabovedeep">
+          <h3>fraction shallow above deeppart superficiel au-dessus du profond
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#fractionPositive</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of matched weeks in [0, 1] on which shallow head exceeds deep head by strictly more than lulcw:nearZeroToleranceM; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
               </td>
             </tr>
             <tr>
@@ -10285,6 +12625,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="localsuperposition">
+          <h3>local superpositionsuperposition locale
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#localSuperposition</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Whether the shallow unit lies above the deep unit directly in the mapped geological stack under at least one of the two wells of the pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="lowerUnit">
           <h3>lower unitentité inférieure
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -10404,6 +12790,190 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="matchedweeks">
+          <h3>matched weekssemaines appariées
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#matchedWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which both wells of the pair have a quality-filtered, non-placeholder observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="medianheaddifference(m)">
+          <h3>median head difference (m)écart piézométrique médian (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#medianHeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Median of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks. Not a vertical hydraulic gradient.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="minimummatchedweeks">
+          <h3>minimum matched weeksnombre minimal de semaines appariées
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#minMatchedWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Minimum number of matched weeks required for a head-difference summary to report statistics (26 by default); below this count, only counts are reported.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="near-zerotolerance(m)">
+          <h3>near-zero tolerance (m)tolérance de quasi-égalité (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nearZeroToleranceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Tolerance in metres (0.05 m by default) defining near-equality of shallow and deep heads: |shallow - deep| &lt;= tolerance counts as near-zero, &gt; tolerance as positive, &lt; -tolerance as negative.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -10613,6 +13183,98 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="ordernumber">
+          <h3>order numbernuméro d'arrêté
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#orderNumber</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Official administrative reference number of a restriction order as published by the authority (e.g. DDTM-SER-2026-254-0001).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="orderstatus">
+          <h3>order statusstatut de l'arrêté
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#orderStatus</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Administrative lifecycle status of a restriction order as recorded in the source (e.g. abroge, publie).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="outcroparea(m)">
           <h3>outcrop area (m²)surface d'affleurement (m²)
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -10647,6 +13309,147 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="10thpercentileheaddifference(m)">
+          <h3>10th percentile head difference (m)10e centile de l'écart piézométrique (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#p10HeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>10th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="90thpercentileheaddifference(m)">
+          <h3>90th percentile head difference (m)90e centile de l'écart piézométrique (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#p90HeadDifferenceM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>90th percentile of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks &lt; minMatchedWeeks.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="pairType">
+          <h3>has pair typea pour type de paire
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#pairType</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Classification of a well pair as NearbyComparison, SameSiteCandidate (horizontal distance &lt;= 100 m only) or DocumentedSameSite (supported by a cited document passage).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#PairType">well-pair type</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -11091,6 +13894,101 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="restrictedArea">
+          <h3>restricted areacirconscription restreinte
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#restrictedArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The administrative area to which a restriction period applies according to the source assignment; never used on lulcw:RestrictionOrder when zone geometries are unavailable.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionPeriod">restriction period</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="restrictionLevel">
+          <h3>has restriction levela pour niveau de restriction
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#restrictionLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The non-zero drought restriction level in force throughout a restriction period.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionPeriod">restriction period</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionLevel">restriction level</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="seriesVariable">
           <h3>series variablevariable de la série
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -11318,6 +14216,242 @@
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowwellinvestigationdepth(m)">
+          <h3>shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowInvestigationDepthM</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Investigation depth below ground, in metres, of the shallow well of a pair; not a screened interval.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallow-onlyweeks">
+          <h3>shallow-only weekssemaines observées au seul piézomètre superficiel
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowOnlyWeeks</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of calendar weeks in the window on which only the shallow well has a valid observed head.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowUnit">
+          <h3>shallow unitentité superficielle
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The hydrogeological unit recorded for the shallow well of a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shallowWell">
+          <h3>shallow wellpiézomètre superficiel
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#shallowWell</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The piezometer monitoring the upper (shallower) hydrogeological unit in a comparable well pair.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WellPair">comparable well pair</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#Piezometer">piezometer</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="signeddate">
+          <h3>signed datedate de signature
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#signedDate</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Calendar date on which the issuing authority signed a restriction order.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RestrictionOrder">restriction order</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#date">xsd:date</a>
               </td>
             </tr>
             <tr>
@@ -11949,6 +15083,9 @@
               <a href="#GroundwaterBody">groundwater bodymasse d'eau souterraine</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#HeadDifferenceSummary">head-difference summarybilan d'écart piézométrique</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#HydrogeologicalSetting">hydrogeological settingcontexte hydrogéologique</a>
             </li>
             <li style="margin-left:10px;">
@@ -11982,6 +15119,9 @@
               <a href="#OutcropSearchZone">outcrop search zonezone de recherche des affleurements</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#PairType">well-pair typetype de paire de piézomètres</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#Piezometer">piezometerpiézomètre</a>
             </li>
             <li style="margin-left:10px;">
@@ -11998,6 +15138,18 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#RecordKind">record kindnature de l'enregistrement</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#RestrictedResource">restricted water resourceressource en eau restreinte</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#RestrictionLevel">restriction levelniveau de restriction</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#RestrictionOrder">restriction orderarrêté de restriction</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#RestrictionPeriod">restriction periodpériode de restriction</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#RiverGauge">river gaugestation hydrométrique</a>
@@ -12040,6 +15192,9 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#WeatherCell">weather cellmaille météorologique</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#WellPair">comparable well pairpaire de piézomètres comparables</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#WellZone">well zonezone autour d'un piézomètre</a>
@@ -12109,6 +15264,12 @@
               <a href="#coveringUnit">covering unitentité sus-jacente</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#deepUnit">deep unitentité profonde</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#deepWell">deep wellpiézomètre profond</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#hasCellWeight">has cell weighta pour poids de maille</a>
             </li>
             <li style="margin-left:10px;">
@@ -12175,6 +15336,9 @@
               <a href="#overlies">overliesrepose sur</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#pairType">has pair typea pour type de paire</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#pieceOfReach">piece of reachportion du tronçon</a>
             </li>
             <li style="margin-left:10px;">
@@ -12202,6 +15366,15 @@
               <a href="#reportingExtent">reporting extentemprise du bilan</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#restrictedArea">restricted areacirconscription restreinte</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#restrictedResource">restricted resourceressource restreinte</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#restrictionLevel">has restriction levela pour niveau de restriction</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#sectionOf">section ofsecteur de</a>
             </li>
             <li style="margin-left:10px;">
@@ -12218,6 +15391,12 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#settingUnit">setting unitentité du contexte</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#shallowUnit">shallow unitentité superficielle</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#shallowWell">shallow wellpiézomètre superficiel</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#sharedUnit">shared unitentité commune</a>
@@ -12257,7 +15436,16 @@
           </h4>
           <ul class="second">
             <li>
+              <a href="#10thpercentileheaddifference(m)">10th percentile head difference (m)10e centile de l'écart piézométrique (m)</a>
+            </li>
+            <li>
+              <a href="#90thpercentileheaddifference(m)">90th percentile head difference (m)90e centile de l'écart piézométrique (m)</a>
+            </li>
+            <li>
               <a href="#accountingyear">accounting yearannée du bilan</a>
+            </li>
+            <li>
+              <a href="#administrativejurisdiction">administrative jurisdictioncirconscription d'autorité</a>
             </li>
             <li>
               <a href="#allocatedvolume(m)">allocated volume (m³)volume attribué (m³)</a>
@@ -12278,6 +15466,12 @@
               <a href="#daysobserved">days observedjours observés</a>
             </li>
             <li>
+              <a href="#deep-onlyweeks">deep-only weekssemaines observées au seul piézomètre profond</a>
+            </li>
+            <li>
+              <a href="#deepwellinvestigationdepth(m)">deep well investigation depth (m)profondeur d'investigation du piézomètre profond (m)</a>
+            </li>
+            <li>
               <a href="#distancealongtheriver(m)">distance along the river (m)distance le long du cours d'eau (m)</a>
             </li>
             <li>
@@ -12288,6 +15482,15 @@
             </li>
             <li>
               <a href="#facilitycount">facility countnombre d'ouvrages</a>
+            </li>
+            <li>
+              <a href="#fractionnearzero">fraction near zeropart proche de zéro</a>
+            </li>
+            <li>
+              <a href="#fractionshallowabovedeep">fraction shallow above deeppart superficiel au-dessus du profond</a>
+            </li>
+            <li>
+              <a href="#fractionshallowbelowdeep">fraction shallow below deeppart superficiel en dessous du profond</a>
             </li>
             <li>
               <a href="#gaugecode">gauge codecode de la station</a>
@@ -12302,16 +15505,34 @@
               <a href="#lengthovercover(m)">length over cover (m)longueur sur la couverture (m)</a>
             </li>
             <li>
+              <a href="#listedalert-zonename">listed alert-zone namenom de zone d'alerte mentionné</a>
+            </li>
+            <li>
               <a href="#localinfluencecode">local influence codecode d'influence locale</a>
             </li>
             <li>
               <a href="#localinfluencecomment">local influence commentcommentaire sur l'influence locale</a>
             </li>
             <li>
+              <a href="#localsuperposition">local superpositionsuperposition locale</a>
+            </li>
+            <li>
               <a href="#mainstemlength(m)">main stem length (m)longueur du cours principal (m)</a>
             </li>
             <li>
               <a href="#mappedoutcroparea(m)">mapped outcrop area (m²)surface d'affleurement cartographiée (m²)</a>
+            </li>
+            <li>
+              <a href="#matchedweeks">matched weekssemaines appariées</a>
+            </li>
+            <li>
+              <a href="#medianheaddifference(m)">median head difference (m)écart piézométrique médian (m)</a>
+            </li>
+            <li>
+              <a href="#minimummatchedweeks">minimum matched weeksnombre minimal de semaines appariées</a>
+            </li>
+            <li>
+              <a href="#near-zerotolerance(m)">near-zero tolerance (m)tolérance de quasi-égalité (m)</a>
             </li>
             <li>
               <a href="#observedtrainingweeks">observed training weekssemaines observées de l'apprentissage</a>
@@ -12321,6 +15542,12 @@
             </li>
             <li>
               <a href="#onmainstem">on main stemsur le cours principal</a>
+            </li>
+            <li>
+              <a href="#ordernumber">order numbernuméro d'arrêté</a>
+            </li>
+            <li>
+              <a href="#orderstatus">order statusstatut de l'arrêté</a>
             </li>
             <li>
               <a href="#outcroparea(m)">outcrop area (m²)surface d'affleurement (m²)</a>
@@ -12333,6 +15560,15 @@
             </li>
             <li>
               <a href="#reachnature">reach naturenature du tronçon</a>
+            </li>
+            <li>
+              <a href="#shallow-onlyweeks">shallow-only weekssemaines observées au seul piézomètre superficiel</a>
+            </li>
+            <li>
+              <a href="#shallowwellinvestigationdepth(m)">shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)</a>
+            </li>
+            <li>
+              <a href="#signeddate">signed datedate de signature</a>
             </li>
             <li>
               <a href="#stackposition">stack positionposition dans la pile</a>
@@ -12376,10 +15612,19 @@
           </h4>
           <ul class="second">
             <li>
+              <a href="#10thpercentileheaddifference(m)">10th percentile head difference (m)10e centile de l'écart piézométrique (m)</a>
+            </li>
+            <li>
+              <a href="#90thpercentileheaddifference(m)">90th percentile head difference (m)90e centile de l'écart piézométrique (m)</a>
+            </li>
+            <li>
               <a href="#accountedFor">accounted forbilan de</a>
             </li>
             <li>
               <a href="#accountingyear">accounting yearannée du bilan</a>
+            </li>
+            <li>
+              <a href="#administrativejurisdiction">administrative jurisdictioncirconscription d'autorité</a>
             </li>
             <li>
               <a href="#allocatedTo">allocated toattribué à</a>
@@ -12439,6 +15684,18 @@
               <a href="#daysobserved">days observedjours observés</a>
             </li>
             <li>
+              <a href="#deep-onlyweeks">deep-only weekssemaines observées au seul piézomètre profond</a>
+            </li>
+            <li>
+              <a href="#deepUnit">deep unitentité profonde</a>
+            </li>
+            <li>
+              <a href="#deepWell">deep wellpiézomètre profond</a>
+            </li>
+            <li>
+              <a href="#deepwellinvestigationdepth(m)">deep well investigation depth (m)profondeur d'investigation du piézomètre profond (m)</a>
+            </li>
+            <li>
               <a href="#distancealongtheriver(m)">distance along the river (m)distance le long du cours d'eau (m)</a>
             </li>
             <li>
@@ -12449,6 +15706,15 @@
             </li>
             <li>
               <a href="#facilitycount">facility countnombre d'ouvrages</a>
+            </li>
+            <li>
+              <a href="#fractionnearzero">fraction near zeropart proche de zéro</a>
+            </li>
+            <li>
+              <a href="#fractionshallowabovedeep">fraction shallow above deeppart superficiel au-dessus du profond</a>
+            </li>
+            <li>
+              <a href="#fractionshallowbelowdeep">fraction shallow below deeppart superficiel en dessous du profond</a>
             </li>
             <li>
               <a href="#gaugecode">gauge codecode de la station</a>
@@ -12487,6 +15753,9 @@
               <a href="#localinfluencecomment">local influence commentcommentaire sur l'influence locale</a>
             </li>
             <li>
+              <a href="#localsuperposition">local superpositionsuperposition locale</a>
+            </li>
+            <li>
               <a href="#lowerUnit">lower unitentité inférieure</a>
             </li>
             <li>
@@ -12494,6 +15763,18 @@
             </li>
             <li>
               <a href="#mappedoutcroparea(m)">mapped outcrop area (m²)surface d'affleurement cartographiée (m²)</a>
+            </li>
+            <li>
+              <a href="#matchedweeks">matched weekssemaines appariées</a>
+            </li>
+            <li>
+              <a href="#medianheaddifference(m)">median head difference (m)écart piézométrique médian (m)</a>
+            </li>
+            <li>
+              <a href="#minimummatchedweeks">minimum matched weeksnombre minimal de semaines appariées</a>
+            </li>
+            <li>
+              <a href="#near-zerotolerance(m)">near-zero tolerance (m)tolérance de quasi-égalité (m)</a>
             </li>
             <li>
               <a href="#observedtrainingweeks">observed training weekssemaines observées de l'apprentissage</a>
@@ -12508,7 +15789,16 @@
               <a href="#onmainstem">on main stemsur le cours principal</a>
             </li>
             <li>
+              <a href="#ordernumber">order numbernuméro d'arrêté</a>
+            </li>
+            <li>
+              <a href="#orderstatus">order statusstatut de l'arrêté</a>
+            </li>
+            <li>
               <a href="#outcroparea(m)">outcrop area (m²)surface d'affleurement (m²)</a>
+            </li>
+            <li>
+              <a href="#pairType">has pair typea pour type de paire</a>
             </li>
             <li>
               <a href="#persistence">persistencepersistance</a>
@@ -12538,6 +15828,12 @@
               <a href="#relationKind">relation kindtype de relation</a>
             </li>
             <li>
+              <a href="#restrictedArea">restricted areacirconscription restreinte</a>
+            </li>
+            <li>
+              <a href="#restrictionLevel">has restriction levela pour niveau de restriction</a>
+            </li>
+            <li>
               <a href="#seriesVariable">series variablevariable de la série</a>
             </li>
             <li>
@@ -12551,6 +15847,21 @@
             </li>
             <li>
               <a href="#settingUnit">setting unitentité du contexte</a>
+            </li>
+            <li>
+              <a href="#shallow-onlyweeks">shallow-only weekssemaines observées au seul piézomètre superficiel</a>
+            </li>
+            <li>
+              <a href="#shallowUnit">shallow unitentité superficielle</a>
+            </li>
+            <li>
+              <a href="#shallowWell">shallow wellpiézomètre superficiel</a>
+            </li>
+            <li>
+              <a href="#shallowwellinvestigationdepth(m)">shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)</a>
+            </li>
+            <li>
+              <a href="#signeddate">signed datedate de signature</a>
             </li>
             <li>
               <a href="#stackposition">stack positionposition dans la pile</a>
@@ -12632,7 +15943,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-hydro.ttl</code> (SHA-256 <code>d11e39f678e5</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-hydro.ttl</code> (SHA-256 <code>7bd056bb40fe</code>).</p>
 <div class="property entity" id="AlongRiverPositionScheme">
 <h3>AlongRiverPositionScheme</h3>
 <table>
@@ -12713,6 +16024,16 @@
 <tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Percentage of the days with a depth to water in a window on which that depth is below zero (the water above the station&#x27;s measurement reference).</span></li></ul></td></tr>
 </table>
 </div>
+<div class="property entity" id="PairTypeScheme">
+<h3>PairTypeScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#PairTypeScheme"><code>https://w3id.org/lulcw#PairTypeScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">well-pair types</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">types de paires de piézomètres</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:PairType (CQ13).</span></li></ul></td></tr>
+</table>
+</div>
 <div class="property entity" id="RecordKindScheme">
 <h3>RecordKindScheme</h3>
 <table>
@@ -12721,6 +16042,36 @@
 <tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">record kinds</span></li></ul></td></tr>
 <tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">natures d&#x27;enregistrement</span></li></ul></td></tr>
 <tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:RecordKind.</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="RestrictedResourceScheme">
+<h3>RestrictedResourceScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#RestrictedResourceScheme"><code>https://w3id.org/lulcw#RestrictedResourceScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">restricted water resources</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">ressources en eau restreintes</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:RestrictedResource (CQ9).</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="RestrictionLevelScheme">
+<h3>RestrictionLevelScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#RestrictionLevelScheme"><code>https://w3id.org/lulcw#RestrictionLevelScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">restriction levels</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">niveaux de restriction</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:RestrictionLevel ordered from vigilance (1) to crisis (4) (CQ9).</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="ShallowMinusDeepHeadDifference">
+<h3>ShallowMinusDeepHeadDifference</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#ShallowMinusDeepHeadDifference"><code>https://w3id.org/lulcw#ShallowMinusDeepHeadDifference</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/ns/sosa/ObservableProperty">sosa:ObservableProperty</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">shallow minus deep groundwater head difference</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">écart de niveau piézométrique superficiel moins profond</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Weekly observed groundwater head of the shallow well minus that of the deep well, in metres above the common vertical datum (NGF-IGN69); not a vertical hydraulic gradient without screened intervals.</span></li></ul></td></tr>
 </table>
 </div>
 <div class="property entity" id="StratigraphicRelationKindScheme">
@@ -12751,6 +16102,16 @@
 <tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">water uses</span></li></ul></td></tr>
 <tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">usages de l&#x27;eau</span></li></ul></td></tr>
 <tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:WaterUse found in the BNPE records of the study area.</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="WeeklyHeadDifferenceSummaryProcedure">
+<h3>WeeklyHeadDifferenceSummaryProcedure</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#WeeklyHeadDifferenceSummaryProcedure"><code>https://w3id.org/lulcw#WeeklyHeadDifferenceSummaryProcedure</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/ns/sosa/Procedure">sosa:Procedure</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">weekly head-difference summary procedure</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">procédure de bilan hebdomadaire d&#x27;écart piézométrique</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Computes, for one lulcw:WellPair and one training window (train, f25 or f50, never the test period), matched and single-well week counts from quality-filtered weekly heads (placeholder weeks masked), and when matched weeks reach the declared minimum (26), the median, 10th and 90th percentiles and positive/negative/near-zero fractions at the declared tolerance (0.05 m) (src/kg/head_pairs.py).</span></li></ul></td></tr>
 </table>
 </div>
 </section>

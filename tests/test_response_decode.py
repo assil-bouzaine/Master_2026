@@ -6,6 +6,9 @@ for a well whose training standard deviation is nearly zero.
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python -m tests.test_response_decode
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path

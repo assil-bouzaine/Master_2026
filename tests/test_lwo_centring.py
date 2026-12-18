@@ -6,6 +6,9 @@ Synthetic means and temporal shapes are checked first. Real ensembles must
 equal the frozen predictions. A complete real-run diagnostic writes to a
 temporary directory, with hashes proving that all its frozen files stay intact.
 """
+# scripts/run_tests.py runs this module under v4: it checks frozen v4 artefacts (results/v4, the v4 caches or
+# exports), which stay as they were on the v5 branch (2026-12-18, R7.2).
+RUN_TESTS_DATASET = "v4"
 import hashlib
 import json
 import time

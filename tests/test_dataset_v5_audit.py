@@ -187,10 +187,14 @@ def test_build_cq15_hook():
         snapshot.mkdir(parents=True)
         for version, present in (("v5", True), ("v4", True), ("v5", False)):
             out = root / "data" / "processed" / f"dataset_{version}"
+            # Since T133 (0c8b88f) build_dataset reads its config from VERSIONS and writes to DATASET_DIR: patch both
+            # (an empty config as before, with the two keys the module used to read at import), so the mocked build
+            # never reaches the canal-basin step or the real data/processed folder.
+            minimal = {key: B.VERSIONS[version][key] for key in ("forcing_start", "model_start")}
             with ExitStack() as stack:
-                for name, value in {"ROOT": root, "RAW": root / "data/raw", "OUT": out,
+                for name, value in {"ROOT": root, "RAW": root / "data/raw", "OUT": out, "DATASET_DIR": out,
                                     "INTERIM": root / "data/interim", "DATASET": version,
-                                    "CFG": {}, "MIN_WEEKS": 1}.items():
+                                    "CFG": {}, "VERSIONS": {version: minimal}, "MIN_WEEKS": 1}.items():
                     stack.enter_context(patch.object(B, name, value))
                 for name, value in {"build_wells": wells, "weekly_heads": heads,
                                     "nearest_cell": pd.DataFrame({"cell_id": ["c"], "cell_dist_m": [0.0]}),

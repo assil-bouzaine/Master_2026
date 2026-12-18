@@ -39,6 +39,7 @@ re-selection 09:13 UTC. Both tunings are complete (`results/v5/hstgnn_{C,D}_tuni
 rf 156, 619 epochs; 3-seed validation median NSE 0.527), D trial 17 (width 64, rf 156, 691 epochs; 0.557). Balance 34.90
 units (the black box cost ≈ 43, not ≈ 28).
 
+**Pushed 2026-12-19 ≈ 00:50 UTC at Assil's request** (`20d54df..8a6c69f`, 44 commits, all as assil-bouzaine, no attribution trailers, no data; every tag already on GitHub). Gate R6's automated checks passed after Gate R5 (`8a6c69f`); only Assil's offline opening remains.
 **State at ≈ 23:40 UTC:** nothing runs on Colab (balance 14.72 units). **R5.3 is complete and Gate R5 PASSED**
 (`c2fbe10`; `docs/gate_r5_checklist.md`, verdict; step 16 note, last section): both models pass the deletion and
 randomisation checks, but only the hybrid's explanations are exact and stable; the black box's Integrated Gradients do

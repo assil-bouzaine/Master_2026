@@ -65,7 +65,7 @@ readings), `docs/results_arms_v5.md`, `docs/rq2_signs_v5.md`, `docs/results_twin
 | Item | Tool | Work |
 |---|---|---|
 | data tables, `data_numbers` | `paper/tools/data_tables.py` | add `--dataset` (v4 kept for §6.8), run on v5 |
-| KG tables, `kg_numbers` | `paper/tools/kg_tables.py` | run on the v5 release; new rows (modules, profiles, alignments) |
+| KG tables, `kg_numbers` | `paper/tools/kg_tables.py` | a `--dataset` switch (v4 stays valid: `grouped_classes` refuses a listed class the release lacks, so the groups must depend on the version); v5's 9 new fact classes (`AdministrativeArea`, `RestrictionOrder`, `RestrictionPeriod`; `WellPair`, `HeadDifferenceSummary`; `RegisteredParcel`, `ParcelZoneOverlap`, `SatelliteIndexObservation`, `Observation`) and 3 export relations (`recharge_leakage`; `monitors` and `overlies`, unit relations, not per-well drivers); rows for modules, profiles and alignments; `tests/test_kg_tables.py` per version (checked 2026-12-18) |
 | baseline tables, `baselines_numbers` | `paper/tools/baseline_tables.py` | `--dataset v5`; the black-box rows when pulled |
 | twin figure and numbers | `fig_twin_map.py`, `twin_slices_numbers.py` | new v2 versions from `src.analysis.twin_v2_report` |
 | contrast table and figure (M1–M4, controls, ladder) | new, from `arms_report`'s saved report | new |

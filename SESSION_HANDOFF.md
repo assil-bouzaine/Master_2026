@@ -31,7 +31,40 @@ date.
 
 ---
 
-## ▶ START HERE (stop of 2026-12-18 ≈ 01:45 local = 00:45 UTC, at Assil's request: "check where we are and update everything so we continue next session then stop"; the laptop stays on)
+## ▶ START HERE (session of 2026-12-18 from ≈ 16:10 local = 15:10 UTC, "lets continue as usual")
+
+**What happened overnight:** `r4bb`'s watcher reached its 16 h deadline at 09:27 UTC and force-stopped the session 14 min
+into arm C's first final seed. D's tuning had settled on width 64 (≈ 30 min a fit), so its trials ended 06:01 UTC and its
+re-selection 09:13 UTC. Both tunings are complete (`results/v5/hstgnn_{C,D}_tuning/best.json`): C trial 12 (width 32,
+rf 156, 619 epochs; 3-seed validation median NSE 0.527), D trial 17 (width 64, rf 156, 691 epochs; 0.557). Balance 34.90
+units (the black box cost ≈ 43, not ≈ 28).
+
+**Running now:** the finals, session **`r4bbf`** (Colab L4, Intel Xeon host; unit `colab-launch-r4bbf`, watcher pulls
+every 15 min, deadline 7 h → ≈ 22:37 UTC): `hstgnn:C hstgnn:D`, 5 seeds each, bf16, on **the same pinned bundle as the
+tuning** (`results/_colab_cli/r4bbf/gpu_bundle.zip`, md5 654bbf32…; the final-fit step is identical at HEAD), tuning
+folders restored. Started 15:39:51 UTC; expected C ≈ 1 h, D ≈ 2.5 h → **end ≈ 19:15 UTC** (≈ 10 units). The L4 answered
+HTTP 503 twice before the allocation (15:35 UTC).
+
+**Done this session (committed):** T134 reviewed and committed (`9937b89`; open point 3 amended: a frozen row stays only
+where a frozen prediction depends on it, so the partial river weeks after each freeze come from the pull; step 16 note);
+baseline report lists the black box on v5 (`89a2f05`); `tests.test_dashboard` pre-check passes (15 checks, 209 s; rerun
+officially after Gate R5); **`r5bb`'s bundle pinned** (`results/_colab_cli/r5bb/gpu_bundle.zip`, built from clean
+`89a2f05`, md5 0a72c258…).
+
+**When `r4bbf` ends** (`watch.log`: "final pull done", "stop exit 0"; `results/v5/hstgnn_C/`, `hstgnn_D/` with
+`seed_0..4.{pt,parquet}`, `predictions.parquet`, `metrics_summary.csv`):
+1. Item 14: check the seed files read in `arms_report` (code check done: `seed_<s>.parquet` = `code_bss, week, z`, scaled by
+   the same `build_panel` mu/sd), then add to `configs/phase5_contrasts.json`: `planned_seeds` `"hstgnn_": [0,1,2,3,4]` and two
+   exploratory rows (`hstgnn_D` vs `hstgnn_C`; `p5_M2_D_r1` vs `hstgnn_D`, regimes `[""]`, reconstructions `[1]`); run
+   `arms_report`, `baseline_report`, `hydro_errors` (v5).
+2. R5.3's black-box half: restore folder `results/_colab_cli/r5bb/restore/results_gpu/v5/hstgnn_{C,D}/` with `config.json`,
+   `seed_0..4.pt`, `seed_0..4.parquet`, `predictions.parquet`; then `systemd-run --user --unit=colab-launch-r5bb
+   systemd-inhibit --what=sleep:idle:handle-lid-switch --why="Colab R5.3 black box" bash
+   "$PWD/scripts/colab_launch_retry.sh" r5bb l4 - 300 72 6 push-gpu --dataset v5 --steps r5_xai_bb --restore
+   "$PWD/results/_colab_cli/r5bb/restore"` (D is width 64: ≈ 2–3.5 L4-hours); after the pull, `src.explain.r5_xai report`
+   → Gate R5 criterion 3.
+
+## Earlier START HERE (stop of 2026-12-18 ≈ 01:45 local = 00:45 UTC, at Assil's request: "check where we are and update everything so we continue next session then stop"; the laptop stays on)
 
 **Running at the stop: only the black box `r4bb`** (Colab L4, unit `colab-launch-r4bb3`: the watcher pulls every 15 min and
 stops the session after its final pull). No worker runs: neon finished T134 and its terminal (`t5m`) is closed.

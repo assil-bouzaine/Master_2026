@@ -1,0 +1,2 @@
+code_bss,keep_from,reason
+10912X0024/F,2013-12-12,"Reference elevation changes from 4.04 to 3.28 m NGF across a 269-day gap (2013-03-18 to 2013-12-12). The mean level drops by 1.54 m (26 weeks before against after, seasonal cycle removed) while the four Pliocene neighbours within 6 km drop by 0.13 to 0.47 m. The two parts are not one series: only the part on the current reference is kept (docs/data_audit_2026-12-22.md)."

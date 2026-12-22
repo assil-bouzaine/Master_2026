@@ -202,6 +202,16 @@ def weekly_heads(code):
                                  "weeks_changed": int((touched["sum"] < touched["count"]).sum()),
                                  "weeks_emptied": int((touched["sum"] == touched["count"]).sum())}
         df = df[~bad]
+    if CFG.get("max_head_offset_m"):  # v5c: a value this far from the station's median is a typing error
+        off = (df["niveau_nappe_eau"] - df["niveau_nappe_eau"].median()).abs() > CFG["max_head_offset_m"]
+        if off.any():
+            QUALITY_LOG.setdefault(code, {"values_dropped": 0, "weeks_changed": 0, "weeks_emptied": 0})[
+                "implausible_dropped"] = int(off.sum())
+        df = df[~off]
+    if CFG.get("series_breaks"):  # v5c: keep only the homogeneous end of a broken series
+        cut = pd.read_csv(ROOT / CFG["series_breaks"], dtype=str).set_index("code_bss")["keep_from"]
+        if code in cut.index:
+            df = df[df.index >= pd.Timestamp(cut[code])]
     df["not_validated"] = (df["qualification"] == "Non qualifié").astype(float)
     df["reconstructed"] = (df["mode_obtention"] == "Valeur reconstituée").astype(float)
     r = df.resample(WEEK)
@@ -415,8 +425,13 @@ def build_pumping_v3(d, pts, forcing):
     plain = pts["longitude"].between(lon0 - m, lon1 + m) & pts["latitude"].between(lat0 - m, lat1 + m)
     pts["zone"] = np.where(plain, "plain", "outside")
     end_year = int(forcing["week"].max().year)
+    gap = {}
+    if CFG.get("bnpe_gap_rule"):  # v5c: rule 6 of src/dataset/bnpe_v3.py, with positions in metres
+        g = gpd.GeoSeries(gpd.points_from_xy(pts["longitude"], pts["latitude"]),
+                          crs=CRS_WGS84).to_crs(CRS_L93)
+        gap = {"gap_rule": True, "position": dict(zip(pts["code_ouvrage"], zip(g.x, g.y)))}
     annual, log = harmonise(d, restricted_years(), int(MODEL_START[:4]) - 2, end_year,
-                            pts.set_index("code_ouvrage")["zone"])
+                            pts.set_index("code_ouvrage")["zone"], **gap)
     for line in log:
         print("  bnpe", line)
     last = int(d["annee"].max())

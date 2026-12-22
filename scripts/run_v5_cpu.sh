@@ -119,7 +119,10 @@ p5_regimes() {
   local -a seeds
   read -r -a seeds <<< "${P5_BLOCK_SEEDS:-${P5_SEEDS:-0 1 2 3 4 5 6 7 8 9}}"
   local -a fit=("$PY" -m src.models.hybrid_gnn --pumping-reconstruction "$reconstruction" --seeds "${seeds[@]}" "$@")
-  p5_command "${fit[@]}" --regime R1 --run "$name" || rc=1
+  # r2: the five folds only (R1 made by an earlier command of the same block)
+  if [[ $regimes != r2 ]]; then
+    p5_command "${fit[@]}" --regime R1 --run "$name" || rc=1
+  fi
   if [[ $regimes != r1 ]]; then
     for fold in 0 1 2 3 4; do
       p5_command "${fit[@]}" --regime R2 --fold "$fold" --run "${name}_lwo" || rc=1
@@ -232,6 +235,20 @@ p5_step() (
       # canal non-decreasing too); compared with p5_M2_D_r1 on the same machine type (Colab high-mem AMD EPYC 7B12)
       p5_load_tuned tuned_d D || return 1
       p5_regimes p5_S1_D_structure_r1 r1 1 --arm D "${tuned_d[@]}" --signs structure || return 1
+      ;;
+    p5_G)     # Data-quality sensitivity (docs/data_audit_2026-12-22.md): v5's settings refitted on dataset v5c. R1 of
+      # C, D, D without signs, A, B; then leave-wells-out of C and D. Reconstruction 1. Kaggle, --dataset v5c only.
+      p5_load_tuned tuned_a A || return 1
+      p5_load_tuned tuned_b B || return 1
+      p5_load_tuned tuned_c C || return 1
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_G_C_r1 r1 1 --arm C "${tuned_c[@]}" || return 1
+      p5_regimes p5_G_D_r1 r1 1 --arm D "${tuned_d[@]}" || return 1
+      p5_regimes p5_G_D_none_r1 r1 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" || return 1
+      p5_regimes p5_G_B_r1 r1 1 --arm B "${tuned_b[@]}" || return 1
+      p5_regimes p5_G_A_r1 r1 1 --arm A "${tuned_a[@]}" || return 1
+      p5_regimes p5_G_C_r1 r2 1 --arm C "${tuned_c[@]}" || return 1
+      p5_regimes p5_G_D_r1 r2 1 --arm D "${tuned_d[@]}" || return 1
       ;;
     p5_L)     # The ablation ladder (plan v3 §4, §9 item 3), R1, arm D's edges; rung 6 = p5_K_D_r1, rung 7 = M6's residual
       p5_load_tuned tuned_d D || return 1

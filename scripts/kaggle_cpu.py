@@ -36,6 +36,10 @@ With --dataset v5, use pfe-v5-cpu-bundle, pfe-v5-cpu and pfe-wheels-cp313-v5.
 The v5 wheel dataset includes CPU torch, PyG and Optuna with their dependencies.
 Its local staging and resume files live under results/_kaggle_cpu/v5 so v4 stays frozen.
 The bundle is shared with Colab CLI; v5 defaults to the input-only prepare_check step.
+With --dataset v5c (docs/data_audit_2026-12-22.md), the v5 code reads the corrected dataset: the
+files of data/processed/dataset_v5c and the panels of results/v5c/_cache take the v5 paths inside
+the bundle, the resources are pfe-v5c-cpu-bundle and pfe-v5c-cpu (same wheels), and the pull goes
+to results/v5c, so nothing of v5 is read back or overwritten.
 """
 import argparse
 import json
@@ -55,6 +59,8 @@ V4 = ROOT / "results" / "v4"
 CPU_RESULTS = Path("results_cpu") / "v4"
 BUNDLE, WHEELS, KERNEL = "pfe-v4-cpu-bundle", "pfe-wheels-cp313", "pfe-v4-cpu"
 V5_BUNDLE, V5_WHEELS, V5_KERNEL = "pfe-v5-cpu-bundle", "pfe-wheels-cp313-v5", "pfe-v5-cpu"
+V5C_BUNDLE, V5C_KERNEL = "pfe-v5c-cpu-bundle", "pfe-v5c-cpu"
+VARIANTS = {"v5c": "v5"}   # corrected dataset -> the version whose code, paths and settings it uses
 VERSION_GRACE_S = 120      # after "ready": time for Kaggle to unpack a new dataset version
 WATCH_S, WATCH_STEP_S = 360, 30   # how long the start of a pushed kernel is watched
 DEFAULT_STEPS = "naive lgbm lgbm_final lgbm_regimes pastas wellmodel"
@@ -91,6 +97,8 @@ def resources(dataset="v4"):
         return STAGE, BUNDLE, WHEELS, KERNEL
     if dataset == "v5":
         return STAGE / "v5", V5_BUNDLE, V5_WHEELS, V5_KERNEL
+    if dataset == "v5c":
+        return STAGE / "v5c", V5C_BUNDLE, V5_WHEELS, V5C_KERNEL
     raise ValueError(f"Unsupported CPU dataset {dataset!r}")
 
 
@@ -169,7 +177,7 @@ def bundle_state(stage, archive, dataset="v4"):
     source = stage / "state"
     if not source.exists():
         source = stage / "output"
-    runs = source / "results_cpu" / dataset
+    runs = source / "results_cpu" / VARIANTS.get(dataset, dataset)
     if not runs.is_dir():
         return False
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
@@ -206,12 +214,13 @@ def parse_export_overrides(assignments):
 
 def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
     """Build the shared Kaggle/Colab CPU archive (analysis plan v3 §3 and R4)."""
-    if dataset not in ("v4", "v5"):
-        sys.exit(f"Unsupported CPU dataset {dataset!r}. Choose v4 or v5.")
+    if dataset not in ("v4", "v5", "v5c"):
+        sys.exit(f"Unsupported CPU dataset {dataset!r}. Choose v4, v5 or v5c.")
+    variant, dataset = dataset, VARIANTS.get(dataset, dataset)
     if dataset == "v5" and export_override:
         sys.exit("Export overrides are not supported for dataset v5 yet.")
     if stage is None:
-        stage = resources(dataset)[0]
+        stage = resources(variant)[0]
     overrides = validate_export_overrides(export_override)
     ds = stage / "dataset"
     target = ds.resolve()
@@ -234,7 +243,13 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
     daily = ([] if slim and dataset == "v4"
              else sorted((RAW / "safran").glob("sim2_66_[0-9]*.parquet")))
     results = V4 if dataset == "v4" else ROOT / "results" / dataset
-    panels = sorted(p for p in (results / "_cache").glob("panel*.parquet")
+    data, cache = PROCESSED / f"dataset_{variant}", ROOT / "results" / variant / "_cache"
+    if not data.is_dir():
+        sys.exit(f"{data} is missing (v5c: python -m src.dataset.corrected)")
+    # a variant's files take the paths of the version whose code reads them
+    renamed = {} if variant == dataset else {data: PROCESSED / f"dataset_{dataset}",
+                                             cache: results / "_cache"}
+    panels = sorted(p for p in cache.glob("panel*.parquet")
                     if not slim or not p.match("panel_lu_*.parquet"))
     # scripts/p4_queue.py: the Phase 4 queue that the p4_queue step of run_v4_cpu.sh calls; v5 also packs
     # scripts/replay_check_v5.py, which the replay_check step runs (2026-12-14: the step failed with "No module named
@@ -243,10 +258,10 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
                *([ROOT / "scripts" / "replay_check_v5.py"] if dataset == "v5" else []),
                ROOT / "requirements.txt",
                ROOT / "tests" / "__init__.py", ROOT / "tests" / "test_ealstm.py",
-               PROCESSED / f"dataset_{dataset}", *daily,
+               data, *daily,
                *routing_inputs, *exports,
                *panels,
-               *sorted((results / "_cache").glob("panel*.json"))]  # land-use identity records
+               *sorted(cache.glob("panel*.json"))]  # land-use identity records
     if dataset == "v4":
         include.extend([*sorted(V4.glob("*_tuning/best.json")), *sorted(V4.glob("*_tuned/best.json"))])
     else:
@@ -262,7 +277,9 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
             files = [item] if item.is_file() else sorted(p for p in item.rglob("*") if p.is_file())
             for f in files:
                 if "__pycache__" not in f.parts:
-                    z.write(f, f.relative_to(ROOT))
+                    target_path = next((new / f.relative_to(old) for old, new in renamed.items()
+                                        if f.is_relative_to(old)), f)
+                    z.write(f, target_path.relative_to(ROOT))
         for policy, folder in overrides.items():
             print(f"Export override for {policy}: {folder}")
             files = sorted(path.relative_to(folder) for path in folder.rglob("*") if path.is_file())
@@ -271,7 +288,7 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
             destination = export_root.relative_to(ROOT) / f"{export_prefix}{policy}"
             for path in files:
                 z.write(folder / path, destination / path)
-    with_state = bundle_state(stage, ds / "state.zip", dataset=dataset)
+    with_state = bundle_state(stage, ds / "state.zip", dataset=variant)
     print(f"cpu_bundle.zip: {(ds / 'cpu_bundle.zip').stat().st_size / 1e6:.1f} MB"
           + (", with state.zip" if with_state else ""))
     return ds
@@ -292,7 +309,7 @@ def parse_env(assignments):
 
 def push(steps, budget, env_assignments=(), export_override=None, dataset="v4"):
     env = parse_env(env_assignments)
-    if dataset == "v5" and export_override:
+    if dataset != "v4" and export_override:
         sys.exit("Export overrides are not supported for dataset v5 yet.")
     stage, bundle_slug, wheel_slug, kernel_slug = resources(dataset)
     if env:
@@ -309,7 +326,7 @@ def push(steps, budget, env_assignments=(), export_override=None, dataset="v4"):
     code = re.sub(r'"STEPS", ".*?"', f'"STEPS", "{steps}"', code, count=1)
     code = re.sub(r'"BUDGET_H", [\d.]+', f'"BUDGET_H", {budget}', code, count=1)
     code = code.replace("\nKERNEL_ENV = {}\n", f"\nKERNEL_ENV = {env!r}\n", 1)
-    if dataset == "v5":
+    if VARIANTS.get(dataset, dataset) == "v5":
         code = code.replace('DATASET = os.environ.get("PFE_DATASET", "v4")',
                             'DATASET = os.environ.get("PFE_DATASET", "v5")', 1)
     (kd / "kaggle_cpu_run.py").write_text(code)
@@ -425,11 +442,12 @@ def download_output(destination, dataset="v4"):
 
 def pull(stage=None, results=V4, download=None, dataset="v4"):
     """Merge CPU results for the selected dataset and score finished runs only."""
+    variant, dataset = dataset, VARIANTS.get(dataset, dataset)
     cpu_results = Path("results_cpu") / dataset
     if stage is None:
-        stage = resources(dataset)[0]
-    if dataset != "v4" and results == V4:
-        results = ROOT / "results" / dataset
+        stage = resources(variant)[0]
+    if variant != "v4" and results == V4:
+        results = ROOT / "results" / variant
     incoming = stage / "output_incoming"
     output = stage / "output"
     previous = stage / "output_prev"
@@ -438,7 +456,7 @@ def pull(stage=None, results=V4, download=None, dataset="v4"):
         shutil.rmtree(incoming)
     incoming.mkdir(parents=True)
     if download is None:
-        download = download_output if dataset == "v4" else lambda dst: download_output(dst, dataset=dataset)
+        download = download_output if variant == "v4" else lambda dst: download_output(dst, dataset=variant)
     download(incoming)
     if not (incoming / "run_kaggle_cpu.log").is_file():
         sys.exit(f"download is missing {incoming / 'run_kaggle_cpu.log'}")
@@ -482,7 +500,8 @@ def pull(stage=None, results=V4, download=None, dataset="v4"):
         print("tuning folders copied:", " ".join(studies))
     if runs:
         subprocess.run([sys.executable, "-m", "src.models.evaluate", *runs], cwd=ROOT,
-                       env={**os.environ, "PFE_DATASET": dataset, "PFE_RESULTS": str(results.resolve())},
+                       env={**os.environ, "PFE_DATASET": dataset, "PFE_RESULTS": str(results.resolve())}
+                       | ({} if variant == dataset else {"PFE_DATASET_DIR": f"data/processed/dataset_{variant}"}),
                        check=True)
     log = output / "run_kaggle_cpu.log"
     print("".join(log.read_text().splitlines(keepends=True)[-15:]))
@@ -505,7 +524,7 @@ def main(argv=None):
                     help="override a dispatcher environment setting on push (repeatable)")
     ap.add_argument("--export-override", action="append", default=[], metavar="POLICY=PATH",
                     help="bundle a chosen graph export folder on push (repeatable)")
-    ap.add_argument("--dataset", choices=("v4", "v5"), default="v4")
+    ap.add_argument("--dataset", choices=("v4", "v5", "v5c"), default="v4")
     a = ap.parse_args(argv)
     if a.env and a.action != "push":
         ap.error("--env is only supported by push")

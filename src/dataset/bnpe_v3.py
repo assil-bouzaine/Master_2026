@@ -31,6 +31,15 @@ Every rule comes from a check on the data (docs/notes/step12a_dataset_v3.md):
    not inflate the fill).
 5. Years before the first BNPE year (2012): each ouvrage's mean of the first three
    years, as in v2.                                                         [backfill]
+6. (only with gap_rule=True: dataset v5c, docs/data_audit_2026-12-22.md) Reporting gaps. An
+   ouvrage that declares a use before and after a run of at most MAX_GAP_YEARS undeclared years
+   did not stop pumping: the run is interpolated between its two declared neighbours and flagged
+   imputed. In 2014, 29 drinking-water boreholes of the plain (6.75 Mm3, about 16 % of the
+   declared groundwater drinking water) have no row at all; v3-v5 read that as zero pumping.
+   A run is left alone when another ouvrage of the same source x use within RECODE_M metres
+   declares in it but in neither neighbour year (the borehole changed code). Applied before
+   rules 2-5, on declared volumes only; a declared zero is a declaration, not a gap.
+                                                                            [gap_internal]
 """
 import numpy as np
 import pandas as pd
@@ -39,6 +48,8 @@ from src.config import DEPARTEMENT, INTERIM
 
 MIN_PANEL = 5
 CRISE_DAYS = 30
+MAX_GAP_YEARS = 2
+RECODE_M = 50.0
 
 
 def restricted_years(dept=DEPARTEMENT):
@@ -55,13 +66,45 @@ def _mean_zero(vol, years):
     return vol[years].fillna(0).mean(axis=1) if years else pd.Series(np.nan, index=vol.index)
 
 
-def harmonise(d, restricted, start_year, end_year, zone_of=None):
+def fill_internal_gaps(vol, position=None, max_gap=MAX_GAP_YEARS, recode_m=RECODE_M):
+    """Rule 6. vol: rows (source, usage, zone, code_ouvrage) x years, declared volumes (NaN = no
+    declaration). position: code_ouvrage -> (x, y) in metres, for the recoding test (None: no test).
+    Returns (filled copy, boolean mask of the filled cells)."""
+    years = list(vol.columns)
+    v = vol.to_numpy(dtype=float)
+    filled = v.copy()
+    mask = np.zeros(v.shape, dtype=bool)
+    codes = vol.index.get_level_values("code_ouvrage")
+    family = pd.MultiIndex.from_arrays([vol.index.get_level_values("source"),
+                                        vol.index.get_level_values("usage")])
+    xy = (np.array([position.get(c, (np.nan, np.nan)) for c in codes], dtype=float)
+          if position is not None else None)
+    for i in range(len(v)):
+        seen = np.flatnonzero(~np.isnan(v[i]))
+        for lo, hi in zip(seen[:-1], seen[1:]):
+            if not 1 < hi - lo <= max_gap + 1 or years[hi] - years[lo] != hi - lo:
+                continue
+            if xy is not None:
+                near = (np.hypot(*(xy - xy[i]).T) <= recode_m) & (family == family[i])
+                near[i] = False
+                recoded = (~np.isnan(v[near][:, lo + 1:hi])).any(axis=1) \
+                    & np.isnan(v[near][:, [lo, hi]]).all(axis=1)
+                if recoded.any():
+                    continue
+            filled[i, lo + 1:hi] = np.interp(range(lo + 1, hi), [lo, hi], [v[i, lo], v[i, hi]])
+            mask[i, lo + 1:hi] = True
+    return (pd.DataFrame(filled, index=vol.index, columns=vol.columns),
+            pd.DataFrame(mask, index=vol.index, columns=vol.columns))
+
+
+def harmonise(d, restricted, start_year, end_year, zone_of=None, gap_rule=False, position=None):
     """d: BNPE rows (code_ouvrage, annee, volume, usage, code_usage, source).
     restricted: (set of restricted years, set of years covered by the orders).
     zone_of: code_ouvrage -> zone (e.g. 'plain' / 'outside'). Rules 3 and 4 are estimated
     per source x usage x zone: the plain's Têt canals and the mountain canals of Cerdagne
     are restricted and declared on different schedules (in 2024, 148 mountain canals
     had declared and none of the plain's 39 canal intakes).
+    gap_rule, position: rule 6 and the ouvrages' (x, y) in metres (off: v3-v5 unchanged).
     Returns one row per ouvrage x source x usage x year with columns volume,
     imputation ('' = reported) and imputed, plus a log of the rules applied."""
     restr, covered = restricted
@@ -79,6 +122,14 @@ def harmonise(d, restricted, start_year, end_year, zone_of=None):
     a = d.groupby(["source", "usage", "zone", "code_ouvrage", "annee"])["volume"].sum()
     vol = a.unstack("annee")
     first, last = int(vol.columns.min()), int(vol.columns.max())
+    gaps = None
+    if gap_rule:
+        vol, gaps = fill_internal_gaps(vol, position)
+        for y in vol.columns[gaps.any().to_numpy()]:
+            for (source, usage), m in gaps[y].groupby(level=["source", "usage"]):
+                if m.any():
+                    log.append(f"rule 6: {source} {usage} {y}: {int(m.sum())} reporting gaps filled, "
+                               f"{vol.loc[m[m].index, y].sum() / 1e6:.2f} Mm3")
     for y in range(start_year, end_year + 1):
         if y not in vol.columns:
             vol[y] = np.nan
@@ -86,6 +137,8 @@ def harmonise(d, restricted, start_year, end_year, zone_of=None):
     vol.columns.name = "annee"
     imp = pd.DataFrame("", index=vol.index, columns=vol.columns)
     imp[vol.isna()] = None
+    if gaps is not None:
+        imp[gaps.reindex(columns=vol.columns, fill_value=False)] = "gap_internal"
     groups = list(vol.index.droplevel("code_ouvrage").unique())
 
     # rule 2: 2018 reporting break (groundwater irrigation)

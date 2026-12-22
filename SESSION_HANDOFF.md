@@ -16,7 +16,7 @@ date.
 
 ## Rules for every session (Assil, 2026-11-25)
 
-**Changed on 2026-12-22 (Assil): no workers, Claude works alone; only Kaggle CPU for fits (no Colab).** This replaces the
+**Changed on 2026-12-22 (Assil): no workers, Claude works alone; only Kaggle CPU for fits (no Colab), until he brings a GPU.** This replaces the
 worker and Colab parts of the rules below.
 
 1. **Start:** read this file, then `docs/v5_plan.md` (phases R0–R7, owner and status per step, the claim checks
@@ -34,22 +34,20 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-22)
+## ▶ START HERE (stopped 2026-12-22 ≈ 20:30 UTC at Assil's request: "write the plan ... then stop, commit and push then ill tell u what to do")
 
-Assil asked for an honest check of the project against `Documents/sujet.docx`, of the data and of the cleaning.
-- **Found and corrected** (`docs/data_audit_2026-12-22.md`): BNPE reporting gaps read as zero pumping, a broken head series
-  at 10912X0024/F, one impossible value. Dataset **v5c** holds the corrections; v5 is unchanged and stays the dataset of record.
-- **Running:** Kaggle kernel `pfe-v5c-cpu` version 1 (block `p5_G`, 11 h budget, started 2026-12-22 evening). It runs
-  without the laptop. Next: `python scripts/kaggle_cpu.py status --dataset v5c`; when COMPLETE, `pull --dataset v5c`
-  (into `results/v5c`); if the budget stopped it, push the same command again (first lines of
-  `results/_kaggle_cpu/push_v5c_v1.log`). Then
-  `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c PFE_RESULTS=results/v5c python -m src.models.naive`, rescore, and
-  read with §4 of the audit note. **Until then the paper's sentence that the data lack pumping information is on hold.**
-- **Done:** a forecast mode for the hybrid (plan v3 §9 item 16, `docs/results_forecast_v5.md`): it does not beat Chronos-2,
-  which stays the model for warnings.
-- **Assil:** (1) Gate R6: open `reports/dashboard_offline/index.html` once with the browser's network off, and say whether
-  every tab and page shows; R7.1 (post-freeze weeks) waits for it. (2) Decide the gaps against the subject: the functional
-  water-use zone map. (3) The AGROVOC gold set. (4) The paper's two framing questions, after the refit is read.
+**Read `docs/final_plan.md`.** Assil approved it ("sounds good, let's start"). Its last section, "Next session, in this order",
+lists the exact steps and commands. **Wait for Assil's word before starting.**
+
+- **Running:** Kaggle kernel `pfe-v5c-cpu` version 1 (refit on the corrected dataset, block `p5_G`), still running at 20:25 UTC.
+  Budget 11 h, so it ends on 2026-12-23 in the early morning (UTC). It needs neither the laptop nor a watcher, and its output
+  stays on Kaggle. Nothing else runs.
+- **Done today:** the data audit (`docs/data_audit_2026-12-22.md`), dataset v5c, the hybrid's forecast mode
+  (`docs/results_forecast_v5.md`: it does not beat Chronos-2), the final plan.
+- **On hold:** the paper's sentence that the data lack pumping information, until the refit is read.
+- **Do not pull the weeks after 2026-11-22** before Gate 2 of the final plan (plan v3 §9 item 17).
+- **Waiting for Assil:** a GPU (he is looking for one); opening `reports/dashboard_offline/index.html` once with the browser's
+  network off; the AGROVOC gold set; the defence date; later, the paper's two framing questions.
 
 ## Session of 2026-12-18 (from ≈ 16:10 local = 15:10 UTC, "lets continue as usual")
 

@@ -546,3 +546,12 @@ Written on 2026-12-22 (Claude), after v5's test scores were known and before any
       cluster-bootstrap interval. "Low level" warnings (SGI below the 20 % quantile): detection, false alarms and critical
       success index, beside the same scores of anomaly persistence and Chronos-2. The test period is read once. No Holm
       family; every row is reported, whatever it shows.
+
+Written on 2026-12-22 (Claude), decided by Assil the same day with `docs/final_plan.md`, before any week after 2026-11-22 has
+been pulled:
+
+17. **Item 13's timing changes: the post-freeze weeks are pulled only after the final model is frozen** (Gate 2 of
+    `docs/final_plan.md`), no longer as soon as Gate R6 passes. One more model round is planned (dataset v5c, land cover in the
+    recharge); pulling the new weeks earlier would let them inform it. Item 13's window rule, integrity check and measures stay.
+    The final model is scored beside the frozen v5 and v4 checkpoints, on the weeks after its own freeze as well as on the whole
+    window.

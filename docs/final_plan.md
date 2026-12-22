@@ -1,0 +1,68 @@
+# Final plan (2026-12-22): correct the data, close the subject's gaps, freeze, write
+
+Approved by Assil on 2026-12-22. It replaces the order of the remaining steps (R6, R7) in `docs/v5_plan.md`. Status of
+every step is kept here.
+
+Goal: every point of `sujet.docx` gets a real result, a small measured version, or a written reason. I can't promise that the graph improves accuracy.
+
+## Strict rules
+- One phase at a time. The next starts only when the gate passes.
+- Rules are committed before any score. Choices use validation and left-out wells only, because we have already seen the drought scores.
+- One last model round, then no more models. Kaggle CPU for now, a GPU if Assil finds one, no workers.
+
+## Phase 1: correct the data
+1. Read the refit now running on Kaggle, with the rules already written.
+2. Make the corrected dataset (v5c) the official one. Refit LightGBM, Pastas and LSTM on it. The black box and fine-tuned Chronos-2 are refitted if a GPU arrives before Gate 2. Otherwise they stay on v5, and we say so.
+3. Add automatic checks to every build: missing pumping reports, changed reference heights, impossible values.
+- **Gate 1:** the raw data and the dataset agree, and the claim about pumping is kept, softened or dropped.
+
+## Phase 2: put land use inside the model (our biggest gap)
+4. Let land cover change the recharge: crops (RPG), towns and forests (CORINE) set how much rain evaporates before reaching the aquifer.
+5. Compare with land use, without it, and with shuffled land use, 10 seeds each. Keep it only if it is no worse on validation and left-out wells. Report it either way.
+6. Freeze the final model, and only then download the weeks after 22 November: one test on data nobody has seen.
+- **Gate 2:** final model frozen and tested once.
+
+## Phase 3: the subject's missing outputs
+7. Zone maps from ontology rules: priority recharge and intensive pumping. Agricultural drainage is marked "not enough data".
+8. The subject's own question: where would less thirsty crops help aquifer X most? Answered with a range, because the groundwater share of irrigation is uncertain.
+9. One warning sheet (FR/EN): Chronos-2 says "low level in 3 months", our model and the graph say why and what could be done.
+10. Nitrates, small: Hub'Eau measurements mapped against the 50 mg/L limit, by aquifer and crop. Description only.
+11. Social vulnerability and use conflicts, small: farm data by commune, plus restriction days. First to be cut if time is short.
+12. Score the AGROVOC alignment once your gold set exists.
+- **Gate 3:** a checklist links each sentence of the subject to its evidence.
+
+## Phase 4: freeze and write
+13. Run all tests from a clean copy, tag the version, regenerate every number and figure.
+14. Write the paper (target: end of April), then the thesis.
+
+## What we will not do
+- Chase a better drought score or try new architectures.
+- Rerun the text extraction, unless a GPU arrives. Its 7 % precision is reported as weak.
+
+## Decided by Assil on 2026-12-22 ("sounds good, let's start")
+- v5c becomes the official dataset. The weeks after 22 November are downloaded only after the final freeze. Nitrates and social data are back, in small versions.
+
+## What I need from Assil
+- Open the offline dashboard, fill the AGROVOC gold set, ask for the defence date, and look for a GPU.
+
+## Next session, in this order (Phase 1)
+
+Wait for Assil's word before starting. Commands run from the repository root with `.venv/bin/python` and
+`PYTHONIOENCODING=utf-8`.
+
+1. **Get the refit.** `scripts/kaggle_cpu.py status --dataset v5c`. When it is COMPLETE, first build the reference the scores
+   need: `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c PFE_RESULTS=results/v5c python -m src.models.naive`. Then
+   `scripts/kaggle_cpu.py pull --dataset v5c`. If the 11 h budget cut it short, push again to finish:
+   `scripts/kaggle_cpu.py push --dataset v5c --steps p5_queue --budget 11 --env P5_CONFIRMED=1 --env P5_QUEUE_STEPS=p5_G --env P5_PARALLEL=4`.
+2. **Read it** with §4 of `docs/data_audit_2026-12-22.md`, and nothing else: do the conclusions hold (D vs C, B vs A, sign
+   rules), did the pumping response grow at the affected wells, are there fewer wrong signs, does the credit for the 2023
+   rises move from the river to the pumping. A small script writes the tables to `docs/results_v5c.md`. Then the paper's
+   pumping sentence is kept, softened or dropped.
+3. **Make v5c the official dataset.** Compare the LightGBM, Pastas and LSTM settings with v5's (unchanged, no new tuning) and
+   push their refits to Kaggle. Decide with Assil which existing arms must be refitted on v5c; never mix v5 and v5c in one
+   comparison.
+4. **Automatic checks** in the dataset build for the three faults, each with a test that fails on the old data.
+5. **Gate 1**, reported to Assil in plain words.
+6. **While Kaggle runs, prepare Phase 2:** check the size of the CORINE download (ask above 2 GB), then write the rule for land
+   cover in the recharge, its shuffled control and the keep-or-drop rule into `docs/analysis_plan_v3.md` §9. No fit before that
+   text is committed and Gate 1 has passed.

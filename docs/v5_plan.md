@@ -119,6 +119,8 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 | 6.1 | Streamlit, 4 tabs: map (Roussillon + Manouba), explanation explorer, CQ query console, what-if simulator | N, C | 🔄 part 1 ✅ (T112, `4764dec`): skeleton, map tab, query console; part 2 ✅ (T115): explanation explorer, test windows refused until Gate R3; tab 4 (what-if) waits for the engine (T114); CQ10 provenance < 1 s ✅ (T116, `4e661ea`: bounded context copy, 61 ms on the smoke run, identical rows to the full copy); **open for Gate R6:** a few console queries take 1.5–2.3 s on the disk store (in-memory store by default: T117) |
 | 6.2 | Offline HTML backup; explainer update (v4 → v5) | S, C | 🔄 offline backup ✅ (T119 on 2026-12-05; T132 on 2026-12-17: the main model's explanations, the 42 R5 case studies EN/FR, the benchmark; 17.1 MB, deterministic, no network URL; `7c583fd`); the manual opening with the network off ⬜ (after the Colab jobs, by the browser's offline mode); explainer: R4 chapter 2026-12-14, R5 reading 2026-12-17 |
 
+**Since 2026-12-22 the remaining steps follow `docs/final_plan.md`** (approved by Assil); R7.1 now comes after its Gate 2.
+
 ### Audit of 2026-12-22 (Assil: "did we use the data correctly, did we clean it right")
 | Step | Task | Owner | Status |
 |---|---|---|---|

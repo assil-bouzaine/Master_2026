@@ -539,8 +539,10 @@ the git branch **`master_2026_fixes`**; `main` keeps the frozen v4 milestone. Ev
 workers (`neon` = Gemini 4 Neon high, moderate tasks; `sol` = GPT Sol 6.1 high, easiest tasks; stop at 70 %
 of a 5-hour window). Claude stops at ≈ 95 % of its own usage and updates `SESSION_HANDOFF.md`. Accounts and
 compute: `.agents/RESOURCES.md` (private, gitignored). The entries below are the history before v5.
-**Since 2026-12-22 (Assil): no workers, Claude does the work alone; compute is Kaggle CPU only.** This replaces the
-worker and Colab rules above and below.
+**Since 2026-12-22 (Assil): no workers, Claude does the work alone; compute is Kaggle CPU only, until Assil brings a
+GPU.** This replaces the worker and Colab rules above and below. **The remaining work follows `docs/final_plan.md`**, approved
+the same day: dataset v5c becomes the dataset of record, the post-freeze weeks are pulled only after the final model is frozen,
+and nitrates and social vulnerability are back in scope in small, descriptive versions (this changes §1, §1b and §3).
 
 **2026-11-24 (Tuesday), stopped ≈ 21:20 UTC at Assil's request ("that's enough for tonight commit and push"). START HERE.**
 Everything is committed and pushed. No Colab session, no worker and no laptop job is running.

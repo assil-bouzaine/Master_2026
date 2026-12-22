@@ -16,6 +16,9 @@ date.
 
 ## Rules for every session (Assil, 2026-11-25)
 
+**Changed on 2026-12-22 (Assil): no workers, Claude works alone; only Kaggle CPU for fits (no Colab).** This replaces the
+worker and Colab parts of the rules below.
+
 1. **Start:** read this file, then `docs/v5_plan.md` (phases R0–R7, owner and status per step, the claim checks
    and the honest-reporting rule), then `docs/analysis_plan_v3.md`; open the two herdr workers (`neon` = Gemini 4
    Neon high, moderate tasks; `sol` = GPT Sol 6.1 high, easiest tasks) after checking their 5-hour windows.
@@ -31,7 +34,24 @@ date.
 
 ---
 
-## ▶ START HERE (session of 2026-12-18 from ≈ 16:10 local = 15:10 UTC, "lets continue as usual")
+## ▶ START HERE (session of 2026-12-22)
+
+Assil asked for an honest check of the project against `Documents/sujet.docx`, of the data and of the cleaning.
+- **Found and corrected** (`docs/data_audit_2026-12-22.md`): BNPE reporting gaps read as zero pumping, a broken head series
+  at 10912X0024/F, one impossible value. Dataset **v5c** holds the corrections; v5 is unchanged and stays the dataset of record.
+- **Running:** Kaggle kernel `pfe-v5c-cpu` version 1 (block `p5_G`, 11 h budget, started 2026-12-22 evening). It runs
+  without the laptop. Next: `python scripts/kaggle_cpu.py status --dataset v5c`; when COMPLETE, `pull --dataset v5c`
+  (into `results/v5c`); if the budget stopped it, push the same command again (first lines of
+  `results/_kaggle_cpu/push_v5c_v1.log`). Then
+  `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c PFE_RESULTS=results/v5c python -m src.models.naive`, rescore, and
+  read with §4 of the audit note. **Until then the paper's sentence that the data lack pumping information is on hold.**
+- **Done:** a forecast mode for the hybrid (plan v3 §9 item 16, `docs/results_forecast_v5.md`): it does not beat Chronos-2,
+  which stays the model for warnings.
+- **Assil:** (1) Gate R6: open `reports/dashboard_offline/index.html` once with the browser's network off, and say whether
+  every tab and page shows; R7.1 (post-freeze weeks) waits for it. (2) Decide the gaps against the subject: the functional
+  water-use zone map. (3) The AGROVOC gold set. (4) The paper's two framing questions, after the refit is read.
+
+## Session of 2026-12-18 (from ≈ 16:10 local = 15:10 UTC, "lets continue as usual")
 
 **What happened overnight:** `r4bb`'s watcher reached its 16 h deadline at 09:27 UTC and force-stopped the session 14 min
 into arm C's first final seed. D's tuning had settled on width 64 (≈ 30 min a fit), so its trials ended 06:01 UTC and its

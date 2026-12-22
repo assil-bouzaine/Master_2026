@@ -36,7 +36,9 @@ readings), `docs/results_arms_v5.md`, `docs/rq2_signs_v5.md`, `docs/results_twin
   check passes). They exposed a **shortcut where the ontology leaves the sign open**: the 2023 local rises of the deep
   Pliocene are credited to negative river responses (the Agly almost dried up) rather than to the drinking-water cut. A
   post-hoc structural sign rule removes it at no accuracy cost (+0.008), but the credit does not move to pumping: the data
-  do not carry the pumping information that would identify the right reason.
+  do not carry the pumping information that would identify the right reason. **On hold since 2026-12-22:** v5 read BNPE
+  reporting gaps as zero pumping, with a false cut in 2014 on several wells (`docs/data_audit_2026-12-22.md`); keep, soften
+  or drop this sentence after the refit on v5c.
 - *Pending:* the black box on the same graph (item 14, running 2026-12-18), its half of the benchmark (R5.3), the
   post-freeze weeks (R7.1).
 

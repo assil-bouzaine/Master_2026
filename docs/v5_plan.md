@@ -119,6 +119,13 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 | 6.1 | Streamlit, 4 tabs: map (Roussillon + Manouba), explanation explorer, CQ query console, what-if simulator | N, C | 🔄 part 1 ✅ (T112, `4764dec`): skeleton, map tab, query console; part 2 ✅ (T115): explanation explorer, test windows refused until Gate R3; tab 4 (what-if) waits for the engine (T114); CQ10 provenance < 1 s ✅ (T116, `4e661ea`: bounded context copy, 61 ms on the smoke run, identical rows to the full copy); **open for Gate R6:** a few console queries take 1.5–2.3 s on the disk store (in-memory store by default: T117) |
 | 6.2 | Offline HTML backup; explainer update (v4 → v5) | S, C | 🔄 offline backup ✅ (T119 on 2026-12-05; T132 on 2026-12-17: the main model's explanations, the 42 R5 case studies EN/FR, the benchmark; 17.1 MB, deterministic, no network URL; `7c583fd`); the manual opening with the network off ⬜ (after the Colab jobs, by the browser's offline mode); explainer: R4 chapter 2026-12-14, R5 reading 2026-12-17 |
 
+### Audit of 2026-12-22 (Assil: "did we use the data correctly, did we clean it right")
+| Step | Task | Owner | Status |
+|---|---|---|---|
+| A.1 | Audit of the raw data, dataset v5c | C | ✅ `docs/data_audit_2026-12-22.md` |
+| A.2 | Refit on v5c (`p5_G`), read with the rules of the audit note §4 | C | 🔄 Kaggle kernel `pfe-v5c-cpu` running since 2026-12-22 |
+| A.3 | Forecast mode of the hybrid (plan v3 §9 item 16) | C | ✅ negative: Chronos-2 stays the forecaster (`docs/results_forecast_v5.md`) |
+
 ### R7 — final technical lock
 | Step | Task | Owner | Status |
 |---|---|---|---|

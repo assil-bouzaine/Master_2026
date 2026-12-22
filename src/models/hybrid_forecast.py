@@ -157,7 +157,7 @@ def forecast(run, seeds=None):
                 base = sim - (0.0 if mode == "known" else corr[mode, h])
                 for rho in RHOS:
                     pred = base + np.nan_to_num(rho ** (h + age) * e)
-                    cand[mode, rho] = pred, median_nse(pred, head, issued & (split == "validation"), data["core"])
+                    cand[mode, rho] = pred, median_nse(pred, head, issued & (split == "validation"), data["core"].any(1))
             best = max(cand, key=lambda k: cand[k][1])
             choices[h] = {"mode": best[0], "rho": best[1],
                           "validation_median_NSE": {f"{m} rho={r}": round(v, 4) for (m, r), (_, v) in cand.items()}}

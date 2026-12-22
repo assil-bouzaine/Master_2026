@@ -665,3 +665,10 @@ Monitoring Service site (`land.copernicus.eu`) refused or reset every connection
 `https://saref.etsi.org/saref4agri/v2.1.1/saref4agri.ttl` (ETSI, BSD-3-Clause), 21,016 bytes, SHA-256 (first 16)
 `43ea2a978ba43d7b`, downloaded by `src/kg/build_imports.py --only saref` (logged in `data/raw/vocab/sources.json`);
 only `s4agri:Parcel` is copied into `ontology/imports/saref_terms.ttl`.
+
+### Dataset v5c, corrected copy of v5 (2026-12-22)
+
+`PFE_DATASET=v5 python -m src.dataset.corrected` → `processed/dataset_v5c/`. No download: v5's snapshots, wells, folds and
+splits. Corrections (`docs/data_audit_2026-12-22.md`): BNPE gaps of at most two years interpolated and flagged imputed; the
+core well 10912X0024/F kept from 2013-12-12 only; heads more than 500 m from their station's median dropped. 59,110 weekly
+heads (v5: 59,868), 2,372,234 pumping rows (v5: 2,321,868). v5 stays the dataset of record.

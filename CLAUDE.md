@@ -389,6 +389,7 @@ Both are `lulcw:` causal knowledge.
   (`pyogrio.list_layers()` to inspect a GeoPackage or FileGDB).
 
 **Compute plan** (`docs/roadmap.md` §5; how-to in `docs/gpu_howto.md`)
+- **Since 2026-12-22 (Assil): Kaggle CPU only.** No Colab units are left. The Colab and Camber lines below are history.
 - **Laptop CPU:** the data work, the knowledge graph, scoring and reports.
   **No model training on the laptop** (Assil, 2026-10-24): CPU fits (LightGBM,
   Pastas) go to Kaggle, GPU fits to Colab. The graph is tiny: about 65–250
@@ -538,6 +539,8 @@ the git branch **`master_2026_fixes`**; `main` keeps the frozen v4 milestone. Ev
 workers (`neon` = Gemini 4 Neon high, moderate tasks; `sol` = GPT Sol 6.1 high, easiest tasks; stop at 70 %
 of a 5-hour window). Claude stops at ≈ 95 % of its own usage and updates `SESSION_HANDOFF.md`. Accounts and
 compute: `.agents/RESOURCES.md` (private, gitignored). The entries below are the history before v5.
+**Since 2026-12-22 (Assil): no workers, Claude does the work alone; compute is Kaggle CPU only.** This replaces the
+worker and Colab rules above and below.
 
 **2026-11-24 (Tuesday), stopped ≈ 21:20 UTC at Assil's request ("that's enough for tonight commit and push"). START HERE.**
 Everything is committed and pushed. No Colab session, no worker and no laptop job is running.

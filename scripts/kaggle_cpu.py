@@ -244,8 +244,8 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
              else sorted((RAW / "safran").glob("sim2_66_[0-9]*.parquet")))
     results = V4 if dataset == "v4" else ROOT / "results" / dataset
     data, cache = PROCESSED / f"dataset_{variant}", ROOT / "results" / variant / "_cache"
-    if not data.is_dir():
-        sys.exit(f"{data} is missing (v5c: python -m src.dataset.corrected)")
+    if variant != dataset and not data.is_dir():
+        sys.exit(f"{data} is missing (python -m src.dataset.corrected)")
     # a variant's files take the paths of the version whose code reads them
     renamed = {} if variant == dataset else {data: PROCESSED / f"dataset_{dataset}",
                                              cache: results / "_cache"}

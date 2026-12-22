@@ -1163,3 +1163,24 @@ balance 14.72 units after). `docs/xai_benchmark_v5.md` now holds both halves; th
 **In plain words.** Both models' explanations pass the basic sanity checks, but only the hybrid's are exact, stable
 between runs and stable when the graph changes. Two black boxes of the same accuracy, given different maps, tell two
 unrelated stories about the same summer: explaining a free-form model after the fact is not enough to trust its reasons.
+
+### Independent audit, dataset v5c and a forecast mode (2026-12-22)
+Assil asked for an honest check of the whole project: the subject, the data, the cleaning.
+- **Data** (`docs/data_audit_2026-12-22.md`): three faults that every earlier review missed. BNPE reporting gaps were read as
+  zero pumping (7.3 Mm³ of drinking water in 2014); the core well 10912X0024/F has a break of about 1 m in 2013; one value of
+  −1.4 million m at a non-core well. `src/dataset/corrected.py` builds **v5c**; with the options off, v5 rebuilds byte for
+  byte. On v5c the false 2014 cuts on the knowledge graph's links are gone (PONT −70 % → 0, PD5 −67 % → −1, NYLS-1 −36 % →
+  −6) and the 2023 changes are unchanged.
+- **Refit** (block `p5_G`, plan v3 §9 item 15): Kaggle CPU kernel `pfe-v5c-cpu`, pushed 2026-12-22. Not read yet.
+- **Forecast mode** (`src/models/hybrid_forecast.py`, plan v3 §9 item 16; `docs/results_forecast_v5.md`). The subject asks
+  for warnings some months ahead, which our own model never gave. Its simulation is corrected with its last known error.
+  **It does not beat Chronos-2.** Drought median NSE at 4 weeks: hybrid 0.68, anomaly persistence 0.72, fine-tuned
+  Chronos-2 0.82; at 12 weeks 0.14, 0.15, 0.44. The hybrid's error is larger than Chronos-2's at both horizons (log RMSE
+  ratio +0.28 [+0.23, +0.42] and +0.23 [+0.15, +0.32]). Averaging the two brings nothing. With the real weather and pumping
+  known in advance it helps in the recovery (12-week skill 0.69) but not in the drought.
+- **Low-level warnings 12 weeks ahead in the drought** (low in 63 % of the months): fine-tuned Chronos-2 detects 82 % of the
+  low months with 10 % false alarms, anomaly persistence 80 % and 15 %, the hybrid 73 % and 14 %.
+
+**In plain words.** The two models have different jobs. Chronos-2 looks at the recent level and says where it goes next: it is
+the one to use for a warning. The hybrid says why the level is where it is. Asked to forecast, the hybrid loses, and the
+thesis says so.

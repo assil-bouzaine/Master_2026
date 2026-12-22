@@ -31,6 +31,8 @@ worker and Colab parts of the rules below.
 4. **Limits:** workers stop getting tasks at 70 % of their 5-hour window; Claude stops at ≈ 95 % of its own and
    updates this file. No model training on the laptop (Colab, Kaggle, Camber; `.agents/RESOURCES.md`).
 5. Keep this file current after every finished task, not only at the end.
+6. **Journal (Assil, 2026-12-22):** end every session with a short entry in `docs/journal.md` §10 (done, found, choices and
+   why, commit). A choice that changes also goes in its part 4. It is the material for the rapport.
 
 ---
 

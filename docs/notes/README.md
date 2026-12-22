@@ -10,6 +10,9 @@ One file per step. Each note answers three questions:
 The notes are written for Assil to learn the domain and to reuse when writing
 the PFE report (the "Méthodologie" and "Données" chapters).
 
+**The whole story in one file:** [`docs/journal.md`](../journal.md), the project journal for the rapport: what was done
+since the first commit, every choice with its reason, what we took back, what failed.
+
 **Start here if a word is unclear:** the plain-words guide `docs/explainer/index.html`
 explains the whole project with pictures (open it in a browser).
 

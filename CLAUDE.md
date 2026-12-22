@@ -440,6 +440,9 @@ Both are `lulcw:` causal knowledge.
 - Never `pip install --upgrade` blindly there, and don't suggest turning
   Smart App Control off.
 
+**Project journal (Assil, 2026-12-22).** `docs/journal.md` tells the whole project since the first commit, with every
+choice and its reason, for the rapport. Add a short entry to its §10 at the end of every session.
+
 **Learning notes.** Assil wants one note per step in
 `docs/notes/stepNN_<topic>.md` (what was done / why / what to consider), plus
 the progress table and glossary in `docs/notes/README.md`. Write it before

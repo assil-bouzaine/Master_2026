@@ -517,3 +517,32 @@ Written on 2026-12-17 (Claude), before the black box's final fits exist (§6 nam
     `hstgnn_D` (10 and 5 seeds; CPU and L4: the contrast crosses machine types by nature, said beside it). Wired into
     `configs/phase5_contrasts.json` once the final fits exist and their saved predictions are checked to have the format
     `arms_report` reads.
+
+Written on 2026-12-22 (Claude), after v5's test scores were known and before any refit or forecast of these items exists:
+
+15. **Dataset v5c, a data-quality sensitivity** (exploratory). An audit of the raw records found three faults in v5
+    (`docs/data_audit_2026-12-22.md`): BNPE reporting gaps read as declared zero pumping, a broken head series at
+    10912X0024/F, and one impossible value at a non-core well. v5 stays the dataset of record. Block `p5_G` refits A, B, C,
+    D and D without sign rules in R1, and C and D on left-out wells, on v5c with v5's tuned settings, 10 seeds,
+    reconstruction 1, on Kaggle CPU. The reading rules are §4 of the audit note. The scores of 10912X0024/F were seen before
+    its rule was written; the pumping rule was written from the declarations alone. v5's fits ran on Colab CPUs and v5c's
+    run on Kaggle's, so a v5c-against-v5 difference also contains the machine effect: contrasts are read within v5c.
+
+16. **A forecast mode for the hybrid** (exploratory, nothing is trained). The subject asks for warnings of the form "a
+    critical fall of the level of aquifer X in Y months"; until now only Chronos-2 forecast. The frozen checkpoints
+    `p5_M2_D_r1` (the main row) and `p5_M2_C_r1` are used, 10 seeds averaged.
+    - *Forecast.* For issue week t0 and horizon h (4 and 12 weeks), the simulation is recomputed with every stress after
+      t0 replaced by its training-period mean for that week of the year, and the last known error of the simulation is added,
+      damped: rho^(h + age) × (observed − simulated) at the last observed week, at most 26 weeks old. This is Chronos-2's
+      information set: observed heads and reconstructed forcings up to t0, only the calendar after it.
+    - *Two choices, made on validation only,* per run and horizon, by the median NSE of the core wells: rho per week in
+      {0, 0.8, 0.9, 0.95, 0.97, 0.98, 0.99, 1}, and the future recharge, either the soil bucket run forward from its state at
+      t0 with mean rain and ETP, or the training mean of the simulated recharge.
+    - *Upper bound.* The same with the real forcing after t0 ("known forcing"): what a perfect weather and pumping forecast
+      would give. Never compared with Chronos-2 as an equal.
+    - *Combination.* The plain average of the D forecast and fine-tuned Chronos-2, with no fitted weight.
+    - *Reading,* drought, 33 core wells, on the weeks all compared forecasts share: median NSE and skill against anomaly
+      persistence, and the per-well log RMSE ratio against anomaly persistence and against fine-tuned Chronos-2 with its
+      cluster-bootstrap interval. "Low level" warnings (SGI below the 20 % quantile): detection, false alarms and critical
+      success index, beside the same scores of anomaly persistence and Chronos-2. The test period is read once. No Holm
+      family; every row is reported, whatever it shows.

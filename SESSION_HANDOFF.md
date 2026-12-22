@@ -6,7 +6,8 @@ can end abruptly or hit a usage limit. Rule (Assil, 2026-11-25): when Claude's u
 5-hour or weekly window (`limit-alerts status`, row "Claude"), it stops the task and brings this file up to
 date.
 
-- **Branch:** `master_2026_fixes` (all work since 2026-11-25). `main` = frozen v4 milestone.
+- **Branch:** `master_2026_fixes` (all work since 2026-11-25), merged into `main` on 2026-12-22 (Assil). The frozen v4
+  milestone is the tag `phase4-v1-frozen`.
 - **Plan:** `docs/v5_plan.md` (the review's steps R0–R7 with owner and status; the claim checks).
 - **Review being carried out:** `gemini_neon_review.md` (root).
 - **Accounts, compute, worker rules:** `.agents/RESOURCES.md` (private, gitignored: it names accounts).

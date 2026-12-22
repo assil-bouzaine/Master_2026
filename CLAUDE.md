@@ -538,7 +538,7 @@ notebooks/       exploration only; anything that matters moves into src/
 `docs/v5_plan.md`, and follow that plan's phases R0–R7 in order: no phase's real-data runs before the previous
 gate passes; the analysis-plan-v3 tag before any v5 real-data run is scored.** Assil adopted the whole external review `gemini_neon_review.md` (v5: dataset v5,
 ontology 1.0 with France/Tunisia profiles, Hybrid-GNN v2, explanations, dashboard). All of that work is on
-the git branch **`master_2026_fixes`**; `main` keeps the frozen v4 milestone. Every session opens two herdr
+the git branch **`master_2026_fixes`**, merged into `main` on 2026-12-22 (Assil); the tag `phase4-v1-frozen` keeps the v4 milestone. Every session opens two herdr
 workers (`neon` = Gemini 4 Neon high, moderate tasks; `sol` = GPT Sol 6.1 high, easiest tasks; stop at 70 %
 of a 5-hour window). Claude stops at ≈ 95 % of its own usage and updates `SESSION_HANDOFF.md`. Accounts and
 compute: `.agents/RESOURCES.md` (private, gitignored). The entries below are the history before v5.

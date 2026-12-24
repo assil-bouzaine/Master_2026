@@ -54,6 +54,9 @@ Follow `docs/final_plan.md` (its status table is current). Phase 1 is nearly don
 - **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the
   defence date; later, the paper's two framing questions.
 - **Pushed** to `origin/master_2026_fixes` on 2026-12-24 at Assil's request (`main` not touched).
+- **After the push (local commits only):** the quick test suite gave 113 passes and one failure, a test whose mocked build did not
+  know the new end-of-build checks; fixed in `45f377b`. The four slow modules (test_cq, test_kg_rules, test_routing, test_twin) were not run.
+- Assil may shut the laptop down: the Kaggle kernel does not need it.
 
 ## Session of 2026-12-22 (stopped ≈ 20:30 UTC at Assil's request: "write the plan ... then stop, commit and push then ill tell u what to do")
 

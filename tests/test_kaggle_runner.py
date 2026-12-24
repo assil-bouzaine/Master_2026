@@ -15,6 +15,7 @@ import sys
 import textwrap
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -177,6 +178,12 @@ def test_pull_merge(root):
     with zipfile.ZipFile(archive) as z:
         assert z.read(seed_a.as_posix()) == b"seed A"
         assert z.read(seed_b.as_posix()) == b"seed B"
+    # --state-runs: only the named runs are sent for resume, and no archive when none match
+    assert local.bundle_state(stage, archive, state_runs=["runA*"])
+    with zipfile.ZipFile(archive) as z:
+        assert z.namelist() == [seed_a.as_posix()]
+    archive.unlink()
+    assert not local.bundle_state(stage, archive, state_runs=[]) and not archive.exists()
 
     folders = (output, previous, state)
     before = [snapshot(folder) for folder in folders]
@@ -390,6 +397,12 @@ def test_v5_dispatcher(root):
         assert result.returncode == int(bool(failed)), result.stdout + result.stderr
         assert status.read_text().splitlines() == failed
         assert "== prepare_check:" in result.stdout
+    # the LSTM steps use the frozen settings: the dispatcher never starts a search
+    result = subprocess.run(["bash", str(script)], cwd=root, capture_output=True, text=True,
+                            env=dict(os.environ, PY="/bin/echo", STEPS="lstm_final lstm_lwo", STATUS_FILE=str(status)))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "-m src.models.tune --model lstm --final-only" in result.stdout
+    assert "-m src.models.regimes --model lstm --only lwo" in result.stdout
     print(" 10. v5 prepare-only dispatcher records failures, times steps and continues after an unknown step.")
 
 
@@ -632,25 +645,41 @@ def test_fetch_pages(root):
     print("  10. output download: pages fetched in parallel, a failed request retried, names kept inside")
 
 
+def dispatcher_and_status(root):
+    test_dispatcher(root)
+    test_status(root)            # reads the dispatcher's folder
+
+
+# Every case has its own folder, so the file runs them as separate processes, WORKERS at a time (longest first).
+CASES = {"v5_bundle": test_v5_bundle, "bundle": test_bundle, "v5_offline_install": test_v5_offline_install,
+         "dataset_paths": test_dataset_paths, "v5_resources": test_v5_resources, "v5_wheels": test_v5_wheels,
+         "dispatcher": dispatcher_and_status, "kernel_env": test_kernel_env,
+         "invalid_kernel_env": lambda root: test_invalid_kernel_env(), "pull_merge": test_pull_merge,
+         "pull_status": test_pull_status, "v5_dispatcher": test_v5_dispatcher, "v5_pull": test_v5_pull,
+         "wheel_name_restore": test_wheel_name_restore, "fetch_pages": test_fetch_pages}
+WORKERS = 3
+
+
+def run_case(name):
+    started = time.time()
+    r = subprocess.run([sys.executable, "-m", "tests.test_kaggle_runner", name], cwd=local.ROOT,
+                       capture_output=True, text=True)
+    print(f"-- {name}: exit {r.returncode}, {time.time() - started:.0f} s\n{r.stdout}{r.stderr}", flush=True)
+    return r.returncode
+
+
 if __name__ == "__main__":
-    with TemporaryDirectory() as folder:
-        root = Path(folder)
-        dispatcher = root / "dispatcher"
-        dispatcher.mkdir()
-        test_dispatcher(dispatcher)
-        test_status(dispatcher)
-        test_kernel_env(root / "stage")
-        test_invalid_kernel_env()
-        test_pull_merge(root / "merge")
-        test_pull_status(root / "status")
-        test_bundle(root / "bundle")
-        test_dataset_paths(root / "dataset_paths")
-        test_v5_dispatcher(root / "v5_dispatcher")
-        test_v5_pull(root / "v5_pull")
-        test_v5_bundle(root / "v5_bundle")
-        test_v5_resources(root / "v5_resources")
-        test_v5_wheels(root / "v5_wheels")
-        test_v5_offline_install(root / "v5_install")
-        test_wheel_name_restore(root / "wheel_names")
-        test_fetch_pages(root / "fetch_pages")
-    print("test_kaggle_runner: all checks passed")
+    names = sys.argv[1:]
+    if names:
+        for name in names:
+            with TemporaryDirectory() as folder:
+                case = Path(folder) / name
+                if name == "dispatcher":
+                    case.mkdir()
+                CASES[name](case)
+    else:
+        with ThreadPoolExecutor(WORKERS) as pool:
+            failed = [name for name, code in zip(CASES, pool.map(run_case, CASES)) if code]
+        if failed:
+            sys.exit(f"test_kaggle_runner: failed: {', '.join(failed)}")
+        print(f"test_kaggle_runner: all checks passed ({len(CASES)} cases)")

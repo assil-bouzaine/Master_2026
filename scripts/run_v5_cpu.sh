@@ -290,6 +290,10 @@ for step in $STEPS; do
     pastas_trainobs) "$PY" -m src.models.pastas_baseline --variant pastas_seasonal_canal \
                       --starts 0 1 2 3 4 5 6 7 8 9 --train-obs --workers "${JOBS:-2}" ;;
     pastas_reference) "$PY" -m src.analysis.pastas_stability --reference-only ;;
+    # The LSTM with its frozen settings (lstm_tuning/best.json, no search): the five final seeds, then leave-wells-out.
+    # On v5 it ran on a GPU (scripts/run_gpu.sh); on v5c every fit runs on Kaggle's CPU (docs/final_plan.md, Phase 1).
+    lstm_final) "$PY" -m src.models.tune --model lstm --final-only ;;
+    lstm_lwo) "$PY" -m src.models.regimes --model lstm --only lwo ;;
     prepare_check)
       "$PY" - <<'PY'
 from src.models import hybrid_gnn

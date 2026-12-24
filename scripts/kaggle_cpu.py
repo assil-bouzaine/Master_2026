@@ -50,6 +50,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,18 +173,24 @@ def wheels(dataset="v4"):
     upload(download_wheels(dataset), resources(dataset)[2])
 
 
-def bundle_state(stage, archive, dataset="v4"):
-    """Pack the cumulative pulled results for resume, or the latest output before the first merge."""
+def bundle_state(stage, archive, dataset="v4", state_runs=None):
+    """Pack the cumulative pulled results for resume, or the latest output before the first merge.
+
+    state_runs: run-folder patterns to send (default: all). The new steps only need the runs they resume, and the
+    pull merges into the local state, so a run left out here is not lost."""
     source = stage / "state"
     if not source.exists():
         source = stage / "output"
     runs = source / "results_cpu" / VARIANTS.get(dataset, dataset)
     if not runs.is_dir():
         return False
+    files = [f for f in sorted(runs.rglob("*")) if f.is_file() and (
+        state_runs is None or any(fnmatch(f.relative_to(runs).parts[0], p) for p in state_runs))]
+    if not files and state_runs is not None:
+        return False
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(runs.rglob("*")):
-            if f.is_file():
-                z.write(f, f.relative_to(source))
+        for f in files:
+            z.write(f, f.relative_to(source))
     return True
 
 
@@ -212,7 +219,7 @@ def parse_export_overrides(assignments):
     return validate_export_overrides(overrides)
 
 
-def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
+def bundle(stage=None, slim=False, export_override=None, dataset="v4", state_runs=None):
     """Build the shared Kaggle/Colab CPU archive (analysis plan v3 §3 and R4)."""
     if dataset not in ("v4", "v5", "v5c"):
         sys.exit(f"Unsupported CPU dataset {dataset!r}. Choose v4, v5 or v5c.")
@@ -288,7 +295,8 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4"):
             destination = export_root.relative_to(ROOT) / f"{export_prefix}{policy}"
             for path in files:
                 z.write(folder / path, destination / path)
-    with_state = bundle_state(stage, ds / "state.zip", dataset=variant)
+    with_state = bundle_state(stage, ds / "state.zip", dataset=variant,
+                              **({} if state_runs is None else {"state_runs": state_runs}))
     print(f"cpu_bundle.zip: {(ds / 'cpu_bundle.zip').stat().st_size / 1e6:.1f} MB"
           + (", with state.zip" if with_state else ""))
     return ds
@@ -307,7 +315,7 @@ def parse_env(assignments):
     return env
 
 
-def push(steps, budget, env_assignments=(), export_override=None, dataset="v4"):
+def push(steps, budget, env_assignments=(), export_override=None, dataset="v4", state_runs=None):
     env = parse_env(env_assignments)
     if dataset != "v4" and export_override:
         sys.exit("Export overrides are not supported for dataset v5 yet.")
@@ -318,7 +326,8 @@ def push(steps, budget, env_assignments=(), export_override=None, dataset="v4"):
     if "ready" not in kg("datasets", "status", f"{u}/{wheel_slug}", check=False):
         sys.exit(f"dataset {u}/{wheel_slug} missing: run `scripts/kaggle_cpu.py wheels --dataset {dataset}` first")
     selected = {"dataset": dataset} if dataset != "v4" else {}
-    upload(bundle(stage=stage, export_override=export_override, **selected), bundle_slug)
+    limited = {} if state_runs is None else {"state_runs": state_runs}
+    upload(bundle(stage=stage, export_override=export_override, **selected, **limited), bundle_slug)
     kd = stage / "kernel"
     shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(parents=True)
@@ -525,17 +534,22 @@ def main(argv=None):
     ap.add_argument("--export-override", action="append", default=[], metavar="POLICY=PATH",
                     help="bundle a chosen graph export folder on push (repeatable)")
     ap.add_argument("--dataset", choices=("v4", "v5", "v5c"), default="v4")
+    ap.add_argument("--state-runs", nargs="*", default=None, metavar="PATTERN",
+                    help="on push, send only these earlier runs for resume (default: all; none given: none)")
     a = ap.parse_args(argv)
     if a.env and a.action != "push":
         ap.error("--env is only supported by push")
     if a.export_override and a.action != "push":
         ap.error("--export-override is only supported by push")
+    if a.state_runs is not None and a.action != "push":
+        ap.error("--state-runs is only supported by push")
     selected = {"dataset": a.dataset} if a.dataset != "v4" else {}
     steps = a.steps if a.steps is not None else "prepare_check" if a.dataset == "v5" else DEFAULT_STEPS
     if a.action == "wheels":
         wheels(**selected)
     elif a.action == "push":
-        push(steps, a.budget, a.env, parse_export_overrides(a.export_override), **selected)
+        push(steps, a.budget, a.env, parse_export_overrides(a.export_override), **selected,
+             **({} if a.state_runs is None else {"state_runs": a.state_runs}))
     elif a.action == "kernel":
         push_kernel(**selected)
     elif a.action == "pull":

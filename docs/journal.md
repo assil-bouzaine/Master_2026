@@ -455,3 +455,6 @@ build now ends with three automatic checks, one per fault of the audit (`e9fc05b
 land cover enters the soil bucket through published evaporation coefficients and the sealed share of towns, with no new free
 parameter, a shuffled control, and a keep-or-drop rule of 2 % on validation weeks (`560fbee`). One fixed map instead of yearly
 maps, because the yearly ones start in 2015 and would put a false break there. The baselines are being refitted on v5c.
+Assil decided that the older side experiments (other pumping reconstructions, rewired graphs, other pump-link rules) stay on v5,
+labelled as such: the main conclusions hold on both datasets, and the final models will be refitted once, after the land-cover
+decision.

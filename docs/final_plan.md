@@ -50,7 +50,7 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | Step | Status |
 |---|---|
 | 1 Read the refit | ✅ `docs/results_v5c.md`, `docs/data_audit_2026-12-22.md` §5. The four conclusions survive; the pumping sentence is **softened** |
-| 2 v5c official | 🔄 LightGBM, Pastas and LSTM refits on Kaggle (kernel `pfe-v5c-cpu` version 2, pushed 2026-12-24 ≈ 18:08 local). To decide with Assil: which older arms are refitted on v5c. Black box and fine-tuned Chronos-2 stay on v5 until a GPU arrives |
+| 2 v5c official | 🔄 LightGBM, Pastas and LSTM refits on Kaggle (kernel `pfe-v5c-cpu` version 2, pushed 2026-12-24 ≈ 18:08 local). Decided by Assil on 2026-12-24: the v5 side experiments (other pumping reconstructions, control graphs, pump-link policies, ladder) are not refitted and stay a labelled v5 round; only the final arms are refitted, once, after the land-cover decision. Black box and fine-tuned Chronos-2 stay on v5 until a GPU arrives |
 | 3 Automatic checks | ✅ `src/dataset/checks.py`, at the end of every build; a faulty v5c build stops. They find all three faults in v5 and none in v5c (`tests/test_dataset_checks.py`) |
 | Gate 1 | ⬜ after the baseline refits are pulled |
 | 4 Land cover in the recharge | 🔄 rule, control and keep-or-drop criterion fixed (`docs/analysis_plan_v3.md` §9 item 18); CORINE 2018 pulled for our area (18 MB). No code of the model and no fit before Gate 1 |

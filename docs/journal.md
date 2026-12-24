@@ -19,7 +19,7 @@ against C*: negative means D makes smaller errors; −0.05 is about 5 % less err
 
 ---
 
-## 1. Where the project stands (22 December 2026)
+## 1. Where the project stands (24 December 2026)
 
 **Question.** When does explicit hydrogeological knowledge improve groundwater simulation, and how reliable are the
 explanations, when pumping is poorly known?
@@ -34,7 +34,7 @@ explanations, when pumping is poorly known?
    explained the 2023 rises of the deep aquifer by the river drying up.
 5. **For early warning, Chronos-2 is the better tool.** Our model says why, not when.
 
-**Still open.** The refit on corrected data (v5c), land use inside the model, the missing outputs of the subject, the
+**Still open.** The baselines on the corrected data (v5c), land use inside the model, the missing outputs of the subject, the
 frozen final model, the paper and the thesis: `docs/final_plan.md`.
 
 | Tag or gate | Date | Meaning |
@@ -204,7 +204,7 @@ predictions. Case studies whose list was fixed in advance (`73c88d5`). The bench
 ### 2.11 22 December: an honest check, and the final plan
 **Done.** Assil asked whether we used and cleaned the data correctly and stayed on the subject. The audit (`53221a1`) found
 three faults that every review had missed. The main one: boreholes with no declaration in 2014 were read as pumping zero, a
-false cut of 7.3 Mm³ of drinking water. Dataset v5c corrects them; its refit runs on Kaggle and **is not read yet**. We also
+false cut of 7.3 Mm³ of drinking water. Dataset v5c corrects them; its refit was read on 24 December (part 10). We also
 gave the hybrid a forecast mode (`367207f`, `71f0085`): it does not beat Chronos-2. Assil approved the final plan in four
 phases (`b1dc84e`).
 
@@ -448,4 +448,10 @@ with the commit. If a choice changes, add it to part 4. If a result is final, up
 from `git log --reverse --date=short --format='%ad %h %s'`.
 
 ### Entries after 22 December 2026
-*(none yet)*
+**24 December: the corrected data are read, and the builder now checks itself.** The refit on v5c confirms the four main
+conclusions. The false zero of 2014 had hidden most of the pumping response at two wells (PD5 × 8.5, PONT × 6.6), so the claim "the
+data do not carry the pumping information" is softened: it holds for the 2023 rises, not in general (`5d79600`). Every dataset
+build now ends with three automatic checks, one per fault of the audit (`e9fc05b`). Choice for Phase 2, fixed before any fit:
+land cover enters the soil bucket through published evaporation coefficients and the sealed share of towns, with no new free
+parameter, a shuffled control, and a keep-or-drop rule of 2 % on validation weeks (`560fbee`). One fixed map instead of yearly
+maps, because the yearly ones start in 2015 and would put a false break there. The baselines are being refitted on v5c.

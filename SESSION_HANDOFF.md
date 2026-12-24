@@ -37,7 +37,25 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (stopped 2026-12-22 ≈ 20:30 UTC at Assil's request: "write the plan ... then stop, commit and push then ill tell u what to do")
+## ▶ START HERE (session of 2026-12-24)
+
+Follow `docs/final_plan.md` (its status table is current). Phase 1 is nearly done.
+
+- **Running:** Kaggle kernel `pfe-v5c-cpu` version 2, pushed 2026-12-24 ≈ 18:08 local, budget 11 h: `naive`, LightGBM (final and
+  regimes), Pastas (training heads, reference start), LSTM (final and left-out wells) on v5c. It does not need the laptop.
+- **When it is COMPLETE:** `scripts/kaggle_cpu.py status --dataset v5c`, then `pull --dataset v5c`; check that the settings equal
+  v5's; compare with v5's baselines; then **Gate 1** in plain words to Assil.
+- **Assil must decide:** which older arms are refitted on v5c (recommendation: none now; the v5 side experiments stay a labelled v5
+  round, and the final arms are refitted once, after the land-cover decision).
+- **After Gate 1:** build item 18 of plan v3 §9 (land cover in the recharge): facts and rule in the graph, factors in the export,
+  the two inputs of the bucket, the shuffled draws, tests; then 12 fits (≈ 8 h on Kaggle).
+- **Careful:** `x` and `y` in `wells.parquet` are longitude and latitude, not metres.
+- **Do not pull the weeks after 2026-11-22** before Gate 2 (plan v3 §9 item 17).
+- **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the
+  defence date; later, the paper's two framing questions.
+- **Commits of the day are local, not pushed.**
+
+## Session of 2026-12-22 (stopped ≈ 20:30 UTC at Assil's request: "write the plan ... then stop, commit and push then ill tell u what to do")
 
 **Read `docs/final_plan.md`.** Assil approved it ("sounds good, let's start"). Its last section, "Next session, in this order",
 lists the exact steps and commands. **Wait for Assil's word before starting.**

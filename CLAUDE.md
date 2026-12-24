@@ -220,13 +220,16 @@ for the project"). The decisions and their reasons are in
 
 **Data and target**
 - **Time step: weekly.** Keep daily data in `interim/`.
-- **Dataset v4** (decided 2026-10-23) is the dataset of record: v3 (65 wells,
+- **Dataset v5c is the dataset of record** (decided by Assil on 2026-12-22): v5 (v4 with longer weather and the 2026-11-25
+  snapshots) with the three faults of the data audit corrected (`docs/data_audit_2026-12-22.md`). Code reads it with
+  `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c PFE_RESULTS=results/v5c`. v4 and v5 stay frozen with their
+  results; never mix datasets in one comparison. Every build ends with the automatic checks of `src/dataset/checks.py`.
+- **Dataset v4** (decided 2026-10-23; the dataset of record until v5): v3 (65 wells,
   33 core, training from 2005, BNPE with its documented imputation rules)
   without the values qualified "Incorrecte", with grouped leave-wells-out
   folds and per-window statistics for the less-data regimes. Built
   (`data/processed/dataset_v4`); the baselines are re-run on it with the
-  settings tuned on v3. Until those re-runs exist, v3 is the report of
-  record. Set `PFE_DATASET` explicitly in every command: the code default
+  settings tuned on v3. Set `PFE_DATASET` explicitly in every command: the code default
   (`src/config.py`) is still v2.
 - **Suspect placeholders are masked when scoring** (decided 2026-10-24): from
   v4, the weeks of a run of ≥ 28 days with a depth of exactly 0.00 m leave every

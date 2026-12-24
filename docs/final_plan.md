@@ -45,9 +45,19 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 ## What I need from Assil
 - Open the offline dashboard, fill the AGROVOC gold set, ask for the defence date, and look for a GPU.
 
+## Status (2026-12-24)
+
+| Step | Status |
+|---|---|
+| 1 Read the refit | ✅ `docs/results_v5c.md`, `docs/data_audit_2026-12-22.md` §5. The four conclusions survive; the pumping sentence is **softened** |
+| 2 v5c official | 🔄 LightGBM, Pastas and LSTM refits on Kaggle (kernel `pfe-v5c-cpu` version 2, pushed 2026-12-24 ≈ 18:08 local). To decide with Assil: which older arms are refitted on v5c. Black box and fine-tuned Chronos-2 stay on v5 until a GPU arrives |
+| 3 Automatic checks | ✅ `src/dataset/checks.py`, at the end of every build; a faulty v5c build stops. They find all three faults in v5 and none in v5c (`tests/test_dataset_checks.py`) |
+| Gate 1 | ⬜ after the baseline refits are pulled |
+| 4 Land cover in the recharge | 🔄 rule, control and keep-or-drop criterion fixed (`docs/analysis_plan_v3.md` §9 item 18); CORINE 2018 pulled for our area (18 MB). No code of the model and no fit before Gate 1 |
+
 ## Next session, in this order (Phase 1)
 
-Wait for Assil's word before starting. Commands run from the repository root with `.venv/bin/python` and
+Written on 2026-12-22; steps 1, 2, 4 and 6 are done (table above). Commands run from the repository root with `.venv/bin/python` and
 `PYTHONIOENCODING=utf-8`.
 
 1. **Get the refit.** `scripts/kaggle_cpu.py status --dataset v5c`. When it is COMPLETE, first build the reference the scores

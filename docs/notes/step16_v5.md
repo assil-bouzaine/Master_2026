@@ -1171,7 +1171,8 @@ Assil asked for an honest check of the whole project: the subject, the data, the
   −1.4 million m at a non-core well. `src/dataset/corrected.py` builds **v5c**; with the options off, v5 rebuilds byte for
   byte. On v5c the false 2014 cuts on the knowledge graph's links are gone (PONT −70 % → 0, PD5 −67 % → −1, NYLS-1 −36 % →
   −6) and the 2023 changes are unchanged.
-- **Refit** (block `p5_G`, plan v3 §9 item 15): Kaggle CPU kernel `pfe-v5c-cpu`, pushed 2026-12-22. Not read yet.
+- **Refit** (block `p5_G`, plan v3 §9 item 15): Kaggle CPU kernel `pfe-v5c-cpu`, pushed 2026-12-22. Read on
+  2026-12-24, next section.
 - **Forecast mode** (`src/models/hybrid_forecast.py`, plan v3 §9 item 16; `docs/results_forecast_v5.md`). The subject asks
   for warnings some months ahead, which our own model never gave. Its simulation is corrected with its last known error.
   **It does not beat Chronos-2.** Drought median NSE at 4 weeks: hybrid 0.68, anomaly persistence 0.72, fine-tuned
@@ -1184,3 +1185,18 @@ Assil asked for an honest check of the whole project: the subject, the data, the
 **In plain words.** The two models have different jobs. Chronos-2 looks at the recent level and says where it goes next: it is
 the one to use for a warning. The hybrid says why the level is where it is. Asked to forecast, the hybrid loses, and the
 thesis says so.
+
+### The refit on v5c, automatic checks, and the land-cover rule (2026-12-24)
+- **Reading of the refit** (`docs/results_v5c.md`; rules of the audit note §4, verdict in its §5). D vs C, B vs A and the sign
+  rules keep their class and overlapping intervals. The pumping response is 8.5 and 6.6 times larger at PD5 and PONT, two of the
+  six wells with a false cut; at the four others the change is within the spread of the seeds, and the 16 other wells hardly move. Wrong signs without rules are not rarer (18 % to 21 %), and the credit
+  for the 2023 rises stays with the river. The paper's pumping sentence is softened.
+- **Automatic checks** (`src/dataset/checks.py`): pumping gaps, reference heights, impossible values, compared with the raw files
+  after every build. Every reference change across a gap of 30 days or more now has a verdict in `configs/reference_changes.csv`; two
+  that the audit had not listed (F1N3 and F1N4, January 2000) were checked and kept. A rebuilt v5c equals the one on disk.
+- **Baselines on v5c** pushed to Kaggle: LightGBM, Pastas (reference), LSTM, with the settings tuned earlier.
+- **Land cover in the recharge** (plan v3 §9 item 18): the rule is fixed before any such model. From maps and weather alone, land
+  cover changes the simulated recharge around the wells by −21 % to +33 %, so the test has something to detect.
+
+**In plain words.** Correcting the data did not change our conclusions, but it showed that missing reports had hidden most of
+the pumping effect at two wells. The builder now refuses a dataset with such a fault.

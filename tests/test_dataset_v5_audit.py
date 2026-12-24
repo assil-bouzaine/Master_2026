@@ -165,7 +165,7 @@ def test_cq15_inventory_and_rebuild():
 def test_build_cq15_hook():
     """Exercise main with synthetic inputs: no core build or real CQ15 writes occur."""
     from src.dataset import build as B, irrigation_s2 as S
-    from src.dataset import placeholders
+    from src.dataset import checks, placeholders
 
     columns = ["code_bss", "bss_id", "libelle_pe", "nom_commune", "x", "y", "altitude_station",
                "profondeur_investigation", "code_bdlisa", "layer", "group", "stack_str",
@@ -205,6 +205,9 @@ def test_build_cq15_hook():
                                                     if isinstance(value, pd.DataFrame) else value))
                 stack.enter_context(patch.object(pd.DataFrame, "to_parquet"))
                 stack.enter_context(patch.object(placeholders, "main"))
+                # The end-of-build checks read the written tables, which are mocked here: one fault is returned, so the
+                # frozen versions must print it and finish, and an enforced build (v5c on) must stop.
+                stack.enter_context(patch.object(checks, "run", return_value={"impossible values": ["a mocked fault"]}))
                 stack.enter_context(patch.object(Path, "is_dir", autospec=True,
                                                 side_effect=lambda path: present if path == snapshot
                                                 else is_dir(path)))
@@ -212,6 +215,7 @@ def test_build_cq15_hook():
                     "s2_snapshot": source, "TAU": 0.485}))
                 stdout = stack.enter_context(redirect_stdout(io.StringIO()))
                 B.main()
+                assert "!! a mocked fault" in stdout.getvalue()
                 meta = json.loads((out / "meta.json").read_text())
                 if version == "v4":
                     run.assert_not_called()
@@ -229,7 +233,14 @@ def test_build_cq15_hook():
                     assert meta["cq15"]["s2_snapshot"] == source
                     assert meta["cq15"]["outputs"] == []
                     assert "CQ15 skipped" in stdout.getvalue() and source in stdout.getvalue()
-    print("  9. mocked main: v5 calls CQ15 and records provenance; v4 keeps its keys; absent snapshot skips")
+                    try:
+                        B.build_dataset(enforce_checks=True)
+                    except SystemExit as error:
+                        assert "must not be used" in str(error)
+                    else:
+                        raise AssertionError("an enforced build went on with a fault")
+    print("  9. mocked main: v5 calls CQ15 and records provenance; v4 keeps its keys; absent snapshot skips; "
+          "a fault is printed, and stops an enforced build")
 
 
 if __name__ == "__main__":

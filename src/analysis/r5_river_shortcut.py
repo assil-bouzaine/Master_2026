@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src import config
 from src.config import PROCESSED, ROOT
 from src.explain import contributions as C
 
@@ -45,14 +46,16 @@ CASES = {"2023_vs_2022": ((2023, "2023-06-01", "2023-09-30"), (2022, "2022-06-01
          "2024_vs_2023": ((2024, "2024-06-01", "2024-09-30"), (2023, "2023-06-01", "2023-09-30"))}
 RISE_M = 0.1
 GROUPS = ("recharge", "pumping_attributed", "pumping_unattributed", "river", "canal")
-DS = PROCESSED / f"dataset_{DATASET}"
+# PFE_DATASET_DIR and PFE_RESULTS select a corrected copy of v5 (dataset v5c); its outputs get their own names.
+DS = config.DATASET_DIR if config.DATASET == DATASET else PROCESSED / f"dataset_{DATASET}"
+RESULTS = config.RESULTS_DIR if config.DATASET == DATASET else ROOT / "results" / DATASET
 EDGES_D = PROCESSED / "kg" / f"export_{DATASET}_main" / "edges_D.parquet"
-OUT_DIR = ROOT / "results" / DATASET / "_diag" / "r5_river_shortcut"
-OUT_MD = ROOT / "docs" / f"r5_river_shortcut_{DATASET}.md"
+OUT_DIR = RESULTS / "_diag" / "r5_river_shortcut"
+OUT_MD = ROOT / "docs" / f"r5_river_shortcut_{DS.name.removeprefix('dataset_')}.md"
 
 
 def run_dir(run: str) -> Path:
-    return ROOT / "results" / DATASET / run
+    return RESULTS / run
 
 
 def run_exists(run: str) -> bool:

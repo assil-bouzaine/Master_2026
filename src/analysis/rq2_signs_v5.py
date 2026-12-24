@@ -14,12 +14,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import DATASET, ROOT
+from src.config import DATASET, DATASET_DIR, RESULTS_DIR, ROOT
 from src.models import hybrid_gnn as H
 
-RESULTS = ROOT / "results" / "v5"
-DS = ROOT / "data" / "processed" / "dataset_v5"
-REPORT = ROOT / "docs" / "rq2_signs_v5.md"
+# PFE_DATASET_DIR and PFE_RESULTS select a corrected copy of v5 (dataset v5c); its report gets its own name.
+RESULTS = RESULTS_DIR if DATASET == "v5" else ROOT / "results" / "v5"
+DS = DATASET_DIR if DATASET == "v5" else ROOT / "data" / "processed" / "dataset_v5"
+REPORT = ROOT / "docs" / f"rq2_signs_{DS.name.removeprefix('dataset_')}.md"
 SLOTS = H.RECHARGE_CHANNELS + H.PUMPING_CHANNELS + ("river", "canal")
 
 

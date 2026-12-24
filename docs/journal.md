@@ -319,7 +319,7 @@ or from the written plan. Choices marked ↺ were changed later (part 4).
 | Manouba with local data | free global data only (26 Nov); now blocked until the aquifer's outline arrives | no open well data |
 | Check on unseen weeks after the dashboard | after the final freeze | land use will change the model once more |
 | v5 as dataset of record | v5c | the audit of 22 December |
-| "The data do not carry the pumping information" (18 Dec) | **on hold** | the false 2014 cut may have hidden it; the refit will tell |
+| "The data do not carry the pumping information" (18 Dec) | softened (24 Dec): true for the 2023 rises, not in general | on corrected data the pumping response is 8.5 and 6.6 times larger at two of the six wells with a false cut; the 2023 credit does not move |
 
 ---
 

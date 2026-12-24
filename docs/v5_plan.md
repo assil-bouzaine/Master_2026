@@ -125,7 +125,7 @@ Owners: **C** = Claude (lead), **N** = neon (Gemini 4 Neon high), **S** = sol (G
 | Step | Task | Owner | Status |
 |---|---|---|---|
 | A.1 | Audit of the raw data, dataset v5c | C | ✅ `docs/data_audit_2026-12-22.md` |
-| A.2 | Refit on v5c (`p5_G`), read with the rules of the audit note §4 | C | 🔄 Kaggle kernel `pfe-v5c-cpu` running since 2026-12-22 |
+| A.2 | Refit on v5c (`p5_G`), read with the rules of the audit note §4 | C | ✅ 2026-12-24: the four conclusions survive; the pumping response grows clearly at 2 of the 6 affected wells; wrong signs and the 2023 credit unchanged (audit note §5, `docs/results_v5c.md`) |
 | A.3 | Forecast mode of the hybrid (plan v3 §9 item 16) | C | ✅ negative: Chronos-2 stays the forecaster (`docs/results_forecast_v5.md`) |
 
 ### R7 — final technical lock

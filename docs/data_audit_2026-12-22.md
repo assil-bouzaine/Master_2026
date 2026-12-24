@@ -51,7 +51,8 @@ faults were missed by every earlier review. The first one matters for the main s
 `tests/test_bnpe_gaps.py` checks the rule and that no declared volume changed. With the new options off, v5 rebuilds byte
 for byte.
 
-**v5 stays the dataset of record.** v5c is a sensitivity until Assil decides otherwise.
+v5 stayed the dataset of record until Assil decided otherwise. **He did on 2026-12-22: v5c is the dataset of record**
+(`docs/final_plan.md`).
 
 ## 3. The refit (block `p5_G`, Kaggle CPU)
 
@@ -75,3 +76,30 @@ records, not by searching for a better score.
    `docs/r5_river_shortcut_v5.md`. The paper's sentence on pumping information is kept, softened or withdrawn accordingly.
 
 If none of the expected changes appears, the faults were real but harmless, and that is reported.
+
+## 5. The result (read on 2026-12-24)
+
+Tables: `docs/results_v5c.md` (`python -m src.analysis.v5c_reading --allow-test-period`). All 17 fits of the block ended
+without error, ten seeds each.
+
+1. **The conclusions survive, all four.** Same class ("undecided") and overlapping intervals: D vs C +0.015 [−0.130, +0.099]
+   (v5 +0.028), D vs C on left-out wells +0.071 [+0.010, +0.215] (v5 +0.150), B vs A +0.145 [+0.065, +0.316] (v5 +0.123),
+   hard signs vs none +0.000 [−0.011, +0.052] (v5 +0.006).
+2. **The gaps did hide pumping, clearly at two wells.** The pumping response is 8.5 times larger at PD5 and 6.6 times at
+   PONT, and there no seed of one dataset overlaps the other's. It is 2.6 times larger at SABIRO and 1.3 at LAFAR, but with
+   overlapping seeds. It does not grow at FE1 (0.90) and NYLS-1 (0.54). The other 16 wells hardly move (median 1.06). The
+   machine type is not the cause: v5's arm D refitted on Kaggle gives the same gains as on Colab.
+3. **The wrong signs did not become rarer.** Without sign rules, 21 % of the pumping responses are wrong-signed, against
+   18 % on v5; at the affected wells 27 % against 30 %. Only the unattributed pumping of the affected wells improves
+   (32 % to 13 %). The ontology's sign rules are as necessary as before.
+4. **The credit for the 2023 rises did not move.** At the eight Pliocene wells that rose, the river still gets a median
+   +0.31 m and the pumping +0.07 m. None of the eight is one of the six affected wells, so the correction could change
+   little there: this question was a weaker test than it looked.
+
+**The paper's sentence is softened, not kept and not dropped.** "The data do not carry the pumping information" is too
+strong: where a false cut was removed, the model learned a much larger pumping response. What the evidence supports: *at the
+wells that rose in 2023, the declared yearly volumes do not let the model credit the cut in pumping, even after correction;
+and gaps in the declarations, read as zeros, can hide most of a well's pumping response.*
+
+Limits: two clear wells are few, the refit is exploratory, and a larger response is not proof of a true one, because the
+real pumping effect at these wells is unknown.

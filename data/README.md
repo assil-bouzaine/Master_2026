@@ -672,3 +672,16 @@ only `s4agri:Parcel` is copied into `ontology/imports/saref_terms.ttl`.
 splits. Corrections (`docs/data_audit_2026-12-22.md`): BNPE gaps of at most two years interpolated and flagged imputed; the
 core well 10912X0024/F kept from 2013-12-12 only; heads more than 500 m from their station's median dropped. 59,110 weekly
 heads (v5: 59,868), 2,372,234 pumping rows (v5: 2,321,868). v5 stays the dataset of record.
+
+### CORINE Land Cover 2018 over the weather cells (2026-12-24)
+
+`python -m src.ingest.corine` → `data/raw/corine/clc_2018.parquet` and `clc_2018.json` (request and hashes). Source: IGN's web
+feature service `https://data.geopf.fr/wfs/ows`, layer `LANDCOVER.CLC18_FR:clc18_fr`, polygons meeting the bounding box of the
+SAFRAN cells (EPSG:2154: 589417, 6134776, 717329, 6215418), pages of 1,000 sorted by id. 3,895 polygons received (as announced),
+36 classes, 18.4 MB transferred, 9.7 MB stored, SHA-256 (first 16) `491d2324a9a041b4`. Metropolitan France only: 94 % of the cells'
+area, the rest is Spain, Andorra and the sea. All 142 recharge surfaces of the graph are fully covered. Producers: SDES and IGN,
+Copernicus Land Monitoring Service.
+
+The evaporation coefficient per CORINE class in `configs/lu_clc_factors.csv` is Table 1 of Nistor 2018 (Geographia Technica 13(2),
+doi:10.21163/GT_2018.132.08, read 2026-12-24). The impermeable shares come from CORINE's definitions of classes 111, 112 and 121
+(nomenclature guidelines, Internet Archive copies of 2025, read 2026-12-24); classes 122 to 124 are an assumption.

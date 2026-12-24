@@ -555,3 +555,51 @@ been pulled:
     recharge); pulling the new weeks earlier would let them inform it. Item 13's window rule, integrity check and measures stay.
     The final model is scored beside the frozen v5 and v4 checkpoints, on the weeks after its own freeze as well as on the whole
     window.
+
+Written on 2026-12-24 (Claude), before any model with land cover exists and before Gate 1 of `docs/final_plan.md` is reported. The
+maps and the weather were read to write it; no head and no score of a land-cover model was:
+
+18. **Land cover inside the recharge** (Phase 2 of `docs/final_plan.md`; exploratory, no Holm family). Until now every model
+    gives the soil the same reference evapotranspiration whatever grows on it. Here the ontology's land cover sets how much rain
+    evaporates or runs off before it can recharge the aquifer.
+    - *Surface.* Land cover is measured where the graph says the rain enters: for each well and recharge channel (local,
+      regional, leakage), the mapped outcrop its recharge influences are derived from, inside the weather cells. Every one of the
+      142 surfaces is fully mapped.
+    - *Map.* One fixed map: the registered parcels of 2019 (RPG, the last training-period edition), and CORINE 2018 wherever no
+      crop parcel is registered. It does not change over the years, on purpose: the yearly maps start in 2015, so a dated map
+      would put a false break there; much of the registered growth is new declarations (orchards 2015 to 2025: +876 ha, only 86
+      by conversion); and the one large real change, the loss of vines, falls mostly in 2024 and 2025 (LU-1). The test is about
+      land cover in space, not about land-use change.
+    - *Evaporation factor.* K(t) = area-weighted mean over the classes of the surface. Crops: the FAO-56 calendars already in
+      `configs/lu_crop_classes.csv`; off season, an annual crop keeps its initial-stage value (bare soil still evaporates), a change
+      from the demand index, where it is 0. CORINE classes: the seasonal values of Nistor 2018, Table 1
+      (doi:10.21163/GT_2018.132.08), copied in `configs/lu_clc_factors.csv`, seasons as there (March to May, June to August,
+      September and October, November to February); a missing cold-season value takes the initial-season one. Every value is
+      capped at 1.30, the upper limit FAO-56 gives for the grass reference (chapter 7).
+    - *Sealed share.* F = area-weighted share of impermeable ground: 0.90 in CORINE class 111 and 0.55 in 112 (middles of the
+      ranges in CORINE's definitions), 0.75 in 121 and 0.55 in 122 to 124 (assumptions), 0 elsewhere. Without it a town, which
+      evaporates little, would look like a good recharge area.
+    - *Model.* The soil bucket of §3 point 3 receives (1 − F) × rain and K(t) × ETP instead of rain and ETP. Nothing else
+      changes: no new parameter, arm D, v5's tuned settings, dataset v5c, reconstruction 1. More rain still never lowers a head,
+      because 1 − F and K do not depend on the weather. The areas, the factors and the rule that joins them live in the
+      knowledge graph, and the export carries K and F; a test compares them with the source tables.
+    - *Three rows,* 10 seeds each, in R1 and on left-out wells (R2), on Kaggle CPU: with land cover; without (`p5_G_D_r1` and its
+      `_lwo`, already fitted); shuffled. *Shuffled:* within each channel, the surfaces' cover is permuted so that every surface gets
+      the cover of a different one; for the local and leakage channels the donor well is more than 2 km away. Wells that share a
+      surface share the donor. Seed s uses draw s. Weather, outcrops and weights stay the well's own.
+    - *Keep or drop.* The measure is the median over the 33 core wells of log(RMSE with / RMSE without), **on the validation weeks
+      only** (January 2020 to April 2022), in R1 and on left-out wells. Land cover is **kept if both medians are at most +0.02**, and
+      dropped otherwise. The margin is 2 % of RMSE: above arm D's own seed noise there (two sets of ten seeds differ by up to about
+      0.005 in R1 and 0.009 in R2) and below the 0.05 this plan calls a meaningful effect.
+    - *What may be claimed.* "The model uses the wells' own land cover" only if real cover beats shuffled cover, with a
+      cluster-bootstrap interval of log(RMSE real / RMSE shuffled) below 0 on the same weeks, in R1 or R2. If it is kept without
+      that, it is kept as a mechanism for explanations and scenarios, and said to bring no measured accuracy. The three rows are
+      reported whatever they show. Drought scores are read once, after the decision, and cannot change it.
+    - *If kept,* the final model is arm D with land cover, and C and D without sign rules are refitted with it, so that every
+      contrast compares arms with the same inputs (C's surface is its whole weather cell, since its edges know no outcrop). If
+      dropped, the runs of block `p5_G` stay the final ones. No setting is tuned again.
+    - *Size of the lever,* from maps and weather only: around the wells (local channel) K averages 0.28 to 1.02 and F 0 to 0.38. With one same soil
+      everywhere (100 mm), land cover moves the simulated recharge of the local surfaces by −21 % to +33 %. The regional channel
+      has only 7 different surfaces for the 32 core wells that have it, so there the shuffled control is weak.
+    - *Limits.* Irrigated crops evaporate canal and borehole water too, which this soil does not receive, so recharge under them is
+      underestimated. Leaks from town pipes are ignored. The coefficients are published averages, not measurements of this plain.

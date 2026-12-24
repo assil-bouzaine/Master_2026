@@ -2,9 +2,10 @@
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v5 .venv/bin/python -m src.dataset.corrected
 
-v5 stays frozen and is the dataset of record. v5c is a sensitivity: it asks whether the
-conclusions drawn on v5 survive the corrections (docs/data_audit_2026-12-22.md). Same sources,
-snapshots, wells, folds, splits and weeks as v5; only these change:
+v5c is the dataset of record since 2026-12-22 (docs/final_plan.md); v5 stays frozen, with its results. The
+conclusions drawn on v5 survive the corrections (docs/data_audit_2026-12-22.md §5). The build stops if
+src/dataset/checks.py finds a fault. Same sources, snapshots, wells, folds, splits and weeks as v5; only
+these change:
 
 1. BNPE reporting gaps (rule 6 of src/dataset/bnpe_v3.py): a facility that declares before and
    after at most two undeclared years is interpolated and flagged imputed, not read as zero.
@@ -31,7 +32,8 @@ OUT = PROCESSED / "dataset_v5c"
 
 
 def main():
-    build.build_dataset("v5", cfg=build.VERSIONS["v5"] | CORRECTIONS, out=OUT, run_cq15=False)
+    build.build_dataset("v5", cfg=build.VERSIONS["v5"] | CORRECTIONS, out=OUT, run_cq15=False,
+                        enforce_checks=True)
     for name in ("irrigation_s2_wells.parquet", "irrigation_s2_rule.json"):   # untouched by the corrections
         shutil.copy2(BASE / name, OUT / name)
     a, b = (json.loads((d / "splits.json").read_text()) for d in (BASE, OUT))

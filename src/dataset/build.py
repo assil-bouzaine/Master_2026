@@ -527,13 +527,16 @@ def build_cq15():
 
 
 # --------------------------------------------------------------------- main
-def build_dataset(version=None, *, cfg=None, out=None, run_cq15=True):
+def build_dataset(version=None, *, cfg=None, out=None, run_cq15=True, enforce_checks=False):
     """Build a dataset version (default: ``DATASET``) into ``out`` (default: ``DATASET_DIR``).
 
     When ``cfg`` and ``out`` are passed (post-freeze candidate builds in ``src.dataset.post_freeze``),
     every version-name branch (``version == 'v5'``, ``version >= 'v4'``) follows ``version`` (the
     base version) and module globals are restored on exit. Default calls from ``main()`` keep
     v1-v5 behaviour unchanged.
+
+    Every build ends with the automatic checks of ``src.dataset.checks``. Their faults are printed;
+    ``enforce_checks`` (dataset v5c on) stops the build on any fault.
     """
     global OUT, CFG, CHRON, HYDRO, FORCING_START, MODEL_START, QUALITY_LOG
 
@@ -650,6 +653,11 @@ def build_dataset(version=None, *, cfg=None, out=None, run_cq15=True):
                     f"a flagged week falls before the test period: the models trained on it\n{mask[before_test]}"
                 )
                 mask.to_parquet(OUT / "placeholder_weeks.parquet", index=False)
+
+        from src.dataset import checks
+        n_faults = checks.report(checks.run(OUT, CFG))
+        if n_faults and enforce_checks:
+            raise SystemExit(f"{OUT.name}: {n_faults} fault(s) found by src.dataset.checks; the dataset must not be used")
 
         # ------------------------------------------------------------ report
         print(f"wells: {len(wells)} (core {int(wells['core'].sum())}), by group:")

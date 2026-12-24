@@ -1,0 +1,7 @@
+code_bss,date,verdict,reason
+10911X0219/HIPPO2,2018-09-11,kept,"718-day gap; reference 8.12 to 7.75 m NGF. The level rises 0.44 m while the two nearest wells of its group rise 0.42 and 0.59 m: no break visible (docs/data_audit_2026-12-22.md)."
+10912X0061/F3N4,2013-12-13,kept,"31-day gap; reference 2.78 to 3.90 m NGF. The level was climbing about 0.02 m a day after the gap, so a real rise explains most of the 0.8 m (docs/data_audit_2026-12-22.md)."
+10912X0024/F,2013-12-12,cut,"269-day gap; reference 4.04 to 3.28 m NGF. The level falls 1.54 m against 0.13 to 0.47 m at four neighbours: only the later part is kept (configs/series_breaks_v5c.csv)."
+10912X0024/F,2020-09-18,kept,"304-day gap; reference 3.28 to 3.16 m NGF. Mean level over 26 weeks after against before: +0.42 m, against +0.49 and +0.47 m at its two best-correlated neighbours (BAR4, FE1): no break visible (checked 2026-12-24)."
+10916X0062/F1N3,2000-01-18,kept,"48-day gap; reference 3.62 to 2.47 m NGF. The depth jumps while the level stays continuous (0.97 to 1.17 m NGF), so the producer corrected the reference. Before 2005: used only by the SGI reference, not by any model (checked 2026-12-24)."
+10916X0061/F1N4,2000-01-18,kept,"48-day gap; reference 1.50 to 2.48 m NGF. The depth jumps while the level stays continuous (1.30 to 1.22 m NGF), so the producer corrected the reference. Before 2005: used only by the SGI reference, not by any model (checked 2026-12-24)."

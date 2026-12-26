@@ -45,8 +45,13 @@ every model as an explicit input, never as zero (analysis plan §8). The well li
 depth difference: the threshold is chosen per regime from that regime's training heads (item 15),
 not here. Arms E and F (rewired, random, complete) are drawn from these tables when the arms run.
 
+Beside the edges, the land cover of the outcrop behind each recharge channel of arm D (plan v3 §9
+item 18; the model reads it only under --land-cover): land_cover_D.parquet (well, relation, surface,
+sealed share F), land_cover_shares.parquet (surface, cover, share) and land_cover_kc.parquet
+(evaporation coefficient K, week x surface), all from the graph's facts and its rule of order 68.
+
 Output: data/processed/kg/export_<dataset>_<policy>/nodes.parquet, edges_C.parquet,
-edges_D.parquet, manifest.json (the release's hashes, the policy, the code version, counts, the
+edges_D.parquet, the three land-cover tables, manifest.json (the release's hashes, the policy, the code version, counts, the
 wells without each relation). tests/test_export.py checks the tables against the inventory,
 against whole-graph queries and against pandas rules on the source tables (the equivalence test).
 """
@@ -62,6 +67,7 @@ import rdflib
 from src.analysis.piezo_profile import PLAIN_BBOX
 from src.config import CRS_L93, CRS_WGS84, DATASET, DATASET_DIR, RAW, ROOT
 from src.dataset.canal_basins import canal_edge_well_basins
+from src.dataset.land_cover import curves as land_cover_curves
 from src.kg import release
 from src.kg.build_kg import git_version
 from src.kg.cq import KG, ask, kg_store, local
@@ -73,6 +79,7 @@ C_NEAREST_WELLS, C_NEAREST_GAUGES = 3, 2
 C_PUMP_KM = 10.0            # arm C: facilities within this distance
 PUMP_DECAY_M = 5000.0       # both arms: pumping weight exp(-d / 5 km)
 D_RADIUS_M = 5000.0         # the search radius of the graph's pumping and well-link rules
+KC_UNTIL = "2027-12-26"     # land-cover coefficients are calendar values: written past the data for later weeks
 MIN_CELL_SHARE = 0.001      # Gate 3 point 12: drop recharge cells holding under 0.1 % of an outcrop
 CANAL = "canal-intakes:plain"   # legacy plain-wide canal code (used by baseline_edges / v4 routing)
 CANAL_PREFIX = "canal:"         # per-basin canal node code prefix: canal:<basin>
@@ -287,6 +294,71 @@ def edges_d(store, kg_wells, wells, fac, policy, basin_of=None):
     return pd.DataFrame(rows, columns=EDGE_COLS), dropped_summary
 
 
+COVER_SURFACES = """
+PREFIX lulcw: <https://w3id.org/lulcw#> PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?code ?mechanism ?extent ?cov ?sealed WHERE {
+    ?cov lulcw:outcropSealedShare ?sealed ; lulcw:withinExtent ?extent .
+    ?inf prov:wasDerivedFrom ?cov ; lulcw:mechanism ?mechanism ; lulcw:selectedUnder <%s> ; lulcw:targetEntity ?w .
+    ?w lulcw:bssCode ?code .
+}"""
+COVER_SHARES = """
+PREFIX lulcw: <https://w3id.org/lulcw#> PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?cov ?class ?name ?share WHERE {
+    ?cov lulcw:hasLandCoverShare ?ls . ?ls lulcw:coverClass ?class ; lulcw:landCoverShare ?share .
+    ?class skos:notation ?name .
+}"""
+COVER_CLASSES = """
+PREFIX lulcw: <https://w3id.org/lulcw#> PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?class ?property ?value WHERE {
+    { ?class a lulcw:LandCoverClass } UNION { ?class a lulcw:CropClass ; lulcw:kcInitial ?k }
+    ?class ?property ?value . FILTER (isLiteral(?value) && STRSTARTS(STR(?property), "https://w3id.org/lulcw#"))
+}"""
+KC_COLUMNS = {   # graph property -> column of the tables src.dataset.land_cover.curves reads
+    "crop": {"kcInitial": "kc_ini", "kcMid": "kc_mid", "kcEnd": "kc_end", "initialStageDays": "l_ini",
+             "developmentStageDays": "l_dev", "midSeasonStageDays": "l_mid", "lateSeasonStageDays": "l_late",
+             "plantingMonth": "plant_month", "perennial": "perennial"},
+    "clc": {"evaporationCoefficientMarMay": "kc_ini", "evaporationCoefficientJunAug": "kc_mid",
+            "evaporationCoefficientSepOct": "kc_end", "evaporationCoefficientNovFeb": "kc_cold", "sealedShare": "sealed_share"}}
+
+
+def land_cover(store, policy, edges, weeks):
+    """Land cover of the outcrop behind each recharge channel of arm D (plan v3 §9 item 18), read from the graph.
+
+    Returns surfaces (dst, relation, surface, sealed_share), shares (surface, cover, share) and kc (week x surface): the
+    evaporation coefficient K(t), area-weighted over the covers, up to KC_UNTIL so that later weeks can be simulated.
+    """
+    query = lambda q: pd.DataFrame([[None if x is None else x.value for x in r] for r in store.query(q)])  # noqa: E731
+    s = query(COVER_SURFACES % policy).set_axis(["dst", "mechanism", "extent", "surface", "sealed_share"], axis=1)
+    s["relation"] = np.where(s["mechanism"].map(local) == "VerticalLeakage", "recharge_leakage",
+                             np.where(s["extent"].str.endswith("forcing-cells"), "recharge_unitwide", "recharge"))
+    s = s.astype({"sealed_share": float})[["dst", "relation", "surface", "sealed_share"]]
+    s = s.sort_values(["relation", "dst"], ignore_index=True)
+    assert not s.duplicated(["dst", "relation"]).any(), "a recharge channel has more than one surface"
+    has = edges.loc[edges["relation"].isin(s["relation"].unique()), ["dst", "relation"]].drop_duplicates()
+    lost = has.merge(s, how="left", on=["dst", "relation"])["surface"].isna()
+    assert not lost.any(), f"recharge edges without land cover: {has[lost.to_numpy()].to_dict('records')}"
+    s = s.merge(has, on=["dst", "relation"])
+
+    c = query(COVER_SHARES).set_axis(["surface", "class", "name", "share"], axis=1)
+    c = c[c["surface"].isin(s["surface"])]
+    kind = c["class"].str.contains("/crop-class/").map({True: "crop:", False: "clc:"})
+    c = c.assign(cover=kind + c["name"], share=c["share"].astype(float)).sort_values(["surface", "cover"], ignore_index=True)
+    par = query(COVER_CLASSES).set_axis(["class", "property", "value"], axis=1)
+    par["property"] = par["property"].map(local)
+    tables = {}
+    for prefix, cols in KC_COLUMNS.items():
+        t = par[par["class"].str.contains("/crop-class/") == (prefix == "crop")]
+        t = t.pivot(index="class", columns="property", values="value")[list(cols)].rename(columns=cols)
+        t.index = t.index.str.rsplit("/", n=1).str[1].str.removeprefix("clc-")
+        assert not t.isna().any().any(), f"a {prefix} class misses a coefficient"
+        tables[prefix] = t.astype(float) if prefix == "clc" else t
+    curves = land_cover_curves(weeks, tables["crop"], tables["clc"])
+    w = c.pivot(index="surface", columns="cover", values="share").fillna(0.0)
+    assert (abs(w.sum(axis=1) - 1) < 1e-4).all(), "the shares of a surface do not sum to one"
+    kc = curves[w.columns] @ w.div(w.sum(axis=1), axis=0).T
+    return s, c[["surface", "cover", "share"]], kc.rename_axis(index="week", columns=None)
+
+
 def nodes_of(edge_tables, wells, fac, gauges, cells, units=None):
     """One node inventory for every arm: wells, aquifer units, and every source an arm connects."""
     used = pd.concat(edge_tables)[["src_type", "src"]].drop_duplicates()
@@ -367,6 +439,12 @@ def main():
     nodes.to_parquet(out / "nodes.parquet", index=False)
     ec.to_parquet(out / "edges_C.parquet", index=False)
     ed.to_parquet(out / "edges_D.parquet", index=False)
+    weeks = pd.read_parquet(DATASET_DIR / "forcing_weekly.parquet", columns=["week"])["week"]
+    surfaces, shares, kc = land_cover(store, D_IRI + f"policy/{args.policy}", ed,
+                                      pd.date_range(weeks.min(), KC_UNTIL, freq="7D"))
+    surfaces.to_parquet(out / "land_cover_D.parquet", index=False)
+    shares.to_parquet(out / "land_cover_shares.parquet", index=False)
+    kc.to_parquet(out / "land_cover_kc.parquet")
     no_series = nodes[~nodes["has_series"]]
     meta = {"dataset": DATASET, "policy": args.policy, "release": m["released"],
             "release_files": {k: v["sha256"] for k, v in m["files"].items()},
@@ -376,6 +454,8 @@ def main():
                       "D": {"radius_m": D_RADIUS_M, "min_cell_share": MIN_CELL_SHARE},
                       "pump_decay_m": PUMP_DECAY_M, "well_link_sigma_m": link_sigma(wells)},
             "dropped_small_cells": dropped_small_cells,
+            "land_cover": {"surfaces": int(surfaces["surface"].nunique()), "channels": len(surfaces),
+                           "covers": int(shares["cover"].nunique()), "weeks": [str(kc.index[0])[:10], str(kc.index[-1])[:10]]},
             "nodes": nodes["type"].value_counts().to_dict(),
             "nodes_without_series": {t: sorted(g["code"]) for t, g in no_series.groupby("type")},
             "arms": {"C": counts(ec, wells), "D": counts(ed, wells)}}

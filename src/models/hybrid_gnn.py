@@ -216,7 +216,12 @@ R4_OPTION_DEFAULTS = {
     "kernels": "mixture",
     "irrigated_share": False,
     "canal_sign": "export",
+    "land_cover": "none",
 }
+# Plan v3 §9 item 18: the soil bucket receives (1 - F) x rain and K(t) x ETP, from the land cover of the outcrop behind each
+# recharge channel (src.kg.export): the well's own cover, or, as a control, another surface's (draw = seed).
+LAND_COVER_MODES = ("none", "own", "shuffled")
+LAND_COVER_FILES = ("land_cover_D.parquet", "land_cover_shares.parquet", "land_cover_kc.parquet")
 SD_FLOOR = R.SD_FLOOR
 RESIDUAL_BOUND_SD = 0.20             # Plan v3 §3.8: |rho_i(t)| <= 0.20 * sd_i
 RESIDUAL_HARMONICS = 2
@@ -1203,6 +1208,40 @@ def routed_v5_inputs(
     return out
 
 
+def with_land_cover(routed, policy="main", dataset=DATASET, draw=None):
+    """A copy of the routed inputs whose recharge channels get (1 - F) x rain and K(t) x ETP; ``draw`` = the shuffled
+    control's permutation (None: the wells' own land cover). ``land_cover`` lists the surface each channel took its cover from.
+    """
+    folder = _export_dir(policy, dataset)
+    table = pd.read_parquet(folder / "land_cover_D.parquet")       # imports of geopandas stay local: only the control needs them
+    kc = pd.read_parquet(folder / "land_cover_kc.parquet").reindex(pd.DatetimeIndex(routed["weeks"]))
+    if kc.isna().any().any():
+        raise ValueError("land_cover_kc.parquet does not cover the panel's weeks: rerun src.kg.export")
+    sealed = table.drop_duplicates("surface").set_index("surface")["sealed_share"]
+    table["cover_of"] = table["surface"]
+    if draw is not None:
+        import geopandas as gpd
+
+        from src.config import CRS_L93, CRS_WGS84
+        from src.dataset import land_cover as LC
+        wells = pd.read_parquet(DATASET_DIR / "wells.parquet")
+        pts = gpd.GeoSeries(gpd.points_from_xy(wells["x"], wells["y"]), crs=CRS_WGS84).to_crs(CRS_L93)
+        given = LC.donors(table, dict(zip(wells["code_bss"], zip(pts.x, pts.y))), draw)
+        table["cover_of"] = table.merge(given, how="left", on=["relation", "surface"])["donor"].to_numpy()
+    out = dict(routed)
+    for ch, rel in RECHARGE_RELATIONS.items():
+        t = table[table["relation"] == rel].set_index("dst")["cover_of"].reindex(routed["codes"])
+        has = np.asarray(routed[f"has_{ch}"], dtype=bool)
+        if t[has].isna().any():
+            raise ValueError(f"{ch}: wells without land cover: {sorted(t.index[has & t.isna().to_numpy()])}")
+        rain, etp = np.array(routed[f"rain_{ch}"], dtype=float), np.array(routed[f"ETP_{ch}"], dtype=float)
+        rain[has] *= 1.0 - sealed.loc[t[has]].to_numpy()[:, None]
+        etp[has] *= kc[t[has]].to_numpy().T
+        out[f"rain_{ch}"], out[f"ETP_{ch}"] = rain, etp
+    out["land_cover"] = table[["dst", "relation", "surface", "cover_of"]].reset_index(drop=True)
+    return out
+
+
 def hybrid_arrays(
     P,
     routed,
@@ -1845,6 +1884,9 @@ def build_parser():
     ap.add_argument("--canal-sign", choices=list(CANAL_SIGN_MODES), default="export",
                     help="canal sign policy (plan v3 §2 & §5): export (constrain eligible canal edges >= 0, "
                          "default) or free (Gate 3 rule: every canal edge in the free slot)")
+    ap.add_argument("--land-cover", choices=list(LAND_COVER_MODES), default="none",
+                    help="land cover inside the recharge of arm D (plan v3 §9 item 18): none (default), own (the outcrop's "
+                         "own cover) or shuffled (another surface's cover, permutation number = seed)")
     return ap
 
 
@@ -1914,6 +1956,10 @@ def _canonicalize_args(args, error=None):
         fail(f"--kernels must be one of {KERNEL_MODES}, got {args.kernels!r}")
     if args.canal_sign not in CANAL_SIGN_MODES:
         fail(f"--canal-sign must be one of {CANAL_SIGN_MODES}, got {args.canal_sign!r}")
+    if args.land_cover not in LAND_COVER_MODES:
+        fail(f"--land-cover must be one of {LAND_COVER_MODES}, got {args.land_cover!r}")
+    if args.land_cover != "none" and (args.arm != "D" or args.recharge_model != "bucket"):
+        fail("--land-cover needs arm D (its recharge edges name an outcrop) and the soil bucket")
 
     sign_ref = args.sign_ref or ("structure" if args.signs == "structure" else "gate3")
     soft_stresses = args.soft_stresses
@@ -1954,6 +2000,7 @@ def _canonicalize_args(args, error=None):
         "kernels": args.kernels,
         "irrigated_share": bool(args.irrigated_share),
         "canal_sign": args.canal_sign,
+        "land_cover": args.land_cover,
     }
 
 
@@ -2019,14 +2066,27 @@ def prepare(args, *, error=None, verbose=True):
     )
     river_c = constrained_wells("river", policy=policy)
     canal_c = set() if opt["canal_sign"] == "free" else constrained_wells("canal", policy=policy)
-    data = hybrid_arrays(
-        P,
-        routed,
-        kernel_weeks=full_args.kernel_weeks,
-        river_c_wells=river_c,
-        canal_c_wells=canal_c,
-        recharge_channels=opt["recharge_channels"],
-    )
+    def arrays(inputs):
+        return hybrid_arrays(
+            P,
+            inputs,
+            kernel_weeks=full_args.kernel_weeks,
+            river_c_wells=river_c,
+            canal_c_wells=canal_c,
+            recharge_channels=opt["recharge_channels"],
+        )
+
+    data_for = None
+    if opt["land_cover"] == "own":
+        routed = with_land_cover(routed, policy)
+    data = arrays(routed)
+    if opt["land_cover"] == "shuffled":
+        # every seed has its own inputs: seed_data() builds them, and the shared copy holds none that could be used by mistake
+        data["X"] = None
+
+        def data_for(seed):
+            shuffled = with_land_cover(routed, policy, draw=int(seed))
+            return arrays(shuffled) | {"land_cover": shuffled["land_cover"]}
 
     graph_data, graph_index = _build_graph_for_arm(
         arm, policy=policy, train_start=train_start, irrigated_share=opt["irrigated_share"]
@@ -2065,6 +2125,13 @@ def prepare(args, *, error=None, verbose=True):
         "river_constrained_wells": sorted(set(data["codes"]) & river_c),
         "canal_constrained_wells": sorted(set(data["codes"]) & canal_c),
     }
+    if opt["land_cover"] != "none":
+        inputs = [f"(1-F)*{x}" if x.startswith("rain_") else f"K*{x}" if x.startswith("ETP_") else x for x in inputs]
+        fp_extra["land_cover_sha256_16"] = {
+            f: hashlib.sha256((_export_dir(policy) / f).read_bytes()).hexdigest()[:16] for f in LAND_COVER_FILES}
+        if opt["land_cover"] == "shuffled":
+            from src.dataset import land_cover as LC
+            fp_extra["land_cover_shuffle"] = [LC.SHUFFLE_SEED, LC.DONOR_KM]
     if routed.get("export"):
         fp_extra["export_release"] = routed["export"].get("release")
         if "export_sha256" in routed["export"]:
@@ -2148,6 +2215,7 @@ def prepare(args, *, error=None, verbose=True):
         "P": P,
         "routed": routed,
         "data": data,
+        "data_for": data_for,
         "graph_data": graph_data,
         "graph_index": graph_index,
         "well_graph_idx": well_graph_idx,
@@ -2160,6 +2228,11 @@ def prepare(args, *, error=None, verbose=True):
         "config_args": config_args,
         "model_kwargs": model_kwargs,
     }
+
+
+def seed_data(prep, seed):
+    """The model inputs of one seed: the shared ones, or the seed's own under the shuffled land-cover control."""
+    return prep["data"] if prep.get("data_for") is None else prep["data_for"](seed)
 
 
 def _resolve_run_dir(run_dir):
@@ -2194,7 +2267,7 @@ def replay(run_dir, seed, *, prep=None):
     ckpt = load_checkpoint(ckpt_path)
     net.load_state_dict(ckpt["state_dict"], strict=True)
     net.eval()
-    return net, prep["data"], prep["graph_data"]
+    return net, seed_data(prep, seed), prep["graph_data"]
 
 
 def _require_train_guard():
@@ -2212,7 +2285,7 @@ def main():
     _require_train_guard()
 
     prep = prepare(args, error=ap.error, verbose=True)
-    P, data, graph_data = prep["P"], prep["data"], prep["graph_data"]
+    P, graph_data = prep["P"], prep["graph_data"]
     run = prep["run"]
     fold = prep["fold"]
     out = RESULTS / run / (f"fold_{fold}" if fold is not None else "")
@@ -2226,6 +2299,9 @@ def main():
         if cached_seed(path, fp):
             continue
         state = {}
+        data = seed_data(prep, s)
+        if "land_cover" in data:
+            data["land_cover"].to_csv(out / f"land_cover_seed_{s}.csv", index=False)
         net, val_score, best_ep, _ = train_seed(
             s,
             data,

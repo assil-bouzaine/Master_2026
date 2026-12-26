@@ -250,6 +250,14 @@ p5_step() (
       p5_regimes p5_G_C_r1 r2 1 --arm C "${tuned_c[@]}" || return 1
       p5_regimes p5_G_D_r1 r2 1 --arm D "${tuned_d[@]}" || return 1
       ;;
+    p5_H)     # Land cover inside the recharge (plan v3 §9 item 18), dataset v5c: arm D with the outcrops' own cover and with a
+      # shuffled cover (seed s = draw s), R1 and leave-wells-out; compared with p5_G_D_r1. Kaggle, --dataset v5c only.
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_H_D_cover_r1 r1 1 --arm D "${tuned_d[@]}" --land-cover own || return 1
+      p5_regimes p5_H_D_shuffled_r1 r1 1 --arm D "${tuned_d[@]}" --land-cover shuffled || return 1
+      p5_regimes p5_H_D_cover_r1 r2 1 --arm D "${tuned_d[@]}" --land-cover own || return 1
+      p5_regimes p5_H_D_shuffled_r1 r2 1 --arm D "${tuned_d[@]}" --land-cover shuffled || return 1
+      ;;
     p5_L)     # The ablation ladder (plan v3 §4, §9 item 3), R1, arm D's edges; rung 6 = p5_K_D_r1, rung 7 = M6's residual
       p5_load_tuned tuned_d D || return 1
       local lam_shape

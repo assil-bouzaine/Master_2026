@@ -603,3 +603,9 @@ maps and the weather were read to write it; no head and no score of a land-cover
       has only 7 different surfaces for the 32 core wells that have it, so there the shuffled control is weak.
     - *Limits.* Irrigated crops evaporate canal and borehole water too, which this soil does not receive, so recharge under them is
       underestimated. Leaks from town pipes are ignored. The coefficients are published averages, not measurements of this plain.
+    - *As built* (written on 2026-12-26, after Gate 1 and before any fit). A parcel registered without a crop (class `no_crop`: fallow
+      and other uncropped land) counts as not registered, so CORINE covers it. The shares and F come from rule 68 of the graph and K
+      from the graph's coefficients (ontology 0.14.0); `tests/test_landcover.py` recomputes all three from the source maps. The leakage
+      channel reaches F 0.42. The shuffled control takes, for each channel and draw, a random one-to-one assignment (seed 20261226) that
+      forbids a surface's own cover and, in the local and leakage channels, any donor within 2 km. The runs are `p5_H_D_cover_r1` and
+      `p5_H_D_shuffled_r1` with their `_lwo` (block `p5_H`, 12 fits), and `src/analysis/land_cover_reading.py` applies the rule above.

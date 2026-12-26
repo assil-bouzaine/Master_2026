@@ -992,9 +992,17 @@ def test_encoder_never_sees_stress_and_v5_forward():
         from src.models import features as F_mod
 
         summaries = []
+        # A rebuilt graph release changes the date in the fingerprint and nothing else as long as the edges, the well
+        # facts and the settings are the same: the date of the release behind the frozen v5 runs is pinned here.
+        load_arm = H.RT.load_arm
+
+        def pinned_release(*a, **k):
+            edges, meta = load_arm(*a, **k)
+            return edges, meta | ({} if meta["release"] is None else {"release": "2026-11-28T13:39:45+00:00"})
+
         with TemporaryDirectory() as tmp_cache, patch.object(
             F_mod, "CACHE", Path(tmp_cache) / "panel.parquet"
-        ):
+        ), patch.object(H.RT, "load_arm", pinned_release):
             v5_ref_fp = {
                 "A": "67b7fcde9d23dea4",
                 "B": "7e88f27a51db3465",
@@ -1248,6 +1256,8 @@ def test_defaults_unchanged():
             (["--imputed-pumping", "asis"], "imputed_pumping", "asis"),
             (["--irrigated-share"], "irrigated_share", True),
             (["--canal-sign", "free"], "canal_sign", "free"),
+            (["--land-cover", "own"], "land_cover", "own"),
+            (["--land-cover", "shuffled"], "land_cover", "shuffled"),
         ]
         for idx_opt, (flags, key, want_val) in enumerate(non_defaults):
             a_mod = H.build_parser().parse_args(["--arm", "D", *flags])

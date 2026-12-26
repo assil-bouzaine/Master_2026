@@ -871,7 +871,15 @@
 <section id="next" data-title="What comes next" data-depth="90 m">
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
-  <p class="short">The real-data comparisons (R4) are done: the knowledge does not make the model more accurate, but it makes its reasons right where it fixes them. The explanations (R5) are under way; then the dashboard (R6).</p>
+  <p class="short">The comparisons, the explanations and the dashboard are done. The data were checked once more and corrected. Now land use goes inside the model, then the last outputs the subject asks for, then the writing.</p>
+  <h3>Where we are · 26 December 2026<!-- src: docs/final_plan.md --></h3>
+  <p><strong>We checked our own data, and found three faults.</strong> The important one: some boreholes simply sent no report for a year, and we had read "no report" as "no pumping"<!-- src: docs/data_audit_2026-12-22.md -->. The corrected dataset is called <strong>v5c</strong>, and it is now the official one. The builder checks itself for these three faults every time.</p>
+  <ul>
+    <li><strong>The main conclusions did not change</strong> when the models were fitted again on v5c<!-- src: docs/results_v5c.md -->.</li>
+    <li><strong>But the missing reports had hidden real pumping effects.</strong> At two wells the model now sees a pumping effect 8.5 and 6.6 times larger<!-- src: docs/data_audit_2026-12-22.md -->. So we no longer say "the data do not show the effect of pumping"; we say it only for the wells that rose in 2023.</li>
+    <li><strong>The simpler models tell the same story too.</strong> One of them, Pastas, looks much worse on the new data. That is luck, not data: it starts its search from ten different points, and the middle result of the ten is the same on both datasets (−0.89)<!-- src: docs/final_plan.md -->.</li>
+  </ul>
+  <p><strong>Now: does it matter what grows on the ground?</strong> Until now the model gave a town, a forest and a vineyard the same recharge from the same rain. The knowledge graph now knows what covers the ground where the rain enters each aquifer, how thirsty it is, and how much of it is sealed by concrete<!-- src: docs/analysis_plan_v3.md -->. We will compare three models: with the real land cover, without it, and with land cover swapped between wells. If the swapped one does as well as the real one, the model is not using the land cover for the right reason. The rule for keeping or dropping it was written before any fit.</p>
   <h3>Where we are · 17 December 2026<!-- src: SESSION_HANDOFF.md --></h3>
   <p><strong>R5, the explanations, is under way.</strong> The case studies fixed in advance were computed on 14 December and read on 17 December<!-- src: docs/notes/step16_v5.md -->. Every number below is from the test years, so it is exploratory.</p>
   <ul>

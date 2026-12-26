@@ -110,6 +110,30 @@ def test_m2_dry_run():
     print(f"  3. p5_M2 dry run: {counts['fits']} fits, {counts['assemblies']} assemblies, tuned settings per arm")
 
 
+def test_land_cover_block():
+    """Block p5_H (plan v3 §9 item 18): 12 fits of arm D, own and shuffled land cover, R1 and the five folds, tuned settings."""
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        write_best(root, "D")
+        result = run({"PY": sys.executable, "P5_DRYRUN": "1", "P5_CONFIRMED": "1", "P5_SETTINGS": str(root)}, "p5_H")
+        assert result.returncode == 0, result.stdout + result.stderr
+        plan = Q.build_plan_from_lines("p5_H", commands(result.stdout))
+        assert (plan.summary()["fits"], plan.summary()["assemblies"]) == (12, 2), plan.summary()
+        seen = set()
+        for task in plan.tasks:
+            if task.kind != "fit":
+                continue
+            argv = task.argv
+            value = lambda flag: argv[argv.index(flag) + 1]  # noqa: E731
+            assert value("--arm") == "D" and value("--pumping-reconstruction") == "1", argv
+            assert float(value("--lr")) == SETTINGS["D"]["lr"] and float(value("--epochs")) == SETTINGS["D"]["epochs"], argv
+            assert argv[argv.index("--seeds") + 1:argv.index("--seeds") + 11] == [str(s) for s in range(10)], argv
+            assert value("--run").startswith({"own": "p5_H_D_cover_r1", "shuffled": "p5_H_D_shuffled_r1"}[value("--land-cover")])
+            seen.add((value("--land-cover"), value("--regime"), task.fold))
+        assert len(seen) == 12, seen
+    print("  4b. p5_H dry run: 12 fits (own and shuffled land cover, R1 and five folds), 2 assemblies")
+
+
 def test_lean_matrix_counts():
     """Every lean block dry-runs to the planned fits (docs/v5_runs.md §3, plan v3 §9 item 4)."""
     with TemporaryDirectory() as directory:
@@ -213,6 +237,7 @@ def test_replay_check_step():
 if __name__ == "__main__":
     test_locked_and_refused()
     test_m2_dry_run()
+    test_land_cover_block()
     test_lean_matrix_counts()
     test_tuned_settings_required()
     test_replay_check_step()

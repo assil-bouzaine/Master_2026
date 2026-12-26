@@ -458,3 +458,12 @@ maps, because the yearly ones start in 2015 and would put a false break there. T
 Assil decided that the older side experiments (other pumping reconstructions, rewired graphs, other pump-link rules) stay on v5,
 labelled as such: the main conclusions hold on both datasets, and the final models will be refitted once, after the land-cover
 decision.
+
+**26 December: Gate 1 passed, and land cover is inside the graph.** LightGBM, Pastas and the LSTM refitted on v5c tell the same story as on v5
+(`dd13213`). Two traps were avoided: Pastas falls from −0.35 to −0.78 only because each well keeps the best of ten starting points and v5's mix was
+lucky (the median start is −0.89 on both), and the LSTM's new "significant" win over Pastas holds against 5 of the 10 starts only, so it is not
+reported as a finding. For Phase 2, the graph now states what covers each outcrop where the rain enters (ontology 0.14.0, `8b6a7ae`): 6,157 pieces of
+crop parcels and CORINE polygons, a rule that turns them into shares, and shapes that check them. The model can use it, ignore it, or get another
+outcrop's cover as a control (`21d61d8`); without the option it is identical to before, to the last bit. Choices: the script that keeps or drops land
+cover was written before any fit; the graph was rebuilt first in a scratch copy, which caught a wrong number type before the real graph was touched;
+validation now runs in parallel (15 minutes down to 5 and a half), because Phase 3 will rebuild the graph several times.

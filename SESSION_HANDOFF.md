@@ -37,7 +37,26 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-24)
+## ▶ START HERE (session of 2026-12-26)
+
+Follow `docs/final_plan.md` (its status table is current). **Phase 1 is done, Gate 1 passed on 2026-12-26.** Phase 2, step 4 (land cover in the
+recharge) is built; its 12 fits are next.
+
+- **Graph release rebuilt on 2026-12-26** (ontology 0.14.0, log in `results/_kg_rebuild_2026-12-26/`). The release behind every frozen v5 and v5c run is
+  kept in `data/processed/kg/archive_v5_release_2026-11-28/` (graph, exports, controls). Arm D's edges are the same; recharge weights differ by at
+  most 1e-16. If `src.kg.release.check` refuses the graph, the rebuild was interrupted: run `src.kg.build_kg`, `src.kg.apply_rules`, then
+  `src.kg.export` and `src.kg.controls` for the three policies, all with `PFE_DATASET=v5`.
+- **Fits:** `scripts/kaggle_cpu.py push --dataset v5c --steps p5_queue --budget 11 --env P5_CONFIRMED=1 --env P5_QUEUE_STEPS=p5_H --env P5_PARALLEL=4 --state-runs`
+  (about 8 h). Whether it was pushed is said in the last line of this list.
+- **When COMPLETE:** `pull --dataset v5c`, then `src.analysis.land_cover_reading` (environment in its docstring). It decides on validation weeks only; commit
+  `docs/results_land_cover_v5c.md`, and only then run it with `--allow-test-period`.
+- **If kept:** arm C needs the land cover of its whole weather cell (not written yet), then C and D without signs are refitted with it. If dropped, block
+  `p5_G` is final. Then freeze, and only then pull the weeks after 2026-11-22 (Gate 2).
+- **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the defence date; later, the
+  paper's two framing questions; the word to push the commits since `3c20d0a`.
+- **State of the fits:** not pushed to Kaggle yet.
+
+## Session of 2026-12-24 (superseded)
 
 Follow `docs/final_plan.md` (its status table is current). Phase 1 is nearly done.
 

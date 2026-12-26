@@ -216,9 +216,9 @@ def test_export():
     gap_k = (kc[w.index] - LC.curves(kc.index)[w.columns] @ w.T).abs().max().max()
     assert max(gap, gap_f, gap_k) < 1e-5, (gap, gap_f, gap_k)
     core = wells.index[wells["core"]]
-    local = surfaces[(surfaces["relation"] == "recharge") & surfaces["dst"].isin(core)]["surface"]
+    local = surfaces[surfaces["relation"] == "recharge"]["surface"]
     mean = kc[local].mean()
-    # the ranges written in plan v3 §9 item 18 before the graph held any of this
+    # the ranges written in plan v3 §9 item 18 before the graph held any of this (every well, not only the core ones)
     assert (round(mean.min(), 2), round(mean.max(), 2)) == (0.28, 1.02) and round(f[local].max(), 2) == 0.38
     unitwide = surfaces[(surfaces["relation"] == "recharge_unitwide") & surfaces["dst"].isin(core)]
     assert (unitwide["surface"].nunique(), len(unitwide)) == (7, 32)
@@ -265,9 +265,9 @@ def test_model():
 
     # more rain never lowers the recharge: 1 - F and K do not depend on the weather
     rng = np.random.default_rng(0)
-    P, E = (torch.tensor(x1[f"{v}_recharge_local"], dtype=torch.float64) for v in ("rain", "ETP"))
-    par = [torch.full((len(P),), v, dtype=torch.float64) for v in (150.0, 0.05, 0.1)]
-    more = P + torch.tensor(rng.exponential(2.0, P.shape)) * (rng.random(P.shape) < 0.02)
+    P, E = (torch.tensor(x1[f"{v}_recharge_local"], dtype=torch.float64)[:, None] for v in ("rain", "ETP"))   # well, channel, week
+    par = [torch.full((len(P), 1), v, dtype=torch.float64) for v in (150.0, 0.05, 0.1)]
+    more = P + torch.tensor(rng.exponential(2.0, tuple(P.shape)) * (rng.random(tuple(P.shape)) < 0.02))
     assert (BK.bucket(more, E, *par)[0] - BK.bucket(P, E, *par)[0]).min() > -1e-9
     return f"{n} channels scaled by hand values; three modes, three fingerprints"
 

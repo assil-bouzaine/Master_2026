@@ -347,7 +347,7 @@ def land_cover(store, policy, edges, weeks):
     par["property"] = par["property"].map(local)
     tables = {}
     for prefix, cols in KC_COLUMNS.items():
-        t = par[par["class"].str.contains("/crop-class/") == (prefix == "crop")]
+        t = par[(par["class"].str.contains("/crop-class/") == (prefix == "crop")) & par["property"].isin(cols)]
         t = t.pivot(index="class", columns="property", values="value")[list(cols)].rename(columns=cols)
         t.index = t.index.str.rsplit("/", n=1).str[1].str.removeprefix("clc-")
         assert not t.isna().any().any(), f"a {prefix} class misses a coefficient"

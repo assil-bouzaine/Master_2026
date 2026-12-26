@@ -44,8 +44,10 @@ Choices
   greedily instead: next, the pattern with the fewest unknown variables, preferring one joined
   to what is already bound, $this bound from the start (0.05 s).
 """
+import gc
 import json
 import math
+import multiprocessing
 import sys
 import time
 from contextlib import contextmanager
@@ -72,6 +74,7 @@ EXECUTION = URIRef(D + "execution/kg-rules")
 HIGH_DEMAND = URIRef(D + "rule/high-irrigation-demand")
 PRE = ("PREFIX lulcw: <https://w3id.org/lulcw#> PREFIX prov: <http://www.w3.org/ns/prov#> "
        "PREFIX sosa: <http://www.w3.org/ns/sosa/> BASE <https://w3id.org/lulcw/data/> ")
+JOBS = 3                    # validation workers of main(): the laptop has 4 cores and 11 GB
 T0 = time.time()
 
 
@@ -182,13 +185,68 @@ def run_rules(facts, rules, records):
     return added
 
 
-def check(graph, shapes, onto):
+TARGETS = (SH.targetClass, SH.targetNode, SH.targetSubjectsOf, SH.targetObjectsOf, SH.target)
+_SHARED = {}            # the graph and the shapes of a parallel validation, inherited by its forked workers
+
+
+def _validate(graph, shapes, inplace=False):
+    with fast_sparql():
+        return validate(graph, shacl_graph=shapes, inference="none", advanced=True, allow_infos=True,
+                        allow_warnings=True, inplace=inplace)[:2]
+
+
+def _validate_one(shape):
+    """One shape on the shared graph: the other shapes stay in the shapes graph but lose their targets."""
+    t0 = time.time()
+    mine = rdflib.Graph()
+    for prefix, ns in _SHARED["shapes"].namespaces():      # the messages abbreviate with them
+        mine.bind(prefix, ns, replace=True)
+    for t in _SHARED["shapes"]:
+        if t[1] not in TARGETS or t[0] == shape:
+            mine.add(t)
+    conforms, report = _validate(_SHARED["graph"], mine, inplace=True)    # no rules in the shapes: nothing is changed
+    return shape, conforms, list(report), time.time() - t0
+
+
+def validate_shapes(graph, shapes, jobs=1):
+    """(conforms, report graph) of pySHACL. Shapes do not depend on each other, so with ``jobs`` > 1 each is
+    validated on its own in a forked worker and the results are put under one report."""
+    if jobs == 1:
+        return _validate(graph, shapes)
+    names = sorted({s for p in TARGETS for s in shapes.subjects(p, None)})
+    _SHARED.update(graph=graph, shapes=shapes)
+    gc.collect()
+    gc.freeze()             # the workers share the parent's memory as long as nobody writes to it
+    out, conforms, seconds = rdflib.Graph(), True, {}
+    head = BNode()
+    try:
+        with multiprocessing.get_context("fork").Pool(jobs) as pool:
+            for shape, ok, triples, took in pool.imap_unordered(_validate_one, names, chunksize=1):
+                conforms &= bool(ok)
+                seconds[shape] = took
+                old = {s for s, p, o in triples if p == RDF.type and o == SH.ValidationReport}
+                for s, p, o in triples:
+                    if s not in old:
+                        out.add((s, p, o))
+                    elif p == SH.result:
+                        out.add((head, p, o))
+    finally:
+        gc.unfreeze()
+        _SHARED.clear()
+    assert set(seconds) == set(names), "a shape was not validated"
+    out.add((head, RDF.type, SH.ValidationReport))
+    out.add((head, SH.conforms, Literal(conforms)))
+    slow = sorted(seconds.items(), key=lambda x: -x[1])[:5]
+    log(f"{len(names)} shapes in {jobs} workers; slowest: "
+        + ", ".join(f"{str(k).split('#')[-1]} {v:.0f} s" for k, v in slow))
+    return conforms, out
+
+
+def check(graph, shapes, onto, jobs=1):
     """pySHACL validation; returns (conforms, report graph, results by severity/shape/message).
     The ontology is added to the data graph here: pySHACL's ont_graph copies only the class
     hierarchy, not the typed concepts (lulcw:Probable a lulcw:ConfidenceLevel) that sh:class needs."""
-    with fast_sparql():
-        conforms, report, _ = validate(graph + onto, shacl_graph=shapes, inference="none",
-                                       advanced=True, allow_infos=True, allow_warnings=True)
+    conforms, report = validate_shapes(graph + onto, shapes, jobs)
     results = {}
     for r in report.subjects(RDF.type, SH.ValidationResult):
         sev = str(report.value(r, SH.resultSeverity)).split("#")[-1]
@@ -338,7 +396,7 @@ def main():
     for t in records + added:
         out.add(t)
 
-    conforms, report, results = check(facts + out, shapes, onto)
+    conforms, report, results = check(facts + out, shapes, onto, jobs=JOBS)
     t_all = time.time() - t0
     log("validation done; writing")
 

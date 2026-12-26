@@ -93,8 +93,12 @@
    specified. Sections 4-6 run only on a validated release (src.kg.release.check): facts, rule
    outputs, rules, shapes and ontology unchanged since src.kg.apply_rules validated them.
 """
+import io
 import json
+import multiprocessing
 import re
+import traceback
+from contextlib import redirect_stdout
 
 import geopandas as gpd
 import numpy as np
@@ -2857,18 +2861,8 @@ def test_data_cq15(store):
     return len(got), by_out
 
 
-def main():
-    net = ontology_network()
-    rules, shapes = rdflib.Graph().parse(RULES), rdflib.Graph().parse(SHAPES)
-    test_vocabulary(net)
-    g = test_fixtures(rules, shapes, net)
-    test_negative_controls(g, shapes, net)
-    test_leakage_fixture(rules, shapes, net)
-    test_cq15_fixture(rules, shapes, net)
-    test_cq10_fixture(rules, shapes, net)
-    test_cq16_fixture(rules, shapes, net)
-    test_cq09_fixture(rules, shapes, net)
-    test_cq13_fixture(rules, shapes, net)
+def data_part():
+    """The stored graph against the source tables."""
     facts, derived = KG / f"lulcw_kg_{DATASET}.ttl", KG / f"lulcw_kg_{DATASET}_rules.ttl"
     if facts.exists() and derived.exists():
         m = release.check()        # the files must form a validated release (src.kg.release)
@@ -2895,6 +2889,51 @@ def main():
                   f"({by_out})")
     else:
         print("  4. skipped: run src.kg.build_kg and src.kg.apply_rules first")
+
+
+def parts():
+    """Independent blocks of checks (name -> function without argument), in the order of their output."""
+    net = ontology_network()
+    rules, shapes = rdflib.Graph().parse(RULES), rdflib.Graph().parse(SHAPES)
+
+    def fixtures():
+        test_vocabulary(net)
+        g = test_fixtures(rules, shapes, net)
+        test_negative_controls(g, shapes, net)
+
+    blocks = {"fixtures": fixtures}
+    for f in (test_leakage_fixture, test_cq15_fixture, test_cq10_fixture, test_cq16_fixture, test_cq09_fixture, test_cq13_fixture):
+        blocks[f.__name__.removeprefix("test_").removesuffix("_fixture")] = lambda f=f: f(rules, shapes, net)
+    return blocks | {"data": data_part}
+
+
+def _run_part(name):
+    """Run one block in a worker; its output and its error text come back to the parent."""
+    out = io.StringIO()
+    try:
+        with redirect_stdout(out):
+            BLOCKS[name]()
+    except BaseException:                    # an assertion, or anything else: the parent must fail
+        return name, out.getvalue(), traceback.format_exc()
+    return name, out.getvalue(), None
+
+
+BLOCKS = {}
+WORKERS = 2          # beside the other module of scripts/run_tests.py --jobs 2, on 4 cores
+
+
+def main():
+    """The blocks do not depend on each other: they run in WORKERS forked processes and print in a fixed order."""
+    BLOCKS.update(parts())
+    failed = []
+    with multiprocessing.get_context("fork").Pool(WORKERS, maxtasksperchild=1) as pool:
+        for name, text, error in pool.imap(_run_part, list(BLOCKS), chunksize=1):
+            print(text, end="", flush=True)
+            if error:
+                failed.append(name)
+                print(f"FAILED: {name}\n{error}", flush=True)
+    if failed:
+        raise SystemExit(f"test_kg_rules: failed blocks: {', '.join(failed)}")
     print("test_kg_rules: all checks passed")
 
 

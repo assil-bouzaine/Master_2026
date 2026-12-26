@@ -58,6 +58,9 @@ recharge) is built; its 12 fits are next.
   laptop. If the budget cuts it short, pull and push the same command without `--state-runs`: finished seeds are kept.
 - **Memory:** the first full test run was stopped by the system because the laptop ran out of memory (two graph-heavy modules at once beside a browser and
   Discord). Run the heavy modules one at a time.
+- **Tests, 2026-12-26 evening:** all 125 modules accounted for on the code of `f1a73e5`, in three runs: 124 pass, none failed, 1 excluded by
+  design (`test_explain_report`, which reads the v4 graph). `test_kg_rules` now runs its blocks in two processes (≈ 7 min instead of ≈ 24).
+  Logs: `results/_tests/suite_2026-12-26_{heavy,light}.txt`; the first 19 modules are in `results/_tests/20261226T165634062085Z_f1a73e5.json`.
 
 ## Session of 2026-12-24 (superseded)
 

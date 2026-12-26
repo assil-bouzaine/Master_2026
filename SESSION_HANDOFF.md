@@ -54,7 +54,10 @@ recharge) is built; its 12 fits are next.
   `p5_G` is final. Then freeze, and only then pull the weeks after 2026-11-22 (Gate 2).
 - **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the defence date; later, the
   paper's two framing questions; the word to push the commits since `3c20d0a`.
-- **State of the fits:** not pushed to Kaggle yet.
+- **State of the fits:** Kaggle kernel `pfe-v5c-cpu` version 3, block `p5_H`, started 2026-12-26 16:59 UTC (17:59 local), budget 11 h. It does not need the
+  laptop. If the budget cuts it short, pull and push the same command without `--state-runs`: finished seeds are kept.
+- **Memory:** the first full test run was stopped by the system because the laptop ran out of memory (two graph-heavy modules at once beside a browser and
+  Discord). Run the heavy modules one at a time.
 
 ## Session of 2026-12-24 (superseded)
 

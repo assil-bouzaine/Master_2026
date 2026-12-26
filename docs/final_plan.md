@@ -53,7 +53,8 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 2 v5c official | ✅ 2026-12-26: LightGBM, Pastas (reference) and LSTM refitted on Kaggle, settings unchanged (`docs/results_baselines_v5c.md`, `docs/results_hydro_v5c.md`). Decided by Assil on 2026-12-24: the v5 side experiments (other pumping reconstructions, control graphs, pump-link policies, ladder) are not refitted and stay a labelled v5 round; only the final arms are refitted, once, after the land-cover decision. The two ST-GNNs, the black box and Chronos-2 stay on v5 until a GPU arrives |
 | 3 Automatic checks | ✅ `src/dataset/checks.py`, at the end of every build; a faulty v5c build stops. They find all three faults in v5 and none in v5c (`tests/test_dataset_checks.py`) |
 | Gate 1 | ✅ passed on 2026-12-26 (next section) |
-| 4 Land cover in the recharge | 🔄 rule, control and keep-or-drop criterion fixed (`docs/analysis_plan_v3.md` §9 item 18); CORINE 2018 pulled for our area (18 MB). The map part is written and gives the ranges fixed in the rule (`src/dataset/land_cover.py`); the graph, the export and the model come next |
+| 4 Land cover in the recharge | ✅ built on 2026-12-26 (`docs/analysis_plan_v3.md` §9 item 18): the graph states what covers each outcrop (ontology 0.14.0, release of 2026-12-26 16:51 UTC, no violation; arm D's links unchanged), the export carries K(t) and F, the model takes them with `--land-cover`; `tests/test_landcover.py` recomputes everything from the source maps |
+| 5 With, without, shuffled | 🔄 12 fits of 10 seeds (block `p5_H`) on Kaggle since 2026-12-26 16:59 UTC (kernel `pfe-v5c-cpu` version 3); `src/analysis/land_cover_reading.py`, written before any fit, decides on validation weeks |
 
 ## Gate 1 (2026-12-26)
 

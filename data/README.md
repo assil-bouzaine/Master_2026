@@ -685,3 +685,7 @@ Copernicus Land Monitoring Service.
 The evaporation coefficient per CORINE class in `configs/lu_clc_factors.csv` is Table 1 of Nistor 2018 (Geographia Technica 13(2),
 doi:10.21163/GT_2018.132.08, read 2026-12-24). The impermeable shares come from CORINE's definitions of classes 111, 112 and 121
 (nomenclature guidelines, Internet Archive copies of 2025, read 2026-12-24); classes 122 to 124 are an assumption.
+
+**Land cover of the outcrops (2026-12-26).** `python -m src.dataset.land_cover` (no download) cuts the crop parcels of 2019 by CORINE
+2018: `data/interim/land_cover_fragments_2019_2018.parquet` (98,053 pieces, 2,748.7 km², 31.6 MB) and the CORINE polygons on a 2 km
+grid, `land_cover_corine_tiles_2018.parquet` (18,836 pieces, area unchanged). `src.kg.landcover` turns them into 6,157 facts of the graph.

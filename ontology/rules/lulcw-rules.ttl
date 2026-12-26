@@ -32,6 +32,8 @@
 #             BD LISA stack under the well, and the units covering it (CQ14)
 #   order 66  confinement assessments per setting and training window, from the pressure-state
 #             summaries only: confined (probable) or unknown (CQ14)
+#   order 68  land cover of each outcrop coverage: the share of each cover on its covered area, and
+#             its sealed share (plan v3 section 9 item 18)
 #   order 70  probable-irrigation classifications per registered parcel and season, from summer
 #             Sentinel-2 NDVI, quality counts and cell-level summer soil wetness (CQ15)
 #   order 90  a well link or an influence is selected by a policy only if every unit
@@ -47,7 +49,7 @@
 
 <https://w3id.org/lulcw/rules> a owl:Ontology ;
     dcterms:title "LULC-Water SHACL-AF rules"@en , "Règles SHACL-AF LULC-Water"@fr ;
-    dcterms:description "SHACL-AF SPARQL rules that derive stratigraphic relations, policy selections, same-unit well links, pumping influences, land-use classes and categories, outcrop coverages and recharge-proxy influences from the facts of the LULC-Water knowledge graph."@en ;
+    dcterms:description "SHACL-AF SPARQL rules that derive stratigraphic relations, policy selections, same-unit well links, pumping influences, land-use classes and categories, outcrop coverages, their land cover and recharge-proxy influences from the facts of the LULC-Water knowledge graph."@en ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:created "2026-10-25"^^xsd:date ;
     sh:declare
@@ -1541,3 +1543,70 @@ WHERE {
                      STR(?year), "/", ENCODE_FOR_URI(?pid))) AS ?cls)
 }
 """ .
+
+#################################################################
+# Land cover of each outcrop coverage: shares and sealed share (plan v3 §9 item 18)
+#################################################################
+
+lulcwr:OutcropLandCoverShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/outcrop-land-cover> ;
+    sh:order 68 ;
+    sh:rule lulcwr:landCoverShare , lulcwr:outcropSealedShare .
+
+# For each outcrop coverage (one unit in one reference extent) and each cover: the area of the unit's
+# outcrop polygons under the cover, divided by the coverage's covered area. Same join order as the
+# CQ4 rules: no constant and no class pattern in the joins, the layer order tested by a FILTER.
+lulcwr:landCoverShare a sh:SPARQLRule ;
+    sh:order 1 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT {
+    ?cov lulcw:hasLandCoverShare ?ls .
+    ?ls a lulcw:LandCoverShare ; lulcw:coverClass ?k ; lulcw:coverAreaM2 ?ca ; lulcw:landCoverShare ?share ;
+        lulcw:evidenceKind lulcw:DerivedAssertion ;
+        lulcw:derivationRule $this ;
+        prov:wasDerivedFrom ?cov ;
+        prov:wasGeneratedBy <execution/kg-rules> .
+}
+WHERE {
+    {
+        SELECT ?s ?u ?k (SUM(?a) AS ?ca) WHERE {
+            ?x lulcw:coveredPolygon ?p ; lulcw:withinExtent ?s ; lulcw:coverClass ?k ; lulcw:coverAreaM2 ?a .
+            ?p lulcw:hasStackLayer ?l .
+            ?l lulcw:layerOrder ?order ; lulcw:layerUnit ?u .
+            FILTER (?order = 1)
+        }
+        GROUP BY ?s ?u ?k
+    }
+    ?cov lulcw:coverageUnit ?u ; lulcw:withinExtent ?s ; lulcw:coveredAreaM2 ?tot .
+    FILTER (?tot > 0)
+    BIND (?ca / ?tot AS ?share)
+    BIND (IRI(CONCAT(STR(?cov), "/land-cover/", REPLACE(STR(?k), "^.*/", ""))) AS ?ls)
+}
+""" .
+
+# A crop class carries no sealed share: 0, written 0e0 because 0.0 is an xsd:decimal in SPARQL, and the sum over an
+# outcrop that only crops cover would then not be a double.
+lulcwr:outcropSealedShare a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+CONSTRUCT { ?cov lulcw:outcropSealedShare ?f . }
+WHERE {
+    {
+        SELECT ?cov (SUM(?part) AS ?f) WHERE {
+            ?cov lulcw:hasLandCoverShare ?ls .
+            ?ls lulcw:landCoverShare ?share ; lulcw:coverClass ?k ; lulcw:derivationRule $this .
+            OPTIONAL { ?k lulcw:sealedShare ?sealed . }
+            BIND (IF(BOUND(?sealed), ?share * ?sealed, 0e0) AS ?part)
+        }
+        GROUP BY ?cov
+    }
+}
+""" .
+
+<https://w3id.org/lulcw/data/rule/outcrop-land-cover> a lulcw:DerivationRule ;
+    rdfs:label "land cover of an outcrop coverage"@en ;
+    rdfs:seeAlso lulcwr:landCoverShare , lulcwr:outcropSealedShare ;
+    rdfs:comment "For each outcrop coverage (a unit's mapped outcrop inside a reference extent and the weather cells) and each cover: the share of the covered area under it, from the land cover intersections of the unit's outcrop polygons; and the sealed share of the coverage, the sum of its shares times the sealed share of each cover (0 for crops). One fixed map: the registered crop parcels of 2019, and CORINE 2018 where none is registered. The shares say what covers the outcrop, not how much water infiltrates (analysis plan v3, section 9 item 18)."@en .

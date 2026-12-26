@@ -78,7 +78,7 @@ from src.analysis.bdlisa_profile import GPKG, group_of
 from src.analysis.bnpe_profile import load as load_bnpe
 from src.analysis.piezo_profile import PLAIN_BBOX
 from src.config import CRS_L93, CRS_WGS84, DATASET, DATASET_DIR, INTERIM, PROCESSED, RAW, ROOT
-from src.kg import forcing, head_pairs, irrigation, landuse, pressure, restrictions, rivers
+from src.kg import forcing, head_pairs, irrigation, landcover, landuse, pressure, restrictions, rivers
 from src.kg import pump_attribution as pa
 
 L = Namespace("https://w3id.org/lulcw#")
@@ -205,7 +205,7 @@ def constraint_decisions_path(dataset=DATASET):
 
 
 INPUT_FILES = ("configs/exchange_evidence.csv", str(constraint_decisions_path().relative_to(ROOT)),
-               "configs/snapshots.json", "configs/lu_crop_classes.csv",
+               "configs/snapshots.json", "configs/lu_crop_classes.csv", "configs/lu_clc_factors.csv",
                "data/raw/documents/documents.json",
                "data/raw/bdtopo_hydro/{bdtopo_hydro}/release.json",
                "data/raw/sandre_water_bodies/{sandre_water_bodies}/release.json")
@@ -888,6 +888,7 @@ def main():
     assert riv.polygons <= set(keep["codepoly"]), "a reach piece's polygon is not in the graph"
     river = rivers.add(kg, rel, riv, unit, {k: iri("piezometer", k) for k in keys}, versions,
                        pd.read_parquet(DATASET_DIR / "pumping_points.parquet"))
+    cover = landcover.add(kg, rel, wells, w_pts, keep, cells, versions) if DATASET == "v5" else None
     irrig = irrigation.add(kg, rel, wells, versions) if DATASET == "v5" else None
     restr = restrictions.add(kg, rel, wells, versions) if DATASET == "v5" else None
     hpairs = head_pairs.add(kg, rel, wells, versions) if DATASET == "v5" else None
@@ -932,6 +933,8 @@ def main():
         "land_use": land, "crop_demand_code_version": versions["crop"], "forcing": forc,
         "rivers_and_canals": river, "inputs_sha256": input_hashes(),
     }
+    if cover is not None:
+        summary["land_cover"] = cover
     if irrig is not None:
         summary["irrigation_s2"] = irrig
     if restr is not None:

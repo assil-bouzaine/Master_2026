@@ -2158,3 +2158,83 @@ SELECT $this WHERE {
     $this lulcw:p10HeadDifferenceM ?p10 ; lulcw:medianHeadDifferenceM ?med ; lulcw:p90HeadDifferenceM ?p90 .
     FILTER (?p10 > ?med || ?med > ?p90)
 }""" ] .
+
+#################################################################
+# Land cover of the mapped outcrops (plan v3 §9 item 18)
+#################################################################
+
+lulcwsh:LandCoverClassShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandCoverClass ;
+    sh:property [ sh:path skos:notation ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path skos:closeMatch ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+        [ sh:path lulcw:evaporationCoefficientMarMay ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 2 ] ,
+        [ sh:path lulcw:evaporationCoefficientJunAug ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 2 ] ,
+        [ sh:path lulcw:evaporationCoefficientSepOct ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 2 ] ,
+        [ sh:path lulcw:evaporationCoefficientNovFeb ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 2 ] ,
+        [ sh:path lulcw:sealedShare ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:class lulcw:DataRelease ] .
+
+lulcwsh:LandCoverIntersectionShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandCoverIntersection ;
+    sh:property [ sh:path lulcw:coveredPolygon ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:ElementaryPolygon ] ,
+        [ sh:path lulcw:withinExtent ; sh:minCount 1 ; sh:maxCount 1 ; sh:class geo:Feature ] ,
+        [ sh:path lulcw:coverClass ; sh:minCount 1 ; sh:maxCount 1 ;
+          sh:or ( [ sh:class lulcw:LandCoverClass ] [ sh:class lulcw:CropClass ] ) ] ,
+        [ sh:path lulcw:coverAreaM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minExclusive 0 ] .
+
+lulcwsh:LandCoverShareShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandCoverShare ;
+    sh:property [ sh:path lulcw:coverClass ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:coverAreaM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minExclusive 0 ] ,
+        [ sh:path lulcw:landCoverShare ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ;
+          sh:minExclusive 0 ; sh:maxInclusive 1.0001 ] ,
+        [ sh:path lulcw:derivationRule ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path [ sh:inversePath lulcw:hasLandCoverShare ] ; sh:minCount 1 ; sh:maxCount 1 ;
+          sh:class lulcw:OutcropCoverage ; sh:message "a land cover share belongs to exactly one outcrop coverage" ] .
+
+lulcwsh:OutcropLandCoverSumShape a sh:NodeShape ;
+    sh:targetSubjectsOf lulcw:hasLandCoverShare ;
+    sh:property [ sh:path lulcw:outcropSealedShare ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:sparql [
+        sh:message "the land cover shares of an outcrop coverage do not sum to one, or do not add up to its covered area" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this (SUM(?w) AS ?value) WHERE {
+    $this lulcw:hasLandCoverShare ?ls ; lulcw:coveredAreaM2 ?tot .
+    ?ls lulcw:landCoverShare ?w ; lulcw:coverAreaM2 ?a .
+}
+GROUP BY $this ?tot
+HAVING (ABS(SUM(?w) - 1) > 1e-4 || ABS(SUM(?a) - ?tot) > 1e-4 * ?tot)""" ] , [
+        sh:message "the sealed share differs from the sum of the land cover shares times the sealed share of each cover" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    $this lulcw:outcropSealedShare ?value ; lulcw:hasLandCoverShare ?ls .
+    ?ls lulcw:landCoverShare ?w ; lulcw:coverClass ?k .
+    OPTIONAL { ?k lulcw:sealedShare ?f0 . }
+    BIND (COALESCE(?f0, 0.0) AS ?f)
+}
+GROUP BY $this ?value
+HAVING (ABS(?value - SUM(?w * ?f)) > 1e-9)""" ] .
+
+# Whole-graph completeness: where the map was laid over an outcrop, its coverage has land cover shares.
+lulcwsh:OutcropLandCoverCompleteShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/outcrop-land-cover> ;
+    sh:sparql [
+        sh:message "an outcrop coverage has land cover intersections but no land cover share" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    {
+        SELECT DISTINCT ?s ?u WHERE {
+            ?x lulcw:coveredPolygon ?p ; lulcw:withinExtent ?s .
+            ?p lulcw:hasStackLayer ?l .
+            ?l lulcw:layerOrder ?order ; lulcw:layerUnit ?u .
+            FILTER (?order = 1)
+        }
+    }
+    ?value lulcw:coverageUnit ?u ; lulcw:withinExtent ?s ; lulcw:coveredAreaM2 ?tot .
+    FILTER (?tot > 0)
+    FILTER (NOT EXISTS { ?value lulcw:hasLandCoverShare ?ls . })
+}""" ] .

@@ -7,12 +7,12 @@
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.13.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.14.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/lulc> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/lulc/0.13.0> ;
-    owl:versionInfo "0.13.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/lulc/0.14.0> ;
+    owl:versionInfo "0.14.0" ;
     dcterms:title "LULC-Water land-use and crops module"@en , "Module occupation du sol et cultures LULC-Water"@fr ;
     dcterms:description "Country-agnostic land-use and agricultural water-demand vocabulary: crop codes, harmonised crop classes with FAO-56 parameters, crop demand zones, dated clipped crop areas, potential irrigation demand estimates, and irrigation demand categories."@en ,
         "Vocabulaire d'occupation du sol et de demande agricole en eau indépendant des pays : codes culture, classes de cultures harmonisées avec paramètres FAO-56, zones de demande, surfaces découpées datées, estimations de demande potentielle d'irrigation et catégories de demande."@fr ;
@@ -112,6 +112,22 @@ lulcw:IrrigationDemandAssessment a owl:Class ;
     skos:definition "A dated categorical assessment of the potential irrigation demand of a crop demand zone in one calendar year, by a documented rule and threshold; it never gives a zone a timeless status."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:LandCoverClass a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "land cover class"@en , "classe d'occupation du sol"@fr ;
+    skos:definition "A CORINE Land Cover class as this project uses it: with a published evaporation coefficient for each season and the assumed share of impermeable ground. The coefficients are published averages for the class, not measurements of the study area. Registered crops use lulcw:CropClass and its FAO-56 calendar instead."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LandCoverIntersection a owl:Class ;
+    rdfs:label "land cover intersection"@en , "intersection avec l'occupation du sol"@fr ;
+    skos:definition "The part of one elementary polygon that lies inside one reference extent and inside the weather cells, under one cover (a crop class or a land cover class), with its area in square metres, computed outside OWL (GeoPandas, Lambert-93) on one fixed map. It says what covers the ground, not how much water infiltrates."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LandCoverShare a owl:Class ;
+    rdfs:label "land cover share"@en , "part d'une occupation du sol"@fr ;
+    skos:definition "The share, derived by a rule, of the covered area of an outcrop coverage that lies under one cover. The shares of a coverage sum to one."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:NotCropped a lulcw:IrrigationAssumption ;
     skos:inScheme lulcw:IrrigationAssumptionScheme ;
     skos:topConceptOf lulcw:IrrigationAssumptionScheme ;
@@ -165,6 +181,25 @@ lulcw:UsuallyIrrigated a lulcw:IrrigationAssumption ;
     skos:definition "Most of the area of the class is irrigated in the département (e.g. orchards, vegetables); the classes of the main demand index."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:coverAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:range xsd:double ;
+    rdfs:label "area under the cover (m²)"@en , "surface sous la couverture (m²)"@fr ;
+    skos:definition "Area under the cover, in square metres (Lambert-93): of one land cover intersection, or summed over an outcrop coverage for a land cover share."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:coverClass a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:range skos:Concept ;
+    rdfs:label "cover class"@en , "classe de couverture"@fr ;
+    skos:definition "The cover of a land cover intersection or of a land cover share: a crop class where a crop parcel is registered, a land cover class elsewhere."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:coveredPolygon a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:LandCoverIntersection ;
+    rdfs:range lulcw:ElementaryPolygon ;
+    rdfs:label "covered polygon"@en , "polygone couvert"@fr ;
+    skos:definition "The elementary polygon a land cover intersection is a part of."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:cropClass a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:CropClass ;
     rdfs:label "has crop class"@en , "a pour classe de culture"@fr ;
@@ -190,6 +225,41 @@ lulcw:developmentStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:integer ;
     rdfs:label "development stage length (days)"@en , "durée de la phase de développement (jours)"@fr ;
     skos:definition "Length in days of the FAO-56 crop development stage."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientJunAug a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverClass ;
+    rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, June to August"@en , "coefficient d'évaporation, juin à août"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, June to August, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientMarMay a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverClass ;
+    rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, March to May"@en , "coefficient d'évaporation, mars à mai"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, March to May, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientNovFeb a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverClass ;
+    rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, November to February"@en , "coefficient d'évaporation, novembre à février"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, November to February, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientSepOct a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverClass ;
+    rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, September and October"@en , "coefficient d'évaporation, septembre et octobre"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, September and October, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:hasLandCoverShare a owl:ObjectProperty ;
+    rdfs:domain lulcw:OutcropCoverage ;
+    rdfs:range lulcw:LandCoverShare ;
+    rdfs:label "has land cover share"@en , "a pour part d'occupation du sol"@fr ;
+    skos:definition "Links an outcrop coverage to the share of each cover on its covered area."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:initialStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -227,6 +297,13 @@ lulcw:kcMid a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "FAO-56 single crop coefficient of the mid-season stage (Kc mid), dimensionless."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:landCoverShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverShare ;
+    rdfs:range xsd:double ;
+    rdfs:label "land cover share value"@en , "valeur de la part d'occupation du sol"@fr ;
+    skos:definition "Area under the cover divided by the covered area of the outcrop coverage, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:lateSeasonStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:CropClass ;
     rdfs:range xsd:integer ;
@@ -239,6 +316,13 @@ lulcw:midSeasonStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:integer ;
     rdfs:label "mid-season stage length (days)"@en , "durée de la mi-saison (jours)"@fr ;
     skos:definition "Length in days of the FAO-56 mid-season stage."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:outcropSealedShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:OutcropCoverage ;
+    rdfs:range xsd:double ;
+    rdfs:label "sealed share of the outcrop"@en , "part imperméable de l'affleurement"@fr ;
+    skos:definition "Area-weighted share of impermeable ground on the covered area of an outcrop coverage, between 0 and 1: the sum over its covers of the land cover share times the cover's sealed share (0 for crops). Rain on that share is taken to run off without recharging the unit."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:overlapAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -288,4 +372,11 @@ lulcw:plantingMonth a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:integer ;
     rdfs:label "season start month"@en , "mois de début de saison"@fr ;
     skos:definition "Month (1 to 12) whose first day starts the crop season in the demand computation."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:sealedShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverClass ;
+    rdfs:range xsd:double ;
+    rdfs:label "sealed share"@en , "part imperméable"@fr ;
+    skos:definition "Assumed share of impermeable ground in a land cover class, between 0 and 1: the middle of the range CORINE's definition gives for the urban fabric classes, an assumption for the other artificial classes, 0 elsewhere."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .

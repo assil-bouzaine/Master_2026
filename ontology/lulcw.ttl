@@ -19,9 +19,9 @@
 # M2 = square metre, M3 = cubic metre) and are stated in each definition.
 
 <https://w3id.org/lulcw> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/0.13.0> ;
-    owl:versionInfo "0.13.0" ;
-    owl:priorVersion <https://w3id.org/lulcw/0.12.0> ;
+    owl:versionIRI <https://w3id.org/lulcw/0.14.0> ;
+    owl:versionInfo "0.14.0" ;
+    owl:priorVersion <https://w3id.org/lulcw/0.13.0> ;
     dcterms:title "LULC-Water bridging module"@en , "Module de liaison LULC-Water"@fr ;
     dcterms:description "Bridging module of the LULC-Water network of ontologies (SAVE Water, PRIMA): wells, abstraction facilities, hydrogeological units and the qualified, evidence-carrying assertions (unit attributions, stratigraphic relations, well links, influences, annual abstraction accounting) that structure, constrain and explain a groundwater-level model of the Roussillon multilayer aquifer."@en ,
         "Module de liaison du réseau d'ontologies LULC-Water (SAVE Water, PRIMA) : piézomètres, ouvrages de prélèvement, entités hydrogéologiques et assertions qualifiées, porteuses de preuves (attributions à une entité, relations stratigraphiques, liens entre piézomètres, influences, bilans annuels des prélèvements), qui structurent, contraignent et expliquent un modèle des niveaux piézométriques de l'aquifère multicouche du Roussillon."@fr ;
@@ -46,7 +46,8 @@
         "0.10.0 (2026-11-26, v5 plan R2.2): tagged every lulcw term with lulcw:definedInModule for the seven pan-Mediterranean modules and EU/FR/TN profiles; added lulcw:registerCode (super-property of string register-code properties in profiles); pruned unused lulcw:witnessAreaM2; made CropCode and ElementaryPolygon labels and definitions country-neutral."@en ,
         "0.11.0 (2026-11-26, CQ15, v5 plan R2.2): added registered parcels and parcel-zone overlaps in the lulc module, and Sentinel-2 satellite index observations, summer NDVI and soil wetness observable properties, probably-irrigated zone shares, parcel-season irrigation classifications, rule thresholds, rule validity and aggregate census evaluation properties in the eo module."@en ,
         "0.12.0 (2026-11-27, CQ10, CQ16 and T78/T85 follow-ups, v5 plan R2.2): added model-result explanation terms (CQ10: ModelRun, SimulatedHead, DriverContribution, ExplanationStatement, v5 recharge-channel ModelStress concepts, ReferenceCondition with TrainingMean, ContributionDirection with NoNetChange, StatementStatus, the seven BRGM IPS SgiClass members with sgiUpperBound) and crop-change scenario terms (CQ16: CropChangeScenario, ScenarioAssumption, ScenarioEligibility, ScenarioResult, RankingMetric, AssumptionKind) in the xai module; widened lulcw:registerCode to rdfs:Literal and placed integer register codes (polygonCode, bdlisaNatureCode, bdlisaThemeCode, bdlisaMediumCode, rpgGroupCode) and lulcw:groundwaterBodyCode (moved to profile/eu) under it; widened lulcw:cropCode domain to the union of CropAreaObservation and RegisteredParcel."@en ,
-        "0.13.0 (2026-11-28, CQ9 and CQ13, v5 plan R2.2): added dated drought-restriction context terms (CQ9: AdministrativeArea, inAdministrativeArea, absenceCoverageStart and absenceCoverageEnd in core; RestrictionPeriod, RestrictionOrder, RestrictedResourceScheme, RestrictionLevelScheme and their properties in hydro; inseeCommuneCode and vigieauOrderId in profile/fr; never a model input) and comparable vertical well-pair terms (CQ13: WellPair, PairTypeScheme with NearbyComparison, SameSiteCandidate and DocumentedSameSite, HeadDifferenceSummary, ShallowMinusDeepHeadDifference, WeeklyHeadDifferenceSummaryProcedure and their properties in hydro)."@en ;
+        "0.13.0 (2026-11-28, CQ9 and CQ13, v5 plan R2.2): added dated drought-restriction context terms (CQ9: AdministrativeArea, inAdministrativeArea, absenceCoverageStart and absenceCoverageEnd in core; RestrictionPeriod, RestrictionOrder, RestrictedResourceScheme, RestrictionLevelScheme and their properties in hydro; inseeCommuneCode and vigieauOrderId in profile/fr; never a model input) and comparable vertical well-pair terms (CQ13: WellPair, PairTypeScheme with NearbyComparison, SameSiteCandidate and DocumentedSameSite, HeadDifferenceSummary, ShallowMinusDeepHeadDifference, WeeklyHeadDifferenceSummaryProcedure and their properties in hydro)."@en ,
+        "0.14.0 (2026-12-26, plan v3 section 9 item 18): land cover of the mapped outcrops, in the lulc module: LandCoverClass (a CORINE class with its seasonal evaporation coefficients and sealed share), LandCoverIntersection, the derived LandCoverShare of an outcrop coverage and its outcropSealedShare, so that what covers the ground where the rain enters can change the recharge a model computes."@en ;
     owl:imports <https://w3id.org/lulcw/imports/sosa> , <https://w3id.org/lulcw/imports/prov> ,
         <https://w3id.org/lulcw/imports/time> , <https://w3id.org/lulcw/imports/skos> ,
         <https://w3id.org/lulcw/imports/geo> .
@@ -3314,3 +3315,81 @@ lulcw:fractionNearZero a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "fraction near zero"@en , "part proche de zéro"@fr ;
     skos:definition "Share of matched weeks in [0, 1] on which |shallow minus deep| is at most lulcw:nearZeroToleranceM; absent when matchedWeeks < minMatchedWeeks."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+#################################################################
+# Land cover of the mapped outcrops (0.14.0, plan v3 §9 item 18)
+#################################################################
+
+lulcw:LandCoverClass a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "land cover class"@en , "classe d'occupation du sol"@fr ;
+    skos:definition "A CORINE Land Cover class as this project uses it: with a published evaporation coefficient for each season and the assumed share of impermeable ground. The coefficients are published averages for the class, not measurements of the study area. Registered crops use lulcw:CropClass and its FAO-56 calendar instead."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LandCoverIntersection a owl:Class ;
+    rdfs:label "land cover intersection"@en , "intersection avec l'occupation du sol"@fr ;
+    skos:definition "The part of one elementary polygon that lies inside one reference extent and inside the weather cells, under one cover (a crop class or a land cover class), with its area in square metres, computed outside OWL (GeoPandas, Lambert-93) on one fixed map. It says what covers the ground, not how much water infiltrates."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LandCoverShare a owl:Class ;
+    rdfs:label "land cover share"@en , "part d'une occupation du sol"@fr ;
+    skos:definition "The share, derived by a rule, of the covered area of an outcrop coverage that lies under one cover. The shares of a coverage sum to one."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:coveredPolygon a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandCoverIntersection ; rdfs:range lulcw:ElementaryPolygon ;
+    rdfs:label "covered polygon"@en , "polygone couvert"@fr ;
+    skos:definition "The elementary polygon a land cover intersection is a part of."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:coverClass a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:range skos:Concept ;
+    rdfs:label "cover class"@en , "classe de couverture"@fr ;
+    skos:definition "The cover of a land cover intersection or of a land cover share: a crop class where a crop parcel is registered, a land cover class elsewhere."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:coverAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:range xsd:double ;
+    rdfs:label "area under the cover (m²)"@en , "surface sous la couverture (m²)"@fr ;
+    skos:definition "Area under the cover, in square metres (Lambert-93): of one land cover intersection, or summed over an outcrop coverage for a land cover share."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:hasLandCoverShare a owl:ObjectProperty ;
+    rdfs:domain lulcw:OutcropCoverage ; rdfs:range lulcw:LandCoverShare ;
+    rdfs:label "has land cover share"@en , "a pour part d'occupation du sol"@fr ;
+    skos:definition "Links an outcrop coverage to the share of each cover on its covered area."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:landCoverShare a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverShare ; rdfs:range xsd:double ;
+    rdfs:label "land cover share value"@en , "valeur de la part d'occupation du sol"@fr ;
+    skos:definition "Area under the cover divided by the covered area of the outcrop coverage, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:outcropSealedShare a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:OutcropCoverage ; rdfs:range xsd:double ;
+    rdfs:label "sealed share of the outcrop"@en , "part imperméable de l'affleurement"@fr ;
+    skos:definition "Area-weighted share of impermeable ground on the covered area of an outcrop coverage, between 0 and 1: the sum over its covers of the land cover share times the cover's sealed share (0 for crops). Rain on that share is taken to run off without recharging the unit."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:sealedShare a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverClass ; rdfs:range xsd:double ;
+    rdfs:label "sealed share"@en , "part imperméable"@fr ;
+    skos:definition "Assumed share of impermeable ground in a land cover class, between 0 and 1: the middle of the range CORINE's definition gives for the urban fabric classes, an assumption for the other artificial classes, 0 elsewhere."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientMarMay a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverClass ; rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, March to May"@en , "coefficient d'évaporation, mars à mai"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, March to May, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientJunAug a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverClass ; rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, June to August"@en , "coefficient d'évaporation, juin à août"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, June to August, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientSepOct a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverClass ; rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, September and October"@en , "coefficient d'évaporation, septembre et octobre"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, September and October, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:evaporationCoefficientNovFeb a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:LandCoverClass ; rdfs:range xsd:double ;
+    rdfs:label "evaporation coefficient, November to February"@en , "coefficient d'évaporation, novembre à février"@fr ;
+    skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, November to February, dimensionless, as published (Nistor 2018, Table 1)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .

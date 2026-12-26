@@ -385,6 +385,14 @@ extent of the unit-wide sensitivity). The sign stated is the non-decreasing resp
 recharge; its use as a constraint, and the choice of proxy (effective rainfall, or soil drainage
 as a sensitivity, never both), are settled at Gate 3 (analysis plan §14 item 15).
 
+Version 0.14.0 (2026-12-26, analysis plan v3 §9 item 18): what covers the outcrop where the rain enters. `LandCoverClass` (a
+CORINE class with its seasonal evaporation coefficients and sealed share, `skos:closeMatch` to the Eionet concept),
+`LandCoverIntersection` (an elementary polygon's area under one cover in one reference extent) and, derived by the rule of order
+68, `LandCoverShare` and `outcropSealedShare` of an `OutcropCoverage`. A cover is a `CropClass` where a crop parcel is registered
+and a `LandCoverClass` elsewhere. The graph states what covers the ground, never how much water infiltrates; the export turns the
+shares and coefficients into the K(t) and F that a model may use (`src/kg/landcover.py`, `src/kg/export.py`). The versions between
+0.5.0 and 0.14.0 are described in the header of `ontology/lulcw.ttl`.
+
 ## 8. Instances: the knowledge graph (task 12.5, 2026-10-24)
 
 `src/kg/build_kg.py` writes `data/processed/kg/lulcw_kg_<dataset>.ttl` from the source
@@ -424,6 +432,7 @@ that a query states whether it reads facts or rule outputs):
 | `well-link/<well key A>/<well key B>` | a same-unit well link (A = the BSS code that sorts first) |
 | `influence/pumping/<facility code>/<rank>[/group]/to/<well key>/<rank>` | a pumping influence, one per evidence path (the two attributions it joins) |
 | `<extent>/outcrop-coverage/<unit code>`, `…/outcrop-coverage/<unit code>/<cell id>` | a unit's outcrop coverage in a reference extent (`outcrop-zone/<well key>` or `extent/forcing-cells`) and the weight of one weather cell in it (CQ4) |
+| `land-cover/<extent key>/<polygon code>/<cover>`, `…/outcrop-coverage/<unit code>/land-cover/<cover>`, `land-cover-class/clc-<code>` | the area of a polygon under one cover in a reference extent, the derived share of a cover on an outcrop coverage, and a CORINE class |
 | `influence/recharge/local/<cell id>/to/<well key>/<rank>`, `influence/recharge/unit-wide/…` | a recharge-proxy influence: one weather cell over the outcrop of the well's unit, in its 5 km search zone (main) or the forcing extent (unit-wide sensitivity) |
 | `rule/<name>`, `execution/kg-rules` | the 12.6 rules (with their radius) and their run |
 

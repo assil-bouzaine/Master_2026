@@ -137,6 +137,9 @@ IrrigationOutcome,class,eo,4
 IrrigationOutcomeScheme,concept scheme,eo,3
 IrrigationUse,individual,hydro,3
 KarstAquifer,class,hydro,4
+LandCoverClass,class,lulc,4
+LandCoverIntersection,class,lulc,4
+LandCoverShare,class,lulc,4
 LateralInflow,individual,causal,3
 LeakageRechargeStress,individual,xai,3
 LocalRechargeStress,individual,xai,3
@@ -360,6 +363,8 @@ constraintEligibility,object property,causal,5
 contributionM,datatype property,xai,5
 contributionStress,object property,xai,5
 contributionTo,object property,xai,5
+coverAreaM2,datatype property,lulc,5
+coverClass,object property,lulc,5
 coverStatus,object property,hydro,5
 coverUnit,object property,hydro,5
 coverageEnd,datatype property,core,5
@@ -367,6 +372,7 @@ coverageStart,datatype property,core,5
 coverageUnit,object property,hydro,5
 coveredAreaM2,datatype property,core,5
 coveredFraction,datatype property,hydro,5
+coveredPolygon,object property,lulc,5
 coveringUnit,object property,hydro,5
 cropClass,object property,lulc,5
 cropCode,object property,lulc,5
@@ -390,6 +396,10 @@ eligibilityReason,datatype property,core,5
 eligibleDeclaredVolumeM3,datatype property,hydro,2
 evaluatedRule,object property,core,5
 evaluatedShare,datatype property,eo,5
+evaporationCoefficientJunAug,datatype property,lulc,5
+evaporationCoefficientMarMay,datatype property,lulc,5
+evaporationCoefficientNovFeb,datatype property,lulc,5
+evaporationCoefficientSepOct,datatype property,lulc,5
 evidenceKind,object property,core,5
 evidenceMethod,object property,med-causal,5
 exchangeDirection,object property,med-causal,5
@@ -410,6 +420,7 @@ hasCellWeight,object property,hydro,5
 hasDischargeSeries,object property,hydro,5
 hasForcingSeries,object property,hydro,5
 hasIntake,object property,hydro,5
+hasLandCoverShare,object property,lulc,5
 hasMemberUnit,object property,hydro,5
 hasObservationSeries,object property,hydro,5
 hasStackLayer,object property,hydro,5
@@ -440,6 +451,7 @@ irrigationOutcome,object property,eo,5
 kcEnd,datatype property,lulc,5
 kcInitial,datatype property,lulc,5
 kcMid,datatype property,lulc,5
+landCoverShare,datatype property,lulc,5
 lateSeasonStageDays,datatype property,lulc,5
 layerOrder,datatype property,hydro,5
 layerUnit,object property,hydro,5
@@ -478,6 +490,7 @@ onWatercourse,object property,hydro,5
 orderNumber,datatype property,hydro,5
 orderStatus,datatype property,hydro,5
 outcropAreaM2,datatype property,hydro,5
+outcropSealedShare,datatype property,lulc,5
 overlapAreaM2,datatype property,lulc,5
 overlapParcel,object property,lulc,5
 overlapZone,object property,lulc,5
@@ -542,6 +555,7 @@ scenarioOf,object property,xai,5
 scenarioZone,object property,xai,5
 screenBottomDepthM,datatype property,core,5
 screenTopDepthM,datatype property,core,5
+sealedShare,datatype property,lulc,5
 searchRadiusM,datatype property,core,5
 seasonYear,datatype property,eo,5
 sectionOf,object property,hydro,5

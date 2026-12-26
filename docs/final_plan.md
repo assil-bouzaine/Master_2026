@@ -45,15 +45,27 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 ## What I need from Assil
 - Open the offline dashboard, fill the AGROVOC gold set, ask for the defence date, and look for a GPU.
 
-## Status (2026-12-24)
+## Status (2026-12-26)
 
 | Step | Status |
 |---|---|
 | 1 Read the refit | ✅ `docs/results_v5c.md`, `docs/data_audit_2026-12-22.md` §5. The four conclusions survive; the pumping sentence is **softened** |
-| 2 v5c official | 🔄 LightGBM, Pastas and LSTM refits on Kaggle (kernel `pfe-v5c-cpu` version 2, pushed 2026-12-24 ≈ 18:08 local). Decided by Assil on 2026-12-24: the v5 side experiments (other pumping reconstructions, control graphs, pump-link policies, ladder) are not refitted and stay a labelled v5 round; only the final arms are refitted, once, after the land-cover decision. Black box and fine-tuned Chronos-2 stay on v5 until a GPU arrives |
+| 2 v5c official | ✅ 2026-12-26: LightGBM, Pastas (reference) and LSTM refitted on Kaggle, settings unchanged (`docs/results_baselines_v5c.md`, `docs/results_hydro_v5c.md`). Decided by Assil on 2026-12-24: the v5 side experiments (other pumping reconstructions, control graphs, pump-link policies, ladder) are not refitted and stay a labelled v5 round; only the final arms are refitted, once, after the land-cover decision. The two ST-GNNs, the black box and Chronos-2 stay on v5 until a GPU arrives |
 | 3 Automatic checks | ✅ `src/dataset/checks.py`, at the end of every build; a faulty v5c build stops. They find all three faults in v5 and none in v5c (`tests/test_dataset_checks.py`) |
-| Gate 1 | ⬜ after the baseline refits are pulled |
-| 4 Land cover in the recharge | 🔄 rule, control and keep-or-drop criterion fixed (`docs/analysis_plan_v3.md` §9 item 18); CORINE 2018 pulled for our area (18 MB). No code of the model and no fit before Gate 1 |
+| Gate 1 | ✅ passed on 2026-12-26 (next section) |
+| 4 Land cover in the recharge | 🔄 rule, control and keep-or-drop criterion fixed (`docs/analysis_plan_v3.md` §9 item 18); CORINE 2018 pulled for our area (18 MB). The map part is written and gives the ranges fixed in the rule (`src/dataset/land_cover.py`); the graph, the export and the model come next |
+
+## Gate 1 (2026-12-26)
+
+- **The raw data and the dataset agree.** The three checks of `src/dataset/checks.py` find nothing in v5c and all three faults in v5
+  (`tests/test_dataset_checks.py`, `test_dataset_v5_audit`, `test_bnpe_gaps`: pass).
+- **The claim about pumping is softened** (`docs/data_audit_2026-12-22.md` §5): it holds for the wells that rose in 2023, not in general.
+- **The baselines tell the same story on v5c.** Median NSE of the 33 core wells in the drought, v5 → v5c: LSTM 0.22 → 0.20, LightGBM
+  0.04 → 0.00, Pastas −0.35 → −0.78, climatology −1.49 on both. On left-out wells: LightGBM −0.47 → −0.71, LSTM −0.67 → −0.63.
+- **Two traps when reading them.** (1) The fall of Pastas is mostly its starting values, not the data: single starts range from −1.19 to −0.56 on
+  v5 and from −1.31 to −0.50 on v5c, and v5's −0.35 was better than all ten. The median of the ten starts does not move (−0.89 and −0.89). (2) The LSTM now passes the Holm test against Pastas
+  in the drought (p 0.035 for NSE, 0.048 for skill; 0.161 and 0.186 on v5). This is not a new finding: the family has 3 models here and 7 on v5, and
+  the LSTM passes against only 5 of the 10 Pastas starts.
 
 ## Next session, in this order (Phase 1)
 

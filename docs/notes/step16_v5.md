@@ -1200,3 +1200,17 @@ thesis says so.
 
 **In plain words.** Correcting the data did not change our conclusions, but it showed that missing reports had hidden most of
 the pumping effect at two wells. The builder now refuses a dataset with such a fault.
+
+### Gate 1 of the final plan: the baselines on v5c (2026-12-26)
+- **Kaggle kernel `pfe-v5c-cpu` version 2** ended without a failed step (6 h 42 min). Settings equal v5's (`best.json` of LightGBM and
+  of the LSTM tuning, the LSTM's `config.json`). Reports: `docs/results_baselines_v5c.md`, `docs/results_hydro_v5c.md`. The two report
+  scripts now name their files after the dataset folder, so a corrected copy never overwrites v5's documents; v5's came out
+  unchanged.
+- **Same story as v5** in the drought (median NSE, 33 core wells): LSTM 0.20, LightGBM 0.00, Pastas −0.78, climatology −1.49.
+- **Pastas looks much worse than on v5 (−0.35), and that is luck, not data:** each well's start is chosen on its training error, and on
+  v5 the chosen mix beat all ten single starts. The median of the ten starts is −0.89 on v5 and −0.89 on v5c.
+- **The LSTM passes the Holm test against Pastas here** (p 0.035) and did not on v5 (0.161): 3 models in the family instead of 7, and
+  an unlucky reference. With each single start as the reference it passes 5 times out of 10. Not reported as a finding.
+- **Gate 1 passed** (`docs/final_plan.md`).
+
+**In plain words.** The corrected data give the same picture. When a score moves a lot, check first whether the reference moved.

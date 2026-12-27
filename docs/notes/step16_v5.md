@@ -1228,6 +1228,11 @@ the pumping effect at two wells. The builder now refuses a dataset with such a f
   whether the conclusions of block `p5_G` hold; fed with the old runs it returns `docs/results_v5c.md`'s rows exactly.
 - **The unseen weeks.** `src/dataset/post_freeze.py` and `src/analysis/post_freeze.py` accept dataset v5c and the final model; the replay on
   artificially extended data agrees with the saved predictions within 1e-5 m. Scoring refuses to run before the tag `final-model-frozen`.
+- **The final arms, read** (`docs/results_final_arms_v5c.md`; 7 fits, none failed, 4 h 12 min on Kaggle; settings equal to `p5_G`'s apart from land cover and
+  the graph's release date). The three conclusions hold with land cover, and none becomes a gain: D vs C +0.010 [−0.143, +0.147] in R1; on
+  left-out wells +0.059 [+0.006, +0.224], so arm C is ahead there by about 6 % of RMSE and D wins at 33 % of the wells, but the cluster test does not
+  confirm it (p 0.22); sign rules against none +0.003 [−0.005, +0.063]. Without sign rules, more pumping still raises the head in 21 % of the
+  well × seed pairs (attributed pumping) and in 50 % (unattributed).
 
 **In plain words.** Telling the model what grows on the ground neither helps nor hurts its accuracy. We keep it because it lets the model
 answer questions about land use, and we say plainly that it did not improve the predictions.

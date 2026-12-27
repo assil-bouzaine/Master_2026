@@ -42,11 +42,10 @@ worker and Colab parts of the rules below.
 Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover is kept** (`docs/results_land_cover_v5c.md`); the final model is
 `p5_H_D_cover_r1`, whatever the next fits show.
 
-- **Running:** Kaggle kernel `pfe-v5c-cpu`, block `p5_I` (7 fits: arm C in R1 and on left-out wells, D without sign rules in R1, all with land cover), pushed
-  as version 4 on 2026-12-27 ≈ 16:05 UTC (17:05 local), budget 11 h, expected ≈ 5 to 6 h. It does not need the laptop. If the budget cuts it short: pull, then push again without `--state-runs`.
-- **When COMPLETE,** in this order:
-  1. `scripts/kaggle_cpu.py status --dataset v5c`, then `pull --dataset v5c`.
-  2. `src.analysis.final_arms_reading --allow-test-period` (environment in its docstring, ≈ 2 min) → `docs/results_final_arms_v5c.md`; read it, commit.
+- **Nothing runs on Kaggle.** Block `p5_I` (7 fits) finished at 20:19 UTC on 2026-12-27, was pulled and read: the conclusions hold with land cover
+  (`docs/results_final_arms_v5c.md`).
+- **Next,** in this order:
+  1. ✅ pulled. 2. ✅ read and committed.
   3. Freeze: commit everything, then `git tag final-model-frozen` (local; push only on Assil's word).
   4. Only then pull the weeks after 2026-11-22: the three snapshots of the pull day (commands in `results/_agents/reports/T133.md`), then
      `src.dataset.post_freeze build` for the bases v5c, v5 and v4, then `src.analysis.post_freeze score --pull-date DAY --confirmed` → `docs/results_post_freeze.md`.

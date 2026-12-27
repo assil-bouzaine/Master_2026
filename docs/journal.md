@@ -484,3 +484,9 @@ concentration was read (`e18badd`). Of 229 points of the plain in 2020–2025, 2
 120 m deep Pliocene borehole at Pia, near or above the limit since 1993 and already studied by BRGM: the deep aquifer is not fully protected. The
 question "which crop?" stays open, and the report says so: registered parcels cover only 13 % of the land around the shallow wells, and BRGM traced the Pia
 nitrate mostly to wastewater, not to fields.
+
+**27 December, evening: the last fits are read, and nothing changes.** The distance-graph model and the model without sign rules were refitted with land cover,
+so that every comparison has the same inputs. The three conclusions hold: in the drought our graph and the distance graph are equally accurate at wells the
+model knows (+0.010, interval −0.143 to +0.147), and the sign rules cost nothing (+0.003). On wells hidden from the training the distance graph is ahead by about
+6 %; its interval excludes zero, but the test over the 14 groups of neighbouring wells does not confirm it (p 0.22), so it is reported as undecided, with the
+direction stated. Without sign rules, one pumping response in five still has the wrong sign. These were the last fits of the plan.

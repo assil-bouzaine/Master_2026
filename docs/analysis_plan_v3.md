@@ -626,3 +626,6 @@ maps and the weather were read to write it; no head and no score of a land-cover
       the coast, so counting the sea would have handicapped arm C. Lagoons stay, as in arm D. C's cover comes from the maps, not from the
       graph, like its edges. `src/analysis/final_arms_reading.py`, written before the fits, asks whether each conclusion of block `p5_G` holds with
       land cover (same class, overlapping intervals); B vs A is not refitted. Nothing it shows can change the final model.
+    - *Outcome of the final arms* (2026-12-27, `docs/results_final_arms_v5c.md`). All three refitted conclusions hold; every class stays
+      "undecided". Drought: D vs C +0.010 [−0.143, +0.147] in R1 and +0.059 [+0.006, +0.224] on left-out wells (p 0.22; the interval is on arm C's
+      side, the test over the 14 clusters does not confirm it), sign rules against none +0.003 [−0.005, +0.063].

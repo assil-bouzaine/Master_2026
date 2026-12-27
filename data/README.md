@@ -696,3 +696,20 @@ grid, `land_cover_corine_tiles_2018.parquet` (18,836 pieces, area unchanged). `s
 *qualite_nappes* (ADES), `https://hubeau.eaufrance.fr/api/v1/qualite_nappes/analyses`, `num_departement=66`, `code_param=1340` (nitrates), `size=2000`, 28 fields, pulled
 2026-12-27 16:13 UTC. 7,326 analyses (as announced) at 543 points, 1987 to 2026, 158 kB, SHA-256 (first 16) `7a6a533a2a35f092`.
 Description: `python -m src.analysis.nitrates` → `docs/results_nitrates.md`. No model reads these data.
+
+## Post-freeze pull (2026-12-27; plan v3 §9 items 13 and 17)
+
+Pulled after the tag `final-model-frozen` (commit `e22c883`, tagged at 22:14 local time), for the one test on unseen weeks. The frozen caches and datasets are untouched
+(checksums of `dataset_v4`, `dataset_v5`, `dataset_v5c` and `interim/` equal before and after).
+
+| Date | Source | Endpoint / URL | Parameters | Output | Rows | Size |
+|---|---|---|---|---|---|---|
+| 2026-12-27 | Météo-France SIM2 daily, 2026 and `latest` | `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/REF_CC/SIM/QUOT_SIM2_{2026,latest}.csv.gz` | `python -m src.ingest.safran --snapshot 2026-12-27 --start 2026` | `raw/safran/snapshots/2026-12-27/` | 50,760 cell-days, 2026-01-01 to 2026-12-26 | 155 MB read, 0.4 MB kept |
+| 2026-12-27 | Hub'Eau niveaux_nappes (full) | `https://hubeau.eaufrance.fr/api/v1/niveaux_nappes` | `python -m src.ingest.hubeau_piezo --snapshot 2026-12-27` | `raw/hubeau/snapshots/2026-12-27/` | 447,009 values, 105 stations (2 empty, 0 failed) | 8.6 MB |
+| 2026-12-27 | Hub'Eau hydrometrie v2, QmnJ | `https://hubeau.eaufrance.fr/api/v2/hydrometrie` | `python -m src.ingest.hubeau_hydro --snapshot 2026-12-27` | `raw/hubeau_hydro/snapshots/2026-12-27/` | 47 series (25 empty, 0 failed) | 3.6 MB |
+
+- Built from it with `python -m src.dataset.post_freeze build --base v5c|v5|v4 --pull-date 2026-12-27`: `processed/dataset_{v5c,v5,v4}_post_2026-12-27/`.
+- **Window:** the 4 weeks ending 2026-11-29 to 2026-12-20, all with complete weather in the 141 cells. 32 of the 33 core wells report (10795X0068/S107 does not);
+  31 have the 4 weeks and one has 3. 78 % of the values (91 % in the last week) are not validated yet.
+- Météo-France revised the rain of 3 frozen weeks (2026-11-08 to 2026-11-22): at most 0.4 mm on average over the cells, 29.5 mm in one cell. The frozen values stay, by rule.
+

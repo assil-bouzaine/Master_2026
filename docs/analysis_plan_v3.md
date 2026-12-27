@@ -561,6 +561,10 @@ been pulled:
       come from v5c; they differ from v5's at 10912X0024/F only. "After its own freeze" means the weeks that start after the day of the tag
       `final-model-frozen`; they get their own report once 4 of them have complete forcing, so not at the first pull. The scoring script
       refuses to run while that tag does not exist (`src/analysis/post_freeze.py`, `--after`).
+    - *Pull and window, recorded before scoring.* The tag was set on 2026-12-27 on commit `e22c883` (126 test modules pass, 1 excluded by design), and
+      the snapshots were pulled minutes later. Window: the 4 weeks ending 2026-11-29 to 2026-12-20, the minimum of item 13; 32 core wells
+      qualify; about 80 % of the values are not validated yet. Before scoring, only the completeness of the new data and the revisions of
+      older weather were looked at. All four weeks fall before the day of the tag, so a report on weeks after the model's own freeze comes later.
 
 Written on 2026-12-24 (Claude), before any model with land cover exists and before Gate 1 of `docs/final_plan.md` is reported. The
 maps and the weather were read to write it; no head and no score of a land-cover model was:

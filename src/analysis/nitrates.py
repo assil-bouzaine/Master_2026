@@ -27,9 +27,13 @@ Change. The same points in 2014-2019 and in 2020-2025: median change of the mean
 Check of the method. The official sheet of the alluvium (water body FRDG351) counts, for 2006-2011, about forty points with nitrate data and
 one in poor state; the same rule applied here to that period and water body is printed beside it.
 
+Added after the first results were seen (2026-12-27), descriptions only, no rule changed: the list of the poor points with their number of
+analyses, and the share of the circles that carries a registered crop.
+
 Outputs: data/interim/nitrates_points.parquet, docs/results_nitrates.md, reports/figures/nitrates_plain.png
 """
 import json
+from concurrent.futures import ProcessPoolExecutor
 
 import geopandas as gpd
 import numpy as np
@@ -66,6 +70,7 @@ COVER_GROUPS = {
     "grass and nature": ("crop:grassland", "clc:23", "clc:3", "clc:4", "clc:5"),
     "towns": ("clc:1",),
 }
+CROPS = ["market gardening", "orchards", "vines", "other crops"]
 MIN_CELLS = 4                                  # no interval from fewer 10 km cells
 
 
@@ -170,10 +175,19 @@ def by_aquifer(t):
     return pd.DataFrame(rows)
 
 
+def layers(t):
+    return {"alluvium": t["aquifer"].isin(ALLUVIUM), "Pliocene": t["aquifer"].eq("Pliocene multilayer")}
+
+
+def around(t, radius_km):
+    shares = cover_shares(t.geometry, radius_km)
+    return shares, by_cover(t, shares)
+
+
 def by_cover(t, shares):
     """Correlation of the mean with each share, and the median nitrate where the group dominates."""
-    rows, layers = [], {"alluvium": t["aquifer"].isin(ALLUVIUM), "Pliocene": t["aquifer"].eq("Pliocene multilayer")}
-    for layer, mask in layers.items():
+    rows = []
+    for layer, mask in layers(t).items():
         q = t[mask]
         w, cells, top = shares.loc[q.index], cells_of(q), shares.loc[q.index].idxmax(axis=1)
         for g in COVER_GROUPS:
@@ -205,14 +219,14 @@ def figure(t):
     ink, ink2, grid, surface = "#0b0b0b", "#52514e", "#e1e0d9", "#fcfcfb"
     ramp = dict(zip(CLASSES, ("#84b9f3", "#4289dd", "#1f5fb0", "#0d366b")))            # one hue, light to dark: more nitrate
     shape = {"recent alluvium": "o", "ancient alluvium": "s", "Pliocene multilayer": "^", "Corbières karst": "D", "other or unknown": "v"}
-    fig, (m, s) = plt.subplots(1, 2, figsize=(12, 5.6), facecolor=surface, gridspec_kw={"width_ratios": [1.45, 1]})
-    fig.subplots_adjust(left=0.05, right=0.985, top=0.86, bottom=0.2, wspace=0.42)
-    q = t.sort_values("mean")
-    for g, k in shape.items():
-        r = q[q["aquifer"] == g]
-        m.scatter(r["x"], r["y"], marker=k, s=52, c=r["class"].map(ramp), edgecolors=surface, linewidths=0.9, zorder=3)
-        poor = r[r["poor"]]
-        m.scatter(poor["x"], poor["y"], marker=k, s=120, facecolors="none", edgecolors=ink, linewidths=1.3, zorder=4)
+    fig, (m, s) = plt.subplots(1, 2, figsize=(12, 5.6), facecolor=surface, gridspec_kw={"width_ratios": [1.25, 1]})
+    fig.subplots_adjust(left=0.05, right=0.985, top=0.86, bottom=0.2, wspace=0.34)
+    for z, c in enumerate(CLASSES):                                    # the higher classes on top, whatever the aquifer
+        for g, k in shape.items():
+            r = t[(t["aquifer"] == g) & (t["class"] == c)]
+            m.scatter(r["x"], r["y"], marker=k, s=52, color=ramp[c], edgecolors=surface, linewidths=0.9, zorder=3 + z / 10)
+            poor = r[r["poor"]]
+            m.scatter(poor["x"], poor["y"], marker=k, s=130, facecolors="none", edgecolors=ink, linewidths=1.3, zorder=4)
     lon0, lat0, lon1, lat1 = PLAIN_BBOX
     m.set(xlim=(lon0, lon1), ylim=(lat0, lat1), aspect=1 / np.cos(np.radians(42.7)), xlabel="longitude (°E)", ylabel="latitude (°N)")
     m.set_title(f"Mean nitrate per point, {MAIN}", loc="left", fontsize=11, color=ink)
@@ -253,6 +267,13 @@ def table(df, digits=1):
     return f.to_markdown(index=False, disable_numparse=True)
 
 
+def poor_points(t):
+    q = t[t["poor"]].sort_values("mean", ascending=False)
+    return pd.DataFrame({"point": "`" + q["code_bss"] + "`", "commune": q["commune"], "aquifer": q["aquifer"],
+                         "depth (m)": q["depth"], "mean": q["mean"], "analyses": q["n"], "years": q["years"],
+                         "above 50": [f"{v:.0%}" for v in q["above"]]})
+
+
 def report(p, a, left_out, t, wells, covers, moves, record):
     official = state(a, OFFICIAL["years"])
     official = official[official.index.isin(p.index[p["water_body"].str.contains(OFFICIAL["water_body"])])]
@@ -268,9 +289,14 @@ def report(p, a, left_out, t, wells, covers, moves, record):
              "20 % of at least five analyses above 50).", "", table(wells), "",
              f"{int(p['moved'].sum())} points recorded in the alluvium are deeper than {DEEP_M:.0f} m and count as Pliocene: "
              + (", ".join(f"`{c}`" for c in p.loc[p["moved"], "code_bss"]) or "none") + ".", "",
+             "The points in poor state, with what their state rests on:", "", table(poor_points(t)), "",
              f"## Land cover within {RADIUS_KM:g} km, {MAIN}", "",
              "*rho*: rank correlation over the points between the mean nitrate and the share of the circle under that cover, with a 95 % interval from "
-             "resampling 10 km cells.", ""]
+             "resampling 10 km cells.", "",
+             "**Registered crops cover little of these circles** (median "
+             + ", ".join(f"{100 * t.loc[mask, CROPS].sum(axis=1).median():.0f} % around the {name} points" for name, mask in layers(t).items())
+             + "): much of the farmland there has no registered parcel, and CORINE's classes are too coarse to tell its crops apart. The crop rows below "
+             "are weak evidence whatever they show.", ""]
     main = covers[RADIUS_KM]
     lines += [table(main.assign(**{"median share": (100 * main["median share"]).round().astype(int).astype(str) + " %"}), 2), "", "The same correlation with other circles:", ""]
     wide = pd.DataFrame({f"{r:g} km": c.set_index(["layer", "cover"])["rho"] for r, c in sorted(covers.items())}).reset_index()
@@ -292,9 +318,12 @@ def main():
     a, left_out = clean(raw)
     p = points(a["bss_id"].unique())
     t = p.join(state(a, PERIODS[MAIN]), how="inner")
-    covers = {r: by_cover(t, cover_shares(t.geometry, r)) for r in (RADIUS_KM, *OTHER_RADII)}
+    radii = (RADIUS_KM, *OTHER_RADII)
+    with ProcessPoolExecutor(len(radii)) as pool:
+        got = dict(zip(radii, pool.map(around, [t] * len(radii), radii)))
+    covers, t = {r: c for r, (_, c) in got.items()}, t.join(got[RADIUS_KM][0])
     text = report(p, a, left_out, t, by_aquifer(t), covers, change(p, a), json.loads(ANALYSES.with_suffix(".json").read_text()))
-    t.join(cover_shares(t.geometry, RADIUS_KM)).to_parquet(OUT)
+    t.to_parquet(OUT)
     figure(t)
     OUT_MD.write_text(text, encoding="utf-8")
     print(text)

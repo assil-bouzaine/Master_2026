@@ -54,7 +54,8 @@ Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover
   5. Gate 2 in plain words to Assil. Phase 3 starts only after it.
 - **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the defence date; later, the
   paper's two framing questions.
-- **Commits of 2026-12-27 are local** (`3ca6aa8` and after): push only when Assil says so.
+- **Also done on 2026-12-27:** step 10 of the final plan, nitrates (`docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`), brought forward while Kaggle ran.
+- **Pushed** on Assil's word on 2026-12-27: `master_2026_fixes` up to `4f08756`. Later commits are local: push only when he says so.
 
 ## Session of 2026-12-26 (superseded)
 

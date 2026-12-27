@@ -689,3 +689,10 @@ doi:10.21163/GT_2018.132.08, read 2026-12-24). The impermeable shares come from 
 **Land cover of the outcrops (2026-12-26).** `python -m src.dataset.land_cover` (no download) cuts the crop parcels of 2019 by CORINE
 2018: `data/interim/land_cover_fragments_2019_2018.parquet` (98,053 pieces, 2,748.7 km², 31.6 MB) and the CORINE polygons on a 2 km
 grid, `land_cover_corine_tiles_2018.parquet` (18,836 pieces, area unchanged). `src.kg.landcover` turns them into 6,157 facts of the graph.
+
+### Groundwater nitrate analyses (2026-12-27)
+
+`python -m src.ingest.hubeau_nitrates` → `data/raw/hubeau_qualite/nitrates_66.parquet` and `nitrates_66.json` (request and hash). Source: Hub'Eau
+*qualite_nappes* (ADES), `https://hubeau.eaufrance.fr/api/v1/qualite_nappes/analyses`, `num_departement=66`, `code_param=1340` (nitrates), `size=2000`, 28 fields, pulled
+2026-12-27 16:13 UTC. 7,326 analyses (as announced) at 543 points, 1987 to 2026, 158 kB, SHA-256 (first 16) `7a6a533a2a35f092`.
+Description: `python -m src.analysis.nitrates` → `docs/results_nitrates.md`. No model reads these data.

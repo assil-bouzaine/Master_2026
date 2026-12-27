@@ -56,6 +56,7 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 4 Land cover in the recharge | ✅ built on 2026-12-26 (`docs/analysis_plan_v3.md` §9 item 18): the graph states what covers each outcrop (ontology 0.14.0, release of 2026-12-26 16:51 UTC, no violation; arm D's links unchanged), the export carries K(t) and F, the model takes them with `--land-cover`; `tests/test_landcover.py` recomputes everything from the source maps |
 | 5 With, without, shuffled | ✅ 2026-12-27: **kept** (`docs/results_land_cover_v5c.md`): no worse on validation weeks (+0.002) nor on left-out wells (−0.002), limit +0.02. No better than shuffled land cover, so no claim that the model uses each well's own land cover |
 | 6 Freeze and test once | 🔄 the final model is arm D with land cover (`p5_H_D_cover_r1`). Arm C and D without sign rules are being refitted with land cover (block `p5_I`, 7 fits, Kaggle kernel `pfe-v5c-cpu`, version 4, since 2026-12-27 16:05 UTC). Then the tag `final-model-frozen`, then the weeks after 2026-11-22; their scripts are ready and locked until the tag exists |
+| 10 Nitrates, small | ✅ 2026-12-27, brought forward during the last fits at Assil's request (no model reads it): `docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`. 229 points of the plain, 5 in poor state, one of them 120 m deep; by crop the data cannot answer |
 
 ## Gate 1 (2026-12-26)
 

@@ -413,7 +413,7 @@ December.
 | Crops pump the aquifer | drinking water and canals | the declared volumes of this plain |
 | Pan-Mediterranean | one French plain, plus a reuse study for Tunisia | open data; the core of the ontology is country-neutral |
 | Predict future risks | simulation, with Chronos-2 for the forecasts | measured: it forecasts better |
-| Drought, pollution, conflicts | drought in full; pollution and conflicts small, still to do | time; phase 3 of the final plan |
+| Drought, pollution, conflicts | drought in full; nitrates described on 27 December (map, aquifers, official rule); conflicts small, still to do | time; phase 3 of the final plan |
 | Functional water-use maps | not done yet | phase 3 of the final plan |
 | Land use drives the model | tested as an input (no gain); since 27 December it sets the evaporation and the sealed share inside the recharge | accuracy does not change; kept for the explanations and the scenarios |
 
@@ -477,3 +477,10 @@ medians, so they were on screen a minute before the decision; the rule left noth
 no outcrop, land cover comes from its weather cell. Four of those cells are three-quarters sea and serve 8 of the 33 core wells; counting the
 sea would have weakened C and flattered our graph, so only the land part counts, a choice written before the fits (block `p5_I`). The test on
 weeks nobody has seen now accepts the final model and refuses to run until the model is tagged as frozen (`e35f3f2`).
+
+**27 December, later: nitrates, the subject's "pollution" risk, in a small description.** Done while the last fits ran, because it uses other data and
+feeds no model. The rules (the official French definition of a point in poor state, the land-cover groups, the checks) were committed before any
+concentration was read (`e18badd`). Of 229 points of the plain in 2020–2025, 210 are under 25 mg/L and 5 are in poor state. One of the five is a
+120 m deep Pliocene borehole at Pia, near or above the limit since 1993 and already studied by BRGM: the deep aquifer is not fully protected. The
+question "which crop?" stays open, and the report says so: registered parcels cover only 13 % of the land around the shallow wells, and BRGM traced the Pia
+nitrate mostly to wastewater, not to fields.

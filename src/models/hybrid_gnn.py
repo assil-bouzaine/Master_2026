@@ -221,7 +221,9 @@ R4_OPTION_DEFAULTS = {
 # Plan v3 §9 item 18: the soil bucket receives (1 - F) x rain and K(t) x ETP, from the land cover of the outcrop behind each
 # recharge channel (src.kg.export): the well's own cover, or, as a control, another surface's (draw = seed).
 LAND_COVER_MODES = ("none", "own", "shuffled")
-LAND_COVER_FILES = ("land_cover_D.parquet", "land_cover_shares.parquet", "land_cover_kc.parquet")
+# recharge channel (own) or another surface (shuffled control, arm D only). Arm C's surface is the land part of its weather cell.
+LAND_COVER_FILES = {"D": ("land_cover_D.parquet", "land_cover_shares.parquet", "land_cover_kc.parquet"),
+                    "C": ("land_cover_C.parquet", "land_cover_C_shares.parquet", "land_cover_C_kc.parquet")}
 SD_FLOOR = R.SD_FLOOR
 RESIDUAL_BOUND_SD = 0.20             # Plan v3 §3.8: |rho_i(t)| <= 0.20 * sd_i
 RESIDUAL_HARMONICS = 2
@@ -1208,15 +1210,16 @@ def routed_v5_inputs(
     return out
 
 
-def with_land_cover(routed, policy="main", dataset=DATASET, draw=None):
+def with_land_cover(routed, policy="main", dataset=DATASET, draw=None, arm="D"):
     """A copy of the routed inputs whose recharge channels get (1 - F) x rain and K(t) x ETP; ``draw`` = the shuffled
     control's permutation (None: the wells' own land cover). ``land_cover`` lists the surface each channel took its cover from.
     """
     folder = _export_dir(policy, dataset)
-    table = pd.read_parquet(folder / "land_cover_D.parquet")       # imports of geopandas stay local: only the control needs them
-    kc = pd.read_parquet(folder / "land_cover_kc.parquet").reindex(pd.DatetimeIndex(routed["weeks"]))
+    surfaces_file, _, kc_file = LAND_COVER_FILES[arm]
+    table = pd.read_parquet(folder / surfaces_file)                # imports of geopandas stay local: only the control needs them
+    kc = pd.read_parquet(folder / kc_file).reindex(pd.DatetimeIndex(routed["weeks"]))
     if kc.isna().any().any():
-        raise ValueError("land_cover_kc.parquet does not cover the panel's weeks: rerun src.kg.export")
+        raise ValueError(f"{kc_file} does not cover the panel's weeks: rerun src.kg.export")
     sealed = table.drop_duplicates("surface").set_index("surface")["sealed_share"]
     table["cover_of"] = table["surface"]
     if draw is not None:
@@ -1958,8 +1961,10 @@ def _canonicalize_args(args, error=None):
         fail(f"--canal-sign must be one of {CANAL_SIGN_MODES}, got {args.canal_sign!r}")
     if args.land_cover not in LAND_COVER_MODES:
         fail(f"--land-cover must be one of {LAND_COVER_MODES}, got {args.land_cover!r}")
-    if args.land_cover != "none" and (args.arm != "D" or args.recharge_model != "bucket"):
-        fail("--land-cover needs arm D (its recharge edges name an outcrop) and the soil bucket")
+    if args.land_cover != "none" and (args.arm not in LAND_COVER_FILES or args.recharge_model != "bucket"):
+        fail("--land-cover needs arm C or D and the soil bucket")
+    if args.land_cover == "shuffled" and args.arm != "D":
+        fail("--land-cover shuffled is a control of arm D")
 
     sign_ref = args.sign_ref or ("structure" if args.signs == "structure" else "gate3")
     soft_stresses = args.soft_stresses
@@ -2078,7 +2083,7 @@ def prepare(args, *, error=None, verbose=True):
 
     data_for = None
     if opt["land_cover"] == "own":
-        routed = with_land_cover(routed, policy)
+        routed = with_land_cover(routed, policy, arm=arm)
     data = arrays(routed)
     if opt["land_cover"] == "shuffled":
         # every seed has its own inputs: seed_data() builds them, and the shared copy holds none that could be used by mistake
@@ -2128,7 +2133,7 @@ def prepare(args, *, error=None, verbose=True):
     if opt["land_cover"] != "none":
         inputs = [f"(1-F)*{x}" if x.startswith("rain_") else f"K*{x}" if x.startswith("ETP_") else x for x in inputs]
         fp_extra["land_cover_sha256_16"] = {
-            f: hashlib.sha256((_export_dir(policy) / f).read_bytes()).hexdigest()[:16] for f in LAND_COVER_FILES}
+            f: hashlib.sha256((_export_dir(policy) / f).read_bytes()).hexdigest()[:16] for f in LAND_COVER_FILES[arm]}
         if opt["land_cover"] == "shuffled":
             from src.dataset import land_cover as LC
             fp_extra["land_cover_shuffle"] = [LC.SHUFFLE_SEED, LC.DONOR_KM]

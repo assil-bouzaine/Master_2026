@@ -609,3 +609,14 @@ maps and the weather were read to write it; no head and no score of a land-cover
       channel reaches F 0.42. The shuffled control takes, for each channel and draw, a random one-to-one assignment (seed 20261226) that
       forbids a surface's own cover and, in the local and leakage channels, any donor within 2 km. The runs are `p5_H_D_cover_r1` and
       `p5_H_D_shuffled_r1` with their `_lwo` (block `p5_H`, 12 fits), and `src/analysis/land_cover_reading.py` applies the rule above.
+    - *Outcome* (2026-12-27, `docs/results_land_cover_v5c.md`). On the validation weeks: +0.002 in R1 and −0.002 on left-out wells against the
+      model without land cover, so it is **kept**. Own against shuffled cover: +0.002 and +0.003, no measured difference, so the claim about
+      the wells' own land cover is **not** made. The import of the runs prints drought medians, so they were on screen a minute before the
+      decision; the rule had been committed before any fit and leaves nothing to choose.
+    - *The final arms* (written on 2026-12-27 before any of their fits; block `p5_I`, 7 fits of 10 seeds on Kaggle CPU). The final model is
+      `p5_H_D_cover_r1`. Arm C (`p5_I_C_cover_r1`, R1 and left-out wells) and arm D without sign rules (`p5_I_D_none_cover_r1`, R1) are
+      refitted with land cover and nothing else changed. **One precision on arm C's surface:** it is the *land part* of the weather cell. Four of
+      its 32 cells, which serve 8 of the 33 core wells, are 74 to 80 % sea; rain on the sea recharges no aquifer, and arm D's outcrops stop at
+      the coast, so counting the sea would have handicapped arm C. Lagoons stay, as in arm D. C's cover comes from the maps, not from the
+      graph, like its edges. `src/analysis/final_arms_reading.py`, written before the fits, asks whether each conclusion of block `p5_G` holds with
+      land cover (same class, overlapping intervals); B vs A is not refitted. Nothing it shows can change the final model.

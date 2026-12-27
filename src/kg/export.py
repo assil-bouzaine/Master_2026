@@ -49,9 +49,12 @@ Beside the edges, the land cover of the outcrop behind each recharge channel of 
 item 18; the model reads it only under --land-cover): land_cover_D.parquet (well, relation, surface,
 sealed share F), land_cover_shares.parquet (surface, cover, share) and land_cover_kc.parquet
 (evaporation coefficient K, week x surface), all from the graph's facts and its rule of order 68.
+Arm C's edges know no outcrop, so its land cover is that of the land part of each well's weather cell,
+taken from the same maps without the graph: land_cover_C.parquet, land_cover_C_shares.parquet and
+land_cover_C_kc.parquet. `--land-cover-c` adds these three to an existing export and changes no other table.
 
 Output: data/processed/kg/export_<dataset>_<policy>/nodes.parquet, edges_C.parquet,
-edges_D.parquet, the three land-cover tables, manifest.json (the release's hashes, the policy, the code version, counts, the
+edges_D.parquet, the land-cover tables, manifest.json (the release's hashes, the policy, the code version, counts, the
 wells without each relation). tests/test_export.py checks the tables against the inventory,
 against whole-graph queries and against pandas rules on the source tables (the equivalence test).
 """
@@ -67,8 +70,9 @@ import rdflib
 from src.analysis.piezo_profile import PLAIN_BBOX
 from src.config import CRS_L93, CRS_WGS84, DATASET, DATASET_DIR, RAW, ROOT
 from src.dataset.canal_basins import canal_edge_well_basins
+from src.dataset.land_cover import cell_cover
 from src.dataset.land_cover import curves as land_cover_curves
-from src.kg import release
+from src.kg import forcing, release
 from src.kg.build_kg import git_version
 from src.kg.cq import KG, ask, kg_store, local
 from src.kg.inventory import MECHANISM, dataset_wells
@@ -359,6 +363,24 @@ def land_cover(store, policy, edges, weeks):
     return s, c[["surface", "cover", "share"]], kc.rename_axis(index="week", columns=None)
 
 
+def write_land_cover_c(out, edges, weeks):
+    """Arm C's land cover (plan v3 §9 item 18): the land part of each well's weather cell, from the maps, not from the graph.
+
+    Files of its own, so that adding them leaves every file arm D reads untouched. Returns the manifest entry.
+    """
+    r = edges.loc[edges["relation"] == "recharge", ["dst", "relation", "src"]].rename(columns={"src": "surface"})
+    assert r["dst"].is_unique, "arm C: a well has more than one weather cell"
+    grid = forcing.grid().set_index("cell_id")["geometry"]
+    shares, sealed_share, kc = cell_cover(grid.loc[sorted(r["surface"].unique())], weeks)
+    r = r.assign(sealed_share=r["surface"].map(sealed_share)).sort_values("dst", ignore_index=True)
+    r.to_parquet(out / "land_cover_C.parquet", index=False)
+    shares.to_parquet(out / "land_cover_C_shares.parquet", index=False)
+    kc.to_parquet(out / "land_cover_C_kc.parquet")
+    return {"surfaces": len(sealed_share), "wells": len(r), "covers": int(shares["cover"].nunique()),
+            "weeks": [str(kc.index[0])[:10], str(kc.index[-1])[:10]],
+            "code_version": git_version(("src/kg", "src/dataset", "configs"))}
+
+
 def nodes_of(edge_tables, wells, fac, gauges, cells, units=None):
     """One node inventory for every arm: wells, aquifer units, and every source an arm connects."""
     used = pd.concat(edge_tables)[["src_type", "src"]].drop_duplicates()
@@ -422,7 +444,17 @@ def _format_count(rel, c):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--policy", default="main", choices=("main", "confident-only", "all-links"))
+    ap.add_argument("--land-cover-c", action="store_true",
+                    help="only add arm C's land cover to an existing export; every other file stays as it is")
     args = ap.parse_args()
+    if args.land_cover_c:
+        out = out_dir(args.policy)
+        weeks = pd.read_parquet(out / "land_cover_kc.parquet", columns=[]).index
+        entry = write_land_cover_c(out, pd.read_parquet(out / "edges_C.parquet"), weeks)
+        meta = json.loads((out / "manifest.json").read_text())
+        (out / "manifest.json").write_text(json.dumps(meta | {"land_cover_c": entry}, indent=1))
+        print(f"arm C land cover: {entry} -> {out.relative_to(ROOT)}")
+        return
     m = release.check()
     store = kg_store()
     wells, fac, gauges, cells = tables()
@@ -445,6 +477,7 @@ def main():
     surfaces.to_parquet(out / "land_cover_D.parquet", index=False)
     shares.to_parquet(out / "land_cover_shares.parquet", index=False)
     kc.to_parquet(out / "land_cover_kc.parquet")
+    cover_c = write_land_cover_c(out, ec, kc.index)
     no_series = nodes[~nodes["has_series"]]
     meta = {"dataset": DATASET, "policy": args.policy, "release": m["released"],
             "release_files": {k: v["sha256"] for k, v in m["files"].items()},
@@ -456,6 +489,7 @@ def main():
             "dropped_small_cells": dropped_small_cells,
             "land_cover": {"surfaces": int(surfaces["surface"].nunique()), "channels": len(surfaces),
                            "covers": int(shares["cover"].nunique()), "weeks": [str(kc.index[0])[:10], str(kc.index[-1])[:10]]},
+            "land_cover_c": cover_c,
             "nodes": nodes["type"].value_counts().to_dict(),
             "nodes_without_series": {t: sorted(g["code"]) for t, g in no_series.groupby("type")},
             "arms": {"C": counts(ec, wells), "D": counts(ed, wells)}}

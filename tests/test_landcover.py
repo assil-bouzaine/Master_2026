@@ -11,7 +11,8 @@ No model is trained. Checks:
 4. rule and shapes: shares and sealed share by hand on a fixture graph; every inserted error is reported
 5. export = the source maps: shares, F and K of all 142 surfaces recomputed from the RPG, CORINE and BD LISA files without the
    graph
-6. model inputs: (1 - F) x rain and K(t) x ETP on the active channels and nothing else; a shuffled seed uses its own draw; more
+6. arm C: the land part of its weather cells, recomputed from the raw maps by plain overlays
+7-8. model inputs of arms D and C: (1 - F) x rain and K(t) x ETP on the active channels and nothing else; a shuffled seed uses its own draw; more
    rain never lowers the simulated recharge
 """
 import copy
@@ -225,6 +226,43 @@ def test_export():
     return f"{len(s)} surfaces, largest gap: share {gap:.1e}, F {gap_f:.1e}, K {gap_k:.1e}"
 
 
+def test_cells():
+    """Arm C: shares, F and K of its weather cells recomputed from the raw maps with plain overlays, one cell at a time."""
+    out = out_dir("main")
+    t, shares, kc = (pd.read_parquet(out / f"land_cover_C{x}.parquet") for x in ("", "_shares", "_kc"))
+    e = pd.read_parquet(out / "edges_C.parquet")
+    e = e[e["relation"] == "recharge"].set_index("dst")["src"]
+    assert t["dst"].is_unique and t.set_index("dst")["surface"].to_dict() == e.to_dict() and set(t["relation"]) == {"recharge"}
+    cells = sorted(e.unique())
+    assert len(cells) == 32 and set(kc.columns) == set(shares["surface"]) == set(cells) and not kc.isna().any().any()
+    assert "clc:523" not in set(shares["cover"]) and np.allclose(shares.groupby("surface")["share"].sum(), 1)
+    f = t.drop_duplicates("surface").set_index("surface")["sealed_share"]
+    grid = forcing.grid().set_index("cell_id")["geometry"]
+    clc = gpd.read_parquet(LC.CLC_FILE)
+    parcels = gpd.read_parquet(LC.RPG_FILE, columns=["CODE_CULTU", "CODE_GROUP", "geometry"])
+    parcels["cover"] = "crop:" + LC.code_to_class(parcels["CODE_CULTU"], parcels["CODE_GROUP"], LC.load_classes())
+    parcels = parcels[parcels["cover"].isin("crop:" + LC.crop_classes().index)]
+    gap = 0.0
+    sea = clc[clc["clc"] == "523"].union_all()
+    coastal = [c for c in cells if grid[c].intersection(sea).area > 0.5 * grid[c].area]
+    inland = [c for c in cells if c not in coastal]
+    for c in coastal + inland[::7]:
+        g = grid[c]
+        crop, land = (x[x.intersects(g)] for x in (parcels, clc))
+        crop = crop.set_geometry(crop.make_valid().intersection(g))
+        land = land.set_geometry(land.intersection(g))
+        crops = crop.union_all()
+        land = land[land["clc"] != "523"]
+        m2 = pd.concat([crop.area.groupby(crop["cover"]).sum(),
+                        land.difference(crops).area.groupby("clc:" + land["clc"]).sum()])
+        w = m2[m2 > 0] / m2.sum()
+        got = shares[shares["surface"] == c].set_index("cover")["share"]
+        gap = max(gap, w.sub(got, fill_value=0).abs().max(), abs(f[c] - (w * LC.sealed()[w.index]).sum()),
+                  (kc[c] - LC.curves(kc.index)[w.index] @ w).abs().max())
+    assert len(coastal) == 4 and gap < 2e-3, gap
+    return f"{len(cells)} cells without the sea; {len(coastal + inland[::7])} recomputed from the raw maps, largest gap {gap:.1e}"
+
+
 def test_model():
     import torch
 
@@ -272,10 +310,34 @@ def test_model():
     return f"{n} channels scaled by hand values; three modes, three fingerprints"
 
 
+def test_model_c():
+    """Arm C: the land part of the weather cell behind its only recharge channel; the shuffled control is refused."""
+    from src.models import hybrid_gnn as H
+    rc = H.routed_v5_inputs("C", "main")
+    cc = H.with_land_cover(rc, arm="C")
+    t = pd.read_parquet(out_dir("main") / "land_cover_C.parquet").set_index("dst").loc[rc["codes"]]
+    kc_c = pd.read_parquet(out_dir("main") / "land_cover_C_kc.parquet").reindex(pd.DatetimeIndex(rc["weeks"]))
+    np.testing.assert_allclose(cc["rain_recharge_local"], rc["rain_recharge_local"] * (1 - t["sealed_share"].to_numpy())[:, None], rtol=1e-12)
+    np.testing.assert_allclose(cc["ETP_recharge_local"], rc["ETP_recharge_local"] * kc_c[t["surface"]].to_numpy().T, rtol=1e-12)
+    assert not np.asarray(rc["has_recharge_regional"]).any() and not np.asarray(rc["has_recharge_leakage"]).any()
+    base = vars(H.build_parser().parse_args([])) | {"arm": "C"}
+    none, own = (H.prepare(H.argparse.Namespace(**(base | {"land_cover": m})), verbose=False) for m in ("none", "own"))
+    x0, x1 = none["data"]["X"], own["data"]["X"]
+    assert {k for k in x0 if not np.array_equal(x0[k], x1[k])} == {"rain_recharge_local", "ETP_recharge_local"}
+    assert none["fingerprint"] != own["fingerprint"] and own["config_args"].land_cover == "own"
+    for bad in ({"arm": "C", "land_cover": "shuffled"}, {"arm": "B", "land_cover": "own"}):
+        try:
+            H.prepare(H.argparse.Namespace(**(base | bad)), verbose=False)
+        except (SystemExit, ValueError):
+            continue
+        raise AssertionError(f"accepted: {bad}")
+    return f"{len(t)} wells scaled by their cell's land part; two wrong uses refused"
+
+
 if __name__ == "__main__":
     import sys
     only = sys.argv[1:]
-    for i, f in enumerate((test_curves, test_map, test_donors, test_rule, test_export, test_model), 1):
+    for i, f in enumerate((test_curves, test_map, test_donors, test_rule, test_export, test_cells, test_model, test_model_c), 1):
         if not only or f.__name__.removeprefix("test_") in only:
             print(f"  {i}. {f.__name__}: {f()}", flush=True)
     print("test_landcover: all checks passed" if not only else f"test_landcover: {' '.join(only)} passed")

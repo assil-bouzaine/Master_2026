@@ -134,6 +134,34 @@ def test_land_cover_block():
     print("  4b. p5_H dry run: 12 fits (own and shuffled land cover, R1 and five folds), 2 assemblies")
 
 
+def test_final_arms_block():
+    """Block p5_I (plan v3 §9 item 18, land cover kept): arm C in R1 and the five folds, D without sign rules in R1, all with land cover."""
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        for arm in "CD":
+            write_best(root, arm)
+        result = run({"PY": sys.executable, "P5_DRYRUN": "1", "P5_CONFIRMED": "1", "P5_SETTINGS": str(root)}, "p5_I")
+        assert result.returncode == 0, result.stdout + result.stderr
+        plan = Q.build_plan_from_lines("p5_I", commands(result.stdout))
+        assert (plan.summary()["fits"], plan.summary()["assemblies"]) == (7, 1), plan.summary()
+        seen = set()
+        for task in plan.tasks:
+            if task.kind != "fit":
+                continue
+            argv = task.argv
+            value = lambda flag: argv[argv.index(flag) + 1]  # noqa: E731
+            arm = value("--arm")
+            assert value("--land-cover") == "own" and value("--pumping-reconstruction") == "1", argv
+            assert float(value("--lr")) == SETTINGS[arm]["lr"] and float(value("--epochs")) == SETTINGS[arm]["epochs"], argv
+            assert argv[argv.index("--seeds") + 1:argv.index("--seeds") + 11] == [str(s) for s in range(10)], argv
+            assert ("--signs" in argv and value("--signs") == "none") == (arm == "D"), argv
+            assert value("--run").startswith({"C": "p5_I_C_cover_r1", "D": "p5_I_D_none_cover_r1"}[arm])
+            seen.add((arm, value("--regime"), task.fold))
+        assert len(seen) == 7 and {s[:2] for s in seen} == {("C", "R1"), ("D", "R1"), ("C", "R2")}, seen
+        assert len({fold for arm, regime, fold in seen if regime == "R2"}) == 5, seen
+    print("  4c. p5_I dry run: 7 fits (arm C in R1 and five folds, D without sign rules in R1), 1 assembly")
+
+
 def test_lean_matrix_counts():
     """Every lean block dry-runs to the planned fits (docs/v5_runs.md §3, plan v3 §9 item 4)."""
     with TemporaryDirectory() as directory:
@@ -238,6 +266,7 @@ if __name__ == "__main__":
     test_locked_and_refused()
     test_m2_dry_run()
     test_land_cover_block()
+    test_final_arms_block()
     test_lean_matrix_counts()
     test_tuned_settings_required()
     test_replay_check_step()

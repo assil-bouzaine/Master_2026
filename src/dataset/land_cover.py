@@ -12,6 +12,7 @@ no crop parcel is registered (parcels without a crop, class ``no_crop``, count a
   curves()        evaporation coefficient of each cover, weekly mean over the 7 days ending on the week label: the FAO-56 calendar
                   for crops, where an annual crop keeps its initial-stage value off season (bare soil still evaporates), and the
                   four seasonal values of Nistor 2018 for CORINE (configs/lu_clc_factors.csv), capped at KC_CAP
+  cell_cover()    the same for whole weather cells without the sea: arm C, whose edges know no outcrop
   sealed()        impermeable share of each cover (0 for crops)
   donors()        the shuffled control: which surface lends its cover to which
 
@@ -36,6 +37,7 @@ CLC_FACTORS = ROOT / "configs" / "lu_clc_factors.csv"
 KC_CAP = 1.30                  # FAO-56 chapter 7: upper limit of a coefficient on the grass reference
 MIN_AREA_M2 = 1.0              # smaller pieces are slivers of coincident edges
 TILE_M = 2000
+SEA = "clc:523"
 DONOR_KM = 2.0                 # shuffled control: a local or leakage donor well is farther than this
 SHUFFLE_SEED = 20261226
 SEASON_OF_MONTH = {3: "kc_ini", 4: "kc_ini", 5: "kc_ini", 6: "kc_mid", 7: "kc_mid", 8: "kc_mid", 9: "kc_end", 10: "kc_end",
@@ -134,6 +136,22 @@ def cover_areas(geoms, pieces=None, land=None):
     # parcels that overlap by a few m² can leave a tiny negative rest
     assert out["m2"].min() > -0.001 * shapely.area(geoms).max(), f"more crop than land: {out['m2'].min():.0f} m²"
     return out[out["m2"] >= MIN_AREA_M2].reset_index(drop=True)
+
+
+def cell_cover(cells, weeks):
+    """Land cover of whole weather cells, for arm C, whose edges know no outcrop: shares (surface, cover, share), sealed share and
+    K(t) (week x surface). The sea is left out: rain on it recharges no aquifer, and the mapped outcrops of arm D stop at the coast.
+
+    ``cells``: GeoSeries of the cells, indexed by their code.
+    """
+    a = cover_areas(cells.to_numpy())
+    a = a[a["cover"] != SEA]
+    w = a.pivot(index="geom", columns="cover", values="m2").reindex(range(len(cells))).fillna(0.0).set_axis(cells.index)
+    assert (w.sum(axis=1) > 0).all(), "a weather cell without land"
+    w = w.div(w.sum(axis=1), axis=0)
+    shares = w.rename_axis(index="surface", columns="cover").stack().rename("share")
+    kc = curves(weeks)[w.columns] @ w.T
+    return shares[shares > 0].reset_index(), w @ sealed()[w.columns], kc.rename_axis(index="week", columns=None)
 
 
 def donors(surfaces, xy, draw):

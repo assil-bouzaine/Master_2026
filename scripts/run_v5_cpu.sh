@@ -258,6 +258,14 @@ p5_step() (
       p5_regimes p5_H_D_cover_r1 r2 1 --arm D "${tuned_d[@]}" --land-cover own || return 1
       p5_regimes p5_H_D_shuffled_r1 r2 1 --arm D "${tuned_d[@]}" --land-cover shuffled || return 1
       ;;
+    p5_I)     # The final arms (plan v3 §9 item 18, land cover kept): arm C (R1, leave-wells-out) and D without sign rules (R1), both
+      # with land cover, read against p5_H_D_cover_r1. Kaggle, --dataset v5c only.
+      p5_load_tuned tuned_c C || return 1
+      p5_load_tuned tuned_d D || return 1
+      p5_regimes p5_I_C_cover_r1 r1 1 --arm C "${tuned_c[@]}" --land-cover own || return 1
+      p5_regimes p5_I_D_none_cover_r1 r1 1 --arm D "${tuned_d[@]}" "${none_flags[@]}" --land-cover own || return 1
+      p5_regimes p5_I_C_cover_r1 r2 1 --arm C "${tuned_c[@]}" --land-cover own || return 1
+      ;;
     p5_L)     # The ablation ladder (plan v3 §4, §9 item 3), R1, arm D's edges; rung 6 = p5_K_D_r1, rung 7 = M6's residual
       p5_load_tuned tuned_d D || return 1
       local lam_shape

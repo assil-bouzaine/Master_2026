@@ -45,7 +45,7 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 ## What I need from Assil
 - Open the offline dashboard, fill the AGROVOC gold set, ask for the defence date, and look for a GPU.
 
-## Status (2026-12-26)
+## Status (2026-12-27)
 
 | Step | Status |
 |---|---|
@@ -54,7 +54,8 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 3 Automatic checks | ✅ `src/dataset/checks.py`, at the end of every build; a faulty v5c build stops. They find all three faults in v5 and none in v5c (`tests/test_dataset_checks.py`) |
 | Gate 1 | ✅ passed on 2026-12-26 (next section) |
 | 4 Land cover in the recharge | ✅ built on 2026-12-26 (`docs/analysis_plan_v3.md` §9 item 18): the graph states what covers each outcrop (ontology 0.14.0, release of 2026-12-26 16:51 UTC, no violation; arm D's links unchanged), the export carries K(t) and F, the model takes them with `--land-cover`; `tests/test_landcover.py` recomputes everything from the source maps |
-| 5 With, without, shuffled | 🔄 12 fits of 10 seeds (block `p5_H`) on Kaggle since 2026-12-26 16:59 UTC (kernel `pfe-v5c-cpu` version 3); `src/analysis/land_cover_reading.py`, written before any fit, decides on validation weeks |
+| 5 With, without, shuffled | ✅ 2026-12-27: **kept** (`docs/results_land_cover_v5c.md`): no worse on validation weeks (+0.002) nor on left-out wells (−0.002), limit +0.02. No better than shuffled land cover, so no claim that the model uses each well's own land cover |
+| 6 Freeze and test once | 🔄 the final model is arm D with land cover (`p5_H_D_cover_r1`). Arm C and D without sign rules are being refitted with land cover (block `p5_I`, 7 fits, Kaggle kernel `pfe-v5c-cpu`, since 2026-12-27 17:10 UTC). Then the tag `final-model-frozen`, then the weeks after 2026-11-22; their scripts are ready and locked until the tag exists |
 
 ## Gate 1 (2026-12-26)
 

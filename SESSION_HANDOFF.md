@@ -37,7 +37,26 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-26)
+## ▶ START HERE (session of 2026-12-27)
+
+Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover is kept** (`docs/results_land_cover_v5c.md`); the final model is
+`p5_H_D_cover_r1`, whatever the next fits show.
+
+- **Running:** Kaggle kernel `pfe-v5c-cpu`, block `p5_I` (7 fits: arm C in R1 and on left-out wells, D without sign rules in R1, all with land cover), pushed
+  2026-12-27 ≈ 17:05 UTC, budget 11 h, expected ≈ 5 to 6 h. It does not need the laptop. If the budget cuts it short: pull, then push again without `--state-runs`.
+- **When COMPLETE,** in this order:
+  1. `scripts/kaggle_cpu.py status --dataset v5c`, then `pull --dataset v5c`.
+  2. `src.analysis.final_arms_reading --allow-test-period` (environment in its docstring, ≈ 2 min) → `docs/results_final_arms_v5c.md`; read it, commit.
+  3. Freeze: commit everything, then `git tag final-model-frozen` (local; push only on Assil's word).
+  4. Only then pull the weeks after 2026-11-22: the three snapshots of the pull day (commands in `results/_agents/reports/T133.md`), then
+     `src.dataset.post_freeze build` for the bases v5c, v5 and v4, then `src.analysis.post_freeze score --pull-date DAY --confirmed` → `docs/results_post_freeze.md`.
+     It needs at least 4 weeks with complete weather. The rule is plan v3 §9 items 13 and 17.
+  5. Gate 2 in plain words to Assil. Phase 3 starts only after it.
+- **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the defence date; later, the
+  paper's two framing questions.
+- **Commits of 2026-12-27 are local** (`3ca6aa8` and after): push only when Assil says so.
+
+## Session of 2026-12-26 (superseded)
 
 Follow `docs/final_plan.md` (its status table is current). **Phase 1 is done, Gate 1 passed on 2026-12-26.** Phase 2, step 4 (land cover in the
 recharge) is built; its 12 fits are next.

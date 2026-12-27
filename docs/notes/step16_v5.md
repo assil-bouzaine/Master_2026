@@ -1214,3 +1214,20 @@ the pumping effect at two wells. The builder now refuses a dataset with such a f
 - **Gate 1 passed** (`docs/final_plan.md`).
 
 **In plain words.** The corrected data give the same picture. When a score moves a lot, check first whether the reference moved.
+
+### Land cover kept, and the final arms (2026-12-27)
+- **Decision** (`docs/results_land_cover_v5c.md`, rule of plan v3 §9 item 18, validation weeks, 33 core wells, median log RMSE ratio): own land
+  cover against none +0.002 [−0.003, +0.011] in R1 and −0.002 [−0.024, +0.005] on left-out wells: **kept**. Own against shuffled +0.002 and
+  +0.003: no measured difference, so "the model uses the wells' own land cover" is **not** claimed. Drought, read once afterwards: −0.003 and
+  −0.005 against none. The 12 runs differ from `p5_G_D_r1` only in the land-cover inputs and the release date of the graph.
+- **A median that misleads.** The median NSE of left-out wells falls from 0.239 to 0.166 while the paired effect is −0.002: PD5, BAR3 and
+  10915X0395/PZ sit in the middle of the ranking and lose a little. The median change per well is +0.005, and 19 of 33 wells improve.
+- **Arm C's land cover** (`python -m src.kg.export --land-cover-c`): the land part of each well's weather cell, from the maps. Four of its 32 cells are 74 to
+  80 % sea and serve 8 core wells; arm D's outcrops stop at the coast. The tables have their own files, so arm D's export did not change.
+- **Block `p5_I`** (7 fits): `p5_I_C_cover_r1` (R1 and left-out wells) and `p5_I_D_none_cover_r1` (R1). `src/analysis/final_arms_reading.py`, written before the fits, asks
+  whether the conclusions of block `p5_G` hold; fed with the old runs it returns `docs/results_v5c.md`'s rows exactly.
+- **The unseen weeks.** `src/dataset/post_freeze.py` and `src/analysis/post_freeze.py` accept dataset v5c and the final model; the replay on
+  artificially extended data agrees with the saved predictions within 1e-5 m. Scoring refuses to run before the tag `final-model-frozen`.
+
+**In plain words.** Telling the model what grows on the ground neither helps nor hurts its accuracy. We keep it because it lets the model
+answer questions about land use, and we say plainly that it did not improve the predictions.

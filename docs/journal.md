@@ -415,7 +415,7 @@ December.
 | Predict future risks | simulation, with Chronos-2 for the forecasts | measured: it forecasts better |
 | Drought, pollution, conflicts | drought in full; pollution and conflicts small, still to do | time; phase 3 of the final plan |
 | Functional water-use maps | not done yet | phase 3 of the final plan |
-| Land use drives the model | tested as an input (no gain); not inside the recharge yet | phase 2 of the final plan |
+| Land use drives the model | tested as an input (no gain); since 27 December it sets the evaporation and the sealed share inside the recharge | accuracy does not change; kept for the explanations and the scenarios |
 
 ---
 
@@ -467,3 +467,13 @@ crop parcels and CORINE polygons, a rule that turns them into shares, and shapes
 outcrop's cover as a control (`21d61d8`); without the option it is identical to before, to the last bit. Choices: the script that keeps or drops land
 cover was written before any fit; the graph was rebuilt first in a scratch copy, which caught a wrong number type before the real graph was touched;
 validation now runs in parallel (15 minutes down to 5 and a half), because Phase 3 will rebuild the graph several times.
+
+**27 December: land cover is kept inside the recharge, with no gain in accuracy.** The rule written beforehand decided on the validation weeks:
+the error changes by +0.2 % in the usual test and −0.2 % on left-out wells, far inside the 2 % limit (`3ca6aa8`). A model given another well's
+land cover does just as well, so we may not say that the model uses each well's own land cover; it stays as a mechanism for explanations and
+scenarios. Two traps noted. The median score on left-out wells falls from 0.24 to 0.17 with land cover, but only because three or four wells
+sit in the middle of the ranking: the typical well does not change (+0.005) and 19 of 33 improve. And importing the runs prints drought
+medians, so they were on screen a minute before the decision; the rule left nothing to choose. For the comparison model C, whose links know
+no outcrop, land cover comes from its weather cell. Four of those cells are three-quarters sea and serve 8 of the 33 core wells; counting the
+sea would have weakened C and flattered our graph, so only the land part counts, a choice written before the fits (block `p5_I`). The test on
+weeks nobody has seen now accepts the final model and refuses to run until the model is tagged as frozen (`e35f3f2`).

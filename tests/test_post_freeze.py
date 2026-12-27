@@ -34,6 +34,7 @@ from __future__ import annotations
 import datetime as dt
 import gzip
 import io
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -258,8 +259,8 @@ def test_safran_snapshot():
 # ---------------------------------------------------------------------------
 
 def test_candidate_config_and_dry_run():
-    for base in ("v5", "v4"):
-        orig = dict(B.VERSIONS[base])
+    for base in ("v5c", "v5", "v4"):
+        orig = PF_BUILD.base_config(base)
         cand = PF_BUILD.candidate_config(base, "2026-12-20")
         # Candidate differs from base in the three snapshot keys only.
         non_snap_orig = {k: v for k, v in orig.items() if k not in PF_BUILD.SNAPSHOT_KEYS}
@@ -267,8 +268,10 @@ def test_candidate_config_and_dry_run():
         assert non_snap_orig == non_snap_cand, (base, non_snap_orig, non_snap_cand)
         for key in PF_BUILD.SNAPSHOT_KEYS:
             assert cand[key] == "2026-12-20"
-        # Original VERSIONS entry stays untouched.
-        assert B.VERSIONS[base] == orig
+        # The base's settings stay untouched, and v5c's are those its frozen folder records.
+        assert PF_BUILD.base_config(base) == orig and (base == "v5c" or B.VERSIONS[base] == orig)
+    built = json.loads((PROCESSED / "dataset_v5c" / "meta.json").read_text())["config"]
+    assert {k: v for k, v in PF_BUILD.base_config("v5c").items() if k in built} == built, "v5c's settings differ from its build record"
 
     with tempfile.TemporaryDirectory(prefix="pfe_test_dry_") as tmp:
         proc = Path(tmp) / "processed"
@@ -279,7 +282,7 @@ def test_candidate_config_and_dry_run():
         assert res is None
         assert not (proc / "dataset_v5_post_2026-12-20").exists()
 
-    print("  3. Part C config & dry-run: candidate config differs from v4/v5 in snapshot keys only; "
+    print("  3. Part C config & dry-run: candidate config differs from v4/v5/v5c in snapshot keys only; "
           "--dry-run writes nothing")
 
 
@@ -543,6 +546,19 @@ def test_scoring_guards_and_maths():
     # Refusal without --confirmed
     rc = PF_SCORE.main(["score", "--pull-date", "2026-12-20"])
     assert rc != 0, "score must refuse without --confirmed"
+    # ... and with it, as long as the final model is not frozen (Gate 2: no such tag, no look)
+    assert not PF_SCORE.freeze_tag_exists("no-such-tag") and PF_SCORE.freeze_tag_exists("phase4-v1-frozen")
+    real, PF_SCORE.freeze_tag_exists = PF_SCORE.freeze_tag_exists, lambda *a: False
+    try:
+        assert PF_SCORE.main(["score", "--pull-date", "2026-12-20", "--confirmed"]) != 0, "score must refuse before the freeze"
+    finally:
+        PF_SCORE.freeze_tag_exists = real
+    # --after DAY: the first scored week is the first one that starts after DAY (a Sunday label ends its week)
+    for day, first in (("2026-12-27", "2027-01-03"), ("2026-12-28", "2027-01-10"), ("2027-01-02", "2027-01-10")):
+        start = PF_SCORE.sunday_on_or_after(day)
+        week = PF_SCORE.post_freeze_window(start, "2027-06-06")[0]
+        assert str(week.date()) == first and week - pd.Timedelta(days=6) > pd.Timestamp(day), (day, week)
+    assert {m.key for m in PF_SCORE.MODELS} >= {k for _, a, b in PF_SCORE.CONTRASTS for k in (a, b)}
 
     # Window rule: < 4 weeks refused, >= 4 weeks accepted
     try:
@@ -552,7 +568,7 @@ def test_scoring_guards_and_maths():
     else:
         raise AssertionError("Window of 3 weeks must be refused")
 
-    win = PF_SCORE.post_freeze_window("2026-11-22", "2026-12-20")
+    win = PF_SCORE.post_freeze_window("2026-11-22", "2026-12-27", "2026-12-20")      # the earliest base's end
     assert len(win) == 4 and str(win[0].date()) == "2026-11-29" and str(win[-1].date()) == "2026-12-20"
 
     # Hand-made synthetic setup: 6 qualifying core wells spread across 6 spatial clusters,
@@ -921,7 +937,7 @@ def _run_seed0_replay(
     window_end: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
-    env["PFE_DATASET"] = base
+    env["PFE_DATASET"] = PF_BUILD.CODE_VERSION_OF.get(base, base)
     env["PFE_DATASET_DIR"] = str(ds_dir)
     env["PFE_RESULTS"] = str(scratch_res)
     env["PYTHONIOENCODING"] = "utf-8"
@@ -938,16 +954,19 @@ def _run_seed0_replay(
     return subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
 
 
-def test_real_post_freeze_integration():
+def test_real_post_freeze_integration(bases=("v5c", "v5", "v4")):
     pull_date = "2026-12-20"
     target_end = pd.Timestamp(pull_date)
     checks = [
+        # the final model: land cover K(t) must reach the appended weeks
+        ("v5c", PROCESSED / "dataset_v5c", ROOT / "results" / "v5c" / "p5_H_D_cover_r1", "2026-11-22",
+         {"forcing_weekly": "2026-11-22", "pumping_weekly": "2026-11-22", "rivers_weekly": "2026-11-22"}),
         ("v5", PROCESSED / "dataset_v5", ROOT / "results" / "v5" / "p5_M2_D_r1", "2026-11-22",
          {"forcing_weekly": "2026-11-22", "pumping_weekly": "2026-11-22", "rivers_weekly": "2026-11-22"}),
         ("v4", PROCESSED / "dataset_v4", ROOT / "results" / "v4" / "p4_B2_D_r1", "2026-10-04",
          {"forcing_weekly": "2026-10-11", "pumping_weekly": "2026-10-11", "rivers_weekly": "2026-10-04"}),
     ]
-    for base, ds_dir, run_dir, base_last_week, exp_frozen_weeks in checks:
+    for base, ds_dir, run_dir, base_last_week, exp_frozen_weeks in (c for c in checks if c[0] in bases):
         assert ds_dir.is_dir(), f"Missing {ds_dir}"
         assert (run_dir / "seed_0.pt").is_file(), f"Missing {run_dir / 'seed_0.pt'}"
 
@@ -972,11 +991,11 @@ def test_real_post_freeze_integration():
                 assert pf["frozen_last_weeks"][stem] == exp_wk, (base, stem, pf["frozen_last_weeks"])
             # The partial river weeks past the base's last week come from the (synthetic) pull.
             replaced_weeks = pf["frozen_rows_replaced"]["rivers_weekly"]["weeks"]
-            exp_replaced = ["2026-11-29"] if base == "v5" else ["2026-10-11", "2026-10-18"]
+            exp_replaced = ["2026-11-29"] if base != "v4" else ["2026-10-11", "2026-10-18"]
             assert replaced_weeks == exp_replaced, (base, pf["frozen_rows_replaced"])
             riv_pf = pd.read_parquet(pf_dir / "rivers_weekly.parquet")
             assert not riv_pf.duplicated(["code_station", "week"]).any()
-            if base == "v5":  # the first scored week now holds the pull's full week, not the frozen 2-day mean
+            if base != "v4":  # the first scored week now holds the pull's full week, not the frozen 2-day mean
                 wk29 = riv_pf[pd.to_datetime(riv_pf["week"]) == pd.Timestamp("2026-11-29")]
                 assert len(wk29) and (wk29["n_days"] == 7).all(), wk29
 
@@ -1030,12 +1049,24 @@ def test_real_post_freeze_integration():
               f"results/{base}/ unchanged ({len(after)} files verified)")
 
 
-if __name__ == "__main__":
+def test_quick():
     test_config_override()
     test_safran_snapshot()
     test_candidate_config_and_dry_run()
     test_post_freeze_merge()
     test_scoring_guards_and_maths()
     test_seasonal_drinking_water_post_freeze()
-    test_real_post_freeze_integration()
-    print("test_post_freeze: all checks passed")
+
+
+if __name__ == "__main__":
+    # `quick`, `v5c`, `v5` and `v4` are independent; without a name they run in four processes, three at a time
+    parts = sys.argv[1:]
+    if not parts:
+        with ThreadPoolExecutor(3) as pool:
+            done = list(pool.map(lambda p: subprocess.run([sys.executable, "-m", "tests.test_post_freeze", p], cwd=ROOT),
+                                 ("quick", "v5c", "v5", "v4")))
+        if any(r.returncode for r in done):
+            sys.exit("test_post_freeze: a part failed")
+    for part in parts:
+        test_quick() if part == "quick" else test_real_post_freeze_integration((part,))
+    print(f"test_post_freeze: {' '.join(parts) or 'all'} checks passed")

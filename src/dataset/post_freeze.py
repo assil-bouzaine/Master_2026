@@ -1,5 +1,6 @@
-"""Build a post-freeze extension of dataset v5 or v4 (docs/analysis_plan_v3.md §9 item 13).
+"""Build a post-freeze extension of dataset v5c, v5 or v4 (docs/analysis_plan_v3.md §9 items 13 and 17).
 
+    python -m src.dataset.post_freeze build --base v5c --pull-date 2026-12-20 [--dry-run]
     python -m src.dataset.post_freeze build --base v5 --pull-date 2026-12-20 [--dry-run]
     python -m src.dataset.post_freeze build --base v4 --pull-date 2026-12-20 [--dry-run]
 
@@ -12,7 +13,7 @@ revisions of historical source records alter past inputs.
 How it works
 ------------
 1. **Candidate build:** runs ``src.dataset.build.build_dataset`` with the base version's exact
-   ``VERSIONS`` entry and version-name branches, replacing only the three raw-data snapshot keys
+   ``VERSIONS`` entry (v5c: v5's entry with the corrections of ``src.dataset.corrected``) and version-name branches, replacing only the three raw-data snapshot keys
    (``piezo_snapshot``, ``hydro_snapshot``, ``safran_snapshot`` = ``DAY``), into
    ``data/processed/dataset_<base>_post_<DAY>/candidate/``. Static CQ15 outputs are skipped so
    the candidate never overwrites ``data/interim/irrigation_s2_parcels_<base>.parquet``.
@@ -48,8 +49,10 @@ import pandas as pd
 
 from src.config import PROCESSED, RAW
 from src.dataset import build as B
+from src.dataset.corrected import CORRECTIONS
 
-SUPPORTED_BASES = ("v4", "v5")
+SUPPORTED_BASES = ("v4", "v5", "v5c")
+CODE_VERSION_OF = {"v5c": "v5"}      # v5c is read and built by v5's code, with its corrections
 SNAPSHOT_KEYS = ("piezo_snapshot", "hydro_snapshot", "safran_snapshot")
 
 # (table_stem, primary_key_columns, optional (entity_set_key, column_name))
@@ -75,12 +78,17 @@ def validate_pull_date(pull_date: str) -> str:
     return pull_date
 
 
+def base_config(base: str) -> dict:
+    """The build settings of a frozen base (v5c: v5's with the audit's three corrections)."""
+    return dict(B.VERSIONS[CODE_VERSION_OF.get(base, base)]) | (CORRECTIONS if base == "v5c" else {})
+
+
 def candidate_config(base: str, pull_date: str) -> dict:
     """Base version's VERSIONS entry with only the three snapshot keys set to ``pull_date``."""
     if base not in SUPPORTED_BASES:
         raise ValueError(f"base must be one of {SUPPORTED_BASES}, got {base!r}")
     validate_pull_date(pull_date)
-    cfg = dict(B.VERSIONS[base])
+    cfg = base_config(base)
     for key in SNAPSHOT_KEYS:
         cfg[key] = pull_date
     return cfg
@@ -290,7 +298,7 @@ def merge_post_freeze(
     new_last_week = complete_forcing_last_week(base_forcing, cand_forcing, base_last_week)
     entities = _load_base_entities(base_dir, base_forcing)
 
-    if base_last_week > SCORED_AFTER or (base == "v5" and base_last_week != SCORED_AFTER):
+    if base_last_week > SCORED_AFTER or (base in ("v5", "v5c") and base_last_week != SCORED_AFTER):
         raise ValueError(f"base {base} last week {base_last_week.date()} does not fit item 13's window, "
                          f"which starts after {SCORED_AFTER.date()}")
 
@@ -411,7 +419,7 @@ def format_dry_run(base: str, pull_date: str, processed_root: Path = PROCESSED, 
         lines.append(f"    {key}: {path} (exists={path.is_dir()})")
     lines.append("  candidate config snapshot overrides (all other base keys unchanged):")
     for key in SNAPSHOT_KEYS:
-        lines.append(f"    {key}: {B.VERSIONS[base].get(key)!r} -> {cand_cfg[key]!r}")
+        lines.append(f"    {key}: {base_config(base).get(key)!r} -> {cand_cfg[key]!r}")
     weekly = [stem for stem, _, _ in WEEKLY_TABLES
               if (base_dir / f"{stem}.parquet").is_file() or not base_dir.is_dir()]
     lines.append(f"  weekly tables to extend: {', '.join(weekly)}")
@@ -446,7 +454,7 @@ def build_post_freeze(
     out_dir = post_freeze_dir(base, pull_date, processed_root)
     cand_dir = out_dir / "candidate"
     print(f"=== Post-freeze candidate build ({base} @ {pull_date}) -> {cand_dir}", flush=True)
-    B.build_dataset(version=base, cfg=cand_cfg, out=cand_dir, run_cq15=False)
+    B.build_dataset(version=CODE_VERSION_OF.get(base, base), cfg=cand_cfg, out=cand_dir, run_cq15=False)
 
     print(f"\n=== Merging frozen {base_dir.name} + candidate -> {out_dir}", flush=True)
     meta = merge_post_freeze(base_dir, cand_dir, out_dir, base=base, pull_date=pull_date)
@@ -461,12 +469,12 @@ def build_post_freeze(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build a post-freeze extension of dataset v5 or v4 (plan v3 §9 item 13)."
+        description="Build a post-freeze extension of dataset v5c, v5 or v4 (plan v3 §9 items 13 and 17)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
     p_build = sub.add_parser("build", help="Build candidate and merged post-freeze dataset.")
     p_build.add_argument("--base", choices=list(SUPPORTED_BASES), required=True,
-                         help="Frozen base dataset version (v5 or v4).")
+                         help="Frozen base dataset version (v5c, v5 or v4).")
     p_build.add_argument("--pull-date", required=True, metavar="DAY",
                          help="Snapshot pull date (YYYY-MM-DD).")
     p_build.add_argument("--dry-run", action="store_true",

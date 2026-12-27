@@ -555,6 +555,12 @@ been pulled:
     recharge); pulling the new weeks earlier would let them inform it. Item 13's window rule, integrity check and measures stay.
     The final model is scored beside the frozen v5 and v4 checkpoints, on the weeks after its own freeze as well as on the whole
     window.
+    - *Fixed on 2026-12-27, before any such week is pulled.* The final model is `p5_H_D_cover_r1`, beside its arm C
+      (`p5_I_C_cover_r1`). Three contrasts are added to item 13's two, read the same way (median per-well log RMSE ratio with its
+      cluster-bootstrap interval, descriptive): final D vs v4 D, final D vs v5 D, final D vs final C. Heads, climatology and SGI references
+      come from v5c; they differ from v5's at 10912X0024/F only. "After its own freeze" means the weeks that start after the day of the tag
+      `final-model-frozen`; they get their own report once 4 of them have complete forcing, so not at the first pull. The scoring script
+      refuses to run while that tag does not exist (`src/analysis/post_freeze.py`, `--after`).
 
 Written on 2026-12-24 (Claude), before any model with land cover exists and before Gate 1 of `docs/final_plan.md` is reported. The
 maps and the weather were read to write it; no head and no score of a land-cover model was:

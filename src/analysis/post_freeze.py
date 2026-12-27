@@ -1,20 +1,23 @@
-"""Score frozen v5 and v4 checkpoints on genuinely unseen post-freeze weeks (plan v3 §9 item 13).
+"""Score the final model and the frozen v5 and v4 checkpoints on genuinely unseen weeks (plan v3 §9 items 13 and 17).
 
     python -m src.analysis.post_freeze score --pull-date 2026-12-20 --confirmed
 
 Why this module exists
 ----------------------
 R7.1 (``docs/analysis_plan_v3.md`` §9 item 13) is the only test on genuinely unseen observations:
-the frozen checkpoints of v5 (``p5_M2_D_r1``, ``p5_M2_C_r1``) and v4 (``p4_B2_D_r1``) are
-replayed without refitting on post-freeze datasets built by ``src.dataset.post_freeze``.
+the final model on dataset v5c (``p5_H_D_cover_r1``) with its arm C (``p5_I_C_cover_r1``), and the frozen
+checkpoints of v5 (``p5_M2_D_r1``, ``p5_M2_C_r1``) and v4 (``p4_B2_D_r1``), are replayed without refitting on
+post-freeze datasets built by ``src.dataset.post_freeze``. Heads, climatology and SGI references come from v5c, the
+dataset of record; they differ from v5's at one well only (10912X0024/F, whose old series mixed two reference heights).
 
 Safety guards
 -------------
-1. Refuses to run without ``--confirmed`` (the flag records that Gate R6 passed; item 13 allows
-   no earlier look).
+1. Refuses to run without ``--confirmed`` and without the git tag ``final-model-frozen`` (Gate 2 of
+   docs/final_plan.md: the weeks are opened only after the final model is frozen; item 17).
 2. Refuses if fewer than ``MIN_WINDOW_WEEKS`` (4) complete-forcing post-freeze weeks exist after
-   dataset v5's frozen last week (2026-11-22).
-3. Runs each model's replay in a clean subprocess with ``PFE_DATASET=<base>``,
+   dataset v5's frozen last week (2026-11-22). ``--after DAY`` scores only the weeks after DAY (item 17: the weeks after the
+   final model's own freeze), with the same minimum, into its own folder and report.
+3. Runs each model's replay in a clean subprocess with ``PFE_DATASET=<base>`` (v5 for v5c),
    ``PFE_DATASET_DIR=<post-freeze folder>`` and ``PFE_RESULTS=<scratch>`` so caches never touch
    ``results/v4/`` or ``results/v5/``.
 4. Checks every seed's replayed predictions against its saved predictions up to the base
@@ -23,9 +26,9 @@ Safety guards
 
 Outputs
 -------
-- ``results/v5/post_freeze_<DAY>/``: ``predictions.parquet``, ``metrics_per_well.csv``,
+- ``results/v5c/post_freeze_<DAY>/``: ``predictions.parquet``, ``metrics_per_well.csv``,
   ``metrics_summary.csv``, ``comparisons.csv``, ``integrity.csv``, ``manifest.json``.
-- ``docs/post_freeze_v5.md``: descriptive report of the window, wells, integrity check, scores
+- ``docs/results_post_freeze.md``: descriptive report of the window, wells, integrity check, scores
   and comparisons (v5 confirmed over v4 if the 95% cluster-bootstrap interval lies below 0).
 """
 from __future__ import annotations
@@ -49,12 +52,14 @@ from src.analysis import hydro_errors as HE
 from src.analysis import stats
 from src.config import PROCESSED, ROOT
 from src.dataset.build import BAD_QUALITY, TRAIN_END
-from src.dataset.post_freeze import post_freeze_dir, validate_pull_date
+from src.dataset.post_freeze import CODE_VERSION_OF, post_freeze_dir, validate_pull_date
 from src.models.evaluate import nse as compute_nse, support_hash
 from src.models.manifest import code_version
 from src.models.naive import climatology as naive_climatology
 
 MIN_WINDOW_WEEKS = 4
+FREEZE_TAG = "final-model-frozen"
+REFERENCE = "v5c"      # heads, wells, climatology and SGI references: the dataset of record
 DEFAULT_TOL_M = 1e-4
 WEEK_KEYS = ["code_bss", "week"]
 
@@ -75,10 +80,23 @@ ITEM13_MODELS: tuple[ModelSpec, ...] = (
     ModelSpec(key="v4_D", run="p4_B2_D_r1", base="v4", label="v4 D (p4_B2_D_r1)"),
 )
 
+# Item 17: the final model and its arm C, scored beside item 13's models
+FINAL_MODELS: tuple[ModelSpec, ...] = (
+    ModelSpec(key="final_D", run="p5_H_D_cover_r1", base="v5c", label="final D (p5_H_D_cover_r1)"),
+    ModelSpec(key="final_C", run="p5_I_C_cover_r1", base="v5c", label="final C (p5_I_C_cover_r1)"),
+)
+MODELS = FINAL_MODELS + ITEM13_MODELS
+
 ITEM13_CONTRASTS: tuple[tuple[str, str, str], ...] = (
     ("v5 D vs v4 D", "v5_D", "v4_D"),
     ("v5 D vs v5 C", "v5_D", "v5_C"),
 )
+CONTRASTS = (("final D vs v4 D", "final_D", "v4_D"), ("final D vs v5 D", "final_D", "v5_D"),
+             ("final D vs final C", "final_D", "final_C"), *ITEM13_CONTRASTS)
+
+
+def freeze_tag_exists(tag: str = FREEZE_TAG) -> bool:
+    return subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"], cwd=ROOT, capture_output=True).returncode == 0
 
 
 def _is_hybrid_gnn_config(cfg: dict) -> bool:
@@ -119,18 +137,15 @@ def lookup_climatology(clim: pd.DataFrame, code_bss: pd.Series, weeks: pd.Series
 
 def post_freeze_window(
     v5_base_last_week: str | pd.Timestamp,
-    v5_new_last_week: str | pd.Timestamp,
-    v4_new_last_week: str | pd.Timestamp | None = None,
-    *,
+    *new_last_weeks: str | pd.Timestamp,
     min_weeks: int = MIN_WINDOW_WEEKS,
 ) -> pd.DatetimeIndex:
-    """Weekly Sundays strictly after v5's frozen last week up to the last complete-forcing week.
+    """Weekly Sundays strictly after v5's frozen last week up to the last complete-forcing week of every base.
 
     Refuses with ``ValueError`` if fewer than ``min_weeks`` (default 4) exist (item 13).
     """
     start_after = pd.Timestamp(v5_base_last_week)
-    end_v5 = pd.Timestamp(v5_new_last_week)
-    end = min(end_v5, pd.Timestamp(v4_new_last_week)) if v4_new_last_week is not None else end_v5
+    end = min(pd.Timestamp(w) for w in new_last_weeks)
     first = start_after + pd.Timedelta(days=7)
     weeks = pd.date_range(first, end, freq="W-SUN") if end >= first else pd.DatetimeIndex([])
     if len(weeks) < min_weeks:
@@ -139,6 +154,12 @@ def post_freeze_window(
             f"{start_after.date()} (up to {end.date()}); item 13 requires at least {min_weeks} weeks."
         )
     return weeks
+
+
+def sunday_on_or_after(day: str) -> pd.Timestamp:
+    """The last week label (a Sunday, the end of its 7 days) before the first week that starts after ``day``."""
+    t = pd.Timestamp(validate_pull_date(day))
+    return t + pd.Timedelta(days=(6 - t.dayofweek) % 7)
 
 
 def select_window_observations(
@@ -552,7 +573,7 @@ def _replay_model_subprocess(
     out_scratch.mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
-    env["PFE_DATASET"] = spec.base
+    env["PFE_DATASET"] = CODE_VERSION_OF.get(spec.base, spec.base)
     env["PFE_DATASET_DIR"] = str(dataset_dir)
     env["PFE_RESULTS"] = str(results_scratch)
     env["PYTHONIOENCODING"] = "utf-8"
@@ -613,7 +634,7 @@ def render_report(
     per_well_df: pd.DataFrame,
     out_dir_rel: str,
 ) -> str:
-    """Render ``docs/post_freeze_v5.md`` following ``docs/analysis_plan_v3.md`` §9 item 13."""
+    """Render ``docs/results_post_freeze.md`` following ``docs/analysis_plan_v3.md`` §9 items 13 and 17."""
     w_start = str(window_weeks[0].date())
     w_end = str(window_weeks[-1].date())
 
@@ -623,13 +644,13 @@ def render_report(
         "<!-- Generated by src.analysis.post_freeze; do not edit by hand. -->",
         "",
         "**Status: descriptive (no Holm family; `docs/analysis_plan_v3.md` §9 item 13).** "
-        "This report scores the frozen v5 and v4 checkpoints without refitting on weeks observed "
-        "strictly after dataset v5's freeze.",
+        "This report scores the final model (item 17) and the frozen v5 and v4 checkpoints without refitting on weeks "
+        "that no model, rule or choice had seen.",
         "",
         "## Window and observations",
         "",
         f"- **Pull date:** `{pull_date}`",
-        f"- **Frozen base last weeks:** v5 `{base_last_weeks['v5']}`, v4 `{base_last_weeks['v4']}`",
+        "- **Frozen base last weeks:** " + ", ".join(f"{b} `{w}`" for b, w in base_last_weeks.items()),
         f"- **Scored window:** `{w_start}` to `{w_end}` (**{len(window_weeks)} weeks**, "
         "complete SAFRAN forcing in every cell)",
         f"- **Core wells scored:** **{len(qualifying_wells)} of {total_core_wells}** "
@@ -639,7 +660,7 @@ def render_report(
         f"(strictly 100% validated weeks: {_fmt_pct(strict_validated_share)}; validation lags by months)",
         "- **Climatology reference:** each well's training-period (2005–2019) ISO-week mean "
         "observed head (week 53 merged into 52), circularly smoothed over 5 weeks via "
-        "`src.models.naive.climatology` on the frozen v5 heads (the benchmark of every other "
+        "`src.models.naive.climatology` on the frozen v5c heads (the benchmark of every other "
         "skill score in the project).",
         f"- **Saved tables and manifest:** `{out_dir_rel}/`",
         "",
@@ -744,7 +765,7 @@ def render_report(
             .unstack("model")
         )
         well_counts = per_well_df.groupby("group")["code_bss"].nunique()
-        model_keys = [m.key for m in ITEM13_MODELS if m.key in piv.columns]
+        model_keys = [m.key for m in MODELS if m.key in piv.columns]
         grp_rows = [
             [grp, str(int(well_counts.loc[grp])), *(_fmt(piv.loc[grp, k]) for k in model_keys)]
             for grp in sorted(piv.index)
@@ -767,64 +788,58 @@ def score_post_freeze(
     tol: float = DEFAULT_TOL_M,
     processed_root: Path = PROCESSED,
     results_root: Path = ROOT / "results",
-    docs_path: Path = ROOT / "docs" / "post_freeze_v5.md",
-    models: tuple[ModelSpec, ...] = ITEM13_MODELS,
+    docs_path: Path = ROOT / "docs" / "results_post_freeze.md",
+    models: tuple[ModelSpec, ...] = MODELS,
+    after: str | None = None,
 ) -> dict:
     """Run the full R7.1 post-freeze replay and scoring workflow."""
     if not confirmed:
         raise PermissionError(
             "Refusing to score post-freeze weeks without --confirmed. "
-            "Pass --confirmed only after Gate R6 has passed (docs/analysis_plan_v3.md §9 item 13)."
+            "Pass --confirmed only after the final model is frozen (docs/analysis_plan_v3.md §9 item 17)."
         )
     validate_pull_date(pull_date)
     started = time.perf_counter()
 
-    base_dirs = {b: processed_root / f"dataset_{b}" for b in ("v5", "v4")}
-    pf_dirs = {b: post_freeze_dir(b, pull_date, processed_root) for b in ("v5", "v4")}
+    bases = sorted({m.base for m in models} | {REFERENCE}, reverse=True)
+    base_dirs = {b: processed_root / f"dataset_{b}" for b in bases}
+    pf_dirs = {b: post_freeze_dir(b, pull_date, processed_root) for b in bases}
     for label, folder in [(f"base {b}", d) for b, d in base_dirs.items()] + [
         (f"post-freeze {b}", d) for b, d in pf_dirs.items()
     ]:
         if not folder.is_dir():
             raise FileNotFoundError(f"Missing {label} dataset folder: {folder}")
 
-    v5_base_meta = json.loads((base_dirs["v5"] / "meta.json").read_text(encoding="utf-8"))
-    v4_base_meta = json.loads((base_dirs["v4"] / "meta.json").read_text(encoding="utf-8"))
-    v5_pf_meta = json.loads((pf_dirs["v5"] / "meta.json").read_text(encoding="utf-8"))
-    v4_pf_meta = json.loads((pf_dirs["v4"] / "meta.json").read_text(encoding="utf-8"))
-
-    if "post_freeze" not in v5_pf_meta or "post_freeze" not in v4_pf_meta:
+    base_last_weeks = {b: json.loads((d / "meta.json").read_text(encoding="utf-8"))["last_week"] for b, d in base_dirs.items()}
+    pf_meta = {b: json.loads((d / "meta.json").read_text(encoding="utf-8")).get("post_freeze") for b, d in pf_dirs.items()}
+    if any(m is None for m in pf_meta.values()):
         raise ValueError("Post-freeze meta.json is missing its 'post_freeze' record")
 
-    base_last_weeks = {
-        "v5": v5_base_meta["last_week"],
-        "v4": v4_base_meta["last_week"],
-    }
-    window_weeks = post_freeze_window(
-        base_last_weeks["v5"],
-        v5_pf_meta["post_freeze"]["new_last_week"],
-        v4_pf_meta["post_freeze"]["new_last_week"],
-    )
+    start_after = pd.Timestamp(base_last_weeks[REFERENCE])
+    if after is not None:
+        start_after = max(start_after, sunday_on_or_after(after))
+    window_weeks = post_freeze_window(start_after, *(m["new_last_week"] for m in pf_meta.values()))
     w_start = str(window_weeks[0].date())
     w_end = str(window_weeks[-1].date())
 
     # Frozen base references (heads, splits, wells) and post-freeze window observations.
-    v5_splits = json.loads((base_dirs["v5"] / "splits.json").read_text(encoding="utf-8"))
-    v5_base_heads = pd.read_parquet(base_dirs["v5"] / "heads_weekly.parquet")
-    v5_base_wells = pd.read_parquet(base_dirs["v5"] / "wells.parquet")
-    v5_pf_heads = pd.read_parquet(pf_dirs["v5"] / "heads_weekly.parquet")
-    pm_path = pf_dirs["v5"] / "placeholder_weeks.parquet"
+    ref_splits = json.loads((base_dirs[REFERENCE] / "splits.json").read_text(encoding="utf-8"))
+    ref_heads = pd.read_parquet(base_dirs[REFERENCE] / "heads_weekly.parquet")
+    ref_wells = pd.read_parquet(base_dirs[REFERENCE] / "wells.parquet")
+    window_heads = pd.read_parquet(pf_dirs[REFERENCE] / "heads_weekly.parquet")
+    pm_path = pf_dirs[REFERENCE] / "placeholder_weeks.parquet"
     placeholder_mask = pd.read_parquet(pm_path) if pm_path.is_file() else None
 
     obs_df, qualifying_wells = select_window_observations(
-        v5_pf_heads, v5_base_wells, window_weeks, placeholder_mask
+        window_heads, ref_wells, window_weeks, placeholder_mask
     )
     if not qualifying_wells:
         raise ValueError(
             f"No core well has at least half of the {len(window_weeks)} window weeks observed "
             f"({w_start} .. {w_end})."
         )
-    clim = training_climatology(v5_base_heads, v5_splits["train"][0], v5_splits["train"][1])
-    sgi_refs = HE.references(v5_base_heads)
+    clim = training_climatology(ref_heads, ref_splits["train"][0], ref_splits["train"][1])
+    sgi_refs = HE.references(ref_heads)
 
     # Replay every model in a clean subprocess with scratch PFE_RESULTS so results/v4 and results/v5
     # are never modified during replay.
@@ -857,7 +872,7 @@ def score_post_freeze(
 
     for spec in models:
         pw, sgi_pooled, paired = score_model_window(
-            spec.key, model_preds[spec.key], obs_df, v5_base_wells, clim, sgi_refs
+            spec.key, model_preds[spec.key], obs_df, ref_wells, clim, sgi_refs
         )
         per_well_by_model[spec.key] = pw
         paired_frames.append(paired)
@@ -891,12 +906,12 @@ def score_post_freeze(
         compare_models(
             per_well_by_model[a_key],
             per_well_by_model[b_key],
-            v5_base_wells,
+            ref_wells,
             name=name,
             model_a=a_key,
             model_b=b_key,
         )
-        for name, a_key, b_key in ITEM13_CONTRASTS
+        for name, a_key, b_key in CONTRASTS
         if a_key in per_well_by_model and b_key in per_well_by_model
     ]
     comparisons_df = pd.DataFrame(comp_rows)
@@ -905,7 +920,9 @@ def score_post_freeze(
     validated_share = float(1.0 - np.nanmean(snv))
     strict_validated_share = float(np.mean(snv == 0.0))
 
-    out_dir = results_root / "v5" / f"post_freeze_{pull_date}"
+    suffix = "" if after is None else f"_after_{after}"
+    out_dir = results_root / REFERENCE / f"post_freeze_{pull_date}{suffix}"
+    docs_path = docs_path.with_stem(docs_path.stem + suffix)
     out_dir.mkdir(parents=True, exist_ok=True)
     predictions_df.to_parquet(out_dir / "predictions.parquet", index=False)
     per_well_df.to_csv(out_dir / "metrics_per_well.csv", index=False)
@@ -926,7 +943,7 @@ def score_post_freeze(
         "base_last_weeks": base_last_weeks,
         "qualifying_core_wells": {
             "count": len(qualifying_wells),
-            "total_core_wells": int(v5_base_wells["core"].sum()),
+            "total_core_wells": int(ref_wells["core"].sum()),
             "codes": qualifying_wells,
             "validated_share": validated_share,
             "strict_validated_share": strict_validated_share,
@@ -935,10 +952,8 @@ def score_post_freeze(
         "comparisons": comp_rows,
         "total_elapsed_s": round(time.perf_counter() - started, 2),
         "code_version": code_version(),
-        "datasets": {
-            "v5": v5_pf_meta["post_freeze"],
-            "v4": v4_pf_meta["post_freeze"],
-        },
+        "scored_after": str(start_after.date()),
+        "datasets": pf_meta,
     }
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8"
@@ -954,7 +969,7 @@ def score_post_freeze(
         window_weeks=window_weeks,
         base_last_weeks=base_last_weeks,
         qualifying_wells=qualifying_wells,
-        total_core_wells=int(v5_base_wells["core"].sum()),
+        total_core_wells=int(ref_wells["core"].sum()),
         validated_share=validated_share,
         strict_validated_share=strict_validated_share,
         integrity_summaries=integrity_summaries,
@@ -976,10 +991,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_score = sub.add_parser("score", help="Replay frozen v5/v4 checkpoints and score post-freeze weeks.")
+    p_score = sub.add_parser("score", help="Replay the frozen checkpoints and score post-freeze weeks.")
     p_score.add_argument("--pull-date", required=True, metavar="DAY", help="Snapshot pull date (YYYY-MM-DD).")
     p_score.add_argument("--confirmed", action="store_true",
-                         help="Required: confirms Gate R6 passed before looking at post-freeze weeks.")
+                         help="Required: the final model is frozen and the weeks may be opened.")
+    p_score.add_argument("--after", metavar="DAY", default=None,
+                         help="Score only the weeks that start after DAY (item 17: the final model's freeze date).")
     p_score.add_argument("--tol", type=float, default=DEFAULT_TOL_M,
                          help=f"Integrity check tolerance in metres (default {DEFAULT_TOL_M:g}).")
 
@@ -998,7 +1015,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "score":
         try:
-            score_post_freeze(args.pull_date, confirmed=args.confirmed, tol=args.tol)
+            if args.confirmed and not freeze_tag_exists():
+                raise PermissionError(f"the git tag {FREEZE_TAG} does not exist: freeze the final model first (Gate 2)")
+            score_post_freeze(args.pull_date, confirmed=args.confirmed, tol=args.tol, after=args.after)
         except (PermissionError, ValueError, FileNotFoundError, RuntimeError) as exc:
             print(f"post_freeze score: {exc}", file=sys.stderr, flush=True)
             return 1

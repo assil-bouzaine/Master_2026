@@ -490,3 +490,10 @@ so that every comparison has the same inputs. The three conclusions hold: in the
 model knows (+0.010, interval −0.143 to +0.147), and the sign rules cost nothing (+0.003). On wells hidden from the training the distance graph is ahead by about
 6 %; its interval excludes zero, but the test over the 14 groups of neighbouring wells does not confirm it (p 0.22), so it is reported as undecided, with the
 direction stated. Without sign rules, one pumping response in five still has the wrong sign. These were the last fits of the plan.
+
+**27 December, night: the model is frozen and tested once on unseen weeks; Gate 2 passed.** The whole test suite passed first (126 modules, one excluded by design), after a
+first attempt with three lanes had filled the laptop's memory. Then the tag, the download, the window written down and committed (four weeks, 32 of the 33 core
+wells), and only then the score. The result is honest and modest: the final model does as well as the v4 and v5 models, not better, and the distance graph is at
+least as good, with a lean in its favour that also appears on left-out wells. The gap sits at the deep Pliocene wells; we saw that after the fact, so it is a
+lead and not a finding. With four weeks and about 80 % of the values not validated, the test could only have caught a large failure. It found none in the
+replay, and a second check with more weeks is planned before the paper is submitted. The accuracy claim of the paper stays: no gain from the graph.

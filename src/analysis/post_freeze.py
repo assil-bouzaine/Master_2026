@@ -597,6 +597,7 @@ def _replay_model_subprocess(
     integrity_df.insert(0, "model", spec.key)
     summary = json.loads((out_scratch / "summary.json").read_text(encoding="utf-8"))
     summary["model"] = spec.key
+    summary["dataset"] = spec.base                    # the replay only knows the code version (v5 for v5c)
     summary["label"] = spec.label
     return pred_df, integrity_df, summary
 

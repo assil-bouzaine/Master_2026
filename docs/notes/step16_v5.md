@@ -1234,5 +1234,13 @@ the pumping effect at two wells. The builder now refuses a dataset with such a f
   confirm it (p 0.22); sign rules against none +0.003 [−0.005, +0.063]. Without sign rules, more pumping still raises the head in 21 % of the
   well × seed pairs (attributed pumping) and in 50 % (unattributed).
 
+- **Freeze and the one test** (`docs/results_post_freeze.md`): tag `final-model-frozen` on `e22c883` (126 test modules pass, 1 excluded by design), then the pull, the
+  window recorded and committed (4 weeks, 32 wells, about 80 % not validated), then the scoring. Final D vs v4 D −0.005 [−0.195, +0.273]; vs v5 D −0.017 [−0.077, +0.014]; vs
+  final C +0.078 [−0.118, +0.470]; v5 D vs v5 C +0.107 [+0.004, +0.278]. Final D beats the climatology at 19 of 32 wells (final C 22, v4 D 21).
+- **Medians mislead here too:** final D has the lowest median RMSE (0.23 m) yet a lower median skill than final C (0.26 against 0.53). Only the paired
+  comparison is read. Four wells miss by more than 1.5 m (ESTAGEL 10.9, THUIR 6.2, TERRATS 3.1, NYLS PONTEILLA 1.5), all predicted too high.
+- **After the run,** one label was corrected (the integrity table said "v5" for the v5c models) and the report regenerated: every number identical.
+
 **In plain words.** Telling the model what grows on the ground neither helps nor hurts its accuracy. We keep it because it lets the model
-answer questions about land use, and we say plainly that it did not improve the predictions.
+answer questions about land use, and we say plainly that it did not improve the predictions. On four weeks nobody had seen, the final model is as
+good as our older ones, not better, and the simple distance graph is at least as good.

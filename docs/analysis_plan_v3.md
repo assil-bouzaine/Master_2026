@@ -565,6 +565,10 @@ been pulled:
       the snapshots were pulled minutes later. Window: the 4 weeks ending 2026-11-29 to 2026-12-20, the minimum of item 13; 32 core wells
       qualify; about 80 % of the values are not validated yet. Before scoring, only the completeness of the new data and the revisions of
       older weather were looked at. All four weeks fall before the day of the tag, so a report on weeks after the model's own freeze comes later.
+    - *Outcome* (2026-12-27, `docs/results_post_freeze.md`; all 50 replays pass the integrity check). Final D vs v4 D −0.005 [−0.195, +0.273], vs v5 D
+      −0.017 [−0.077, +0.014], vs final C +0.078 [−0.118, +0.470]: no difference shown. Item 13's own rule: v5 is **not confirmed** over v4
+      (+0.004 [−0.166, +0.352]). v5 D vs v5 C +0.107 [+0.004, +0.278]: the distance graph is ahead there, the interval only just clear of 0. Seen
+      afterwards, so not a test: at the 20 Pliocene wells final D's error is larger than final C's (median +0.51).
 
 Written on 2026-12-24 (Claude), before any model with land cover exists and before Gate 1 of `docs/final_plan.md` is reported. The
 maps and the weather were read to write it; no head and no score of a land-cover model was:

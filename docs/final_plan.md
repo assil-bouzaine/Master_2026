@@ -55,8 +55,21 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | Gate 1 | ✅ passed on 2026-12-26 (next section) |
 | 4 Land cover in the recharge | ✅ built on 2026-12-26 (`docs/analysis_plan_v3.md` §9 item 18): the graph states what covers each outcrop (ontology 0.14.0, release of 2026-12-26 16:51 UTC, no violation; arm D's links unchanged), the export carries K(t) and F, the model takes them with `--land-cover`; `tests/test_landcover.py` recomputes everything from the source maps |
 | 5 With, without, shuffled | ✅ 2026-12-27: **kept** (`docs/results_land_cover_v5c.md`): no worse on validation weeks (+0.002) nor on left-out wells (−0.002), limit +0.02. No better than shuffled land cover, so no claim that the model uses each well's own land cover |
-| 6 Freeze and test once | 🔄 the final model is arm D with land cover (`p5_H_D_cover_r1`). ✅ 2026-12-27: arm C and D without sign rules refitted with land cover (block `p5_I`, 7 fits, none failed); the conclusions hold (`docs/results_final_arms_v5c.md`). Next: the whole test suite, the tag `final-model-frozen`, then the weeks after 2026-11-22 |
+| 6 Freeze and test once | ✅ 2026-12-27: final model `p5_H_D_cover_r1` (arm D with land cover); the other arms refitted with land cover, conclusions unchanged (`docs/results_final_arms_v5c.md`); tag `final-model-frozen` on `e22c883` after the whole test suite; one test on 4 unseen weeks and 32 wells (`docs/results_post_freeze.md`) |
+| Gate 2 | ✅ passed on 2026-12-27 (section below): frozen and tested once. The test shows no gain of the final model over v4 or over the distance graph |
 | 10 Nitrates, small | ✅ 2026-12-27, brought forward during the last fits at Assil's request (no model reads it): `docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`. 229 points of the plain, 5 in poor state, one of them 120 m deep; by crop the data cannot answer |
+
+## Gate 2 (2026-12-27)
+
+The gate asks for a frozen model tested once, not for a good score. Both are done; the score is reported as it is.
+
+- **The model replays exactly** on the new data (largest difference with its saved predictions 0.00001 m).
+- **No gain shown on the unseen weeks.** Median log RMSE ratio over 32 core wells, below 0 favours the final model: against the v4 model −0.005
+  [−0.195, +0.273], against the v5 model −0.017 [−0.077, +0.014], against the distance graph +0.078 [−0.118, +0.470].
+- **The distance graph leans ahead again,** as on left-out wells. For the v5 pair the interval just clears zero (+0.107 [+0.004, +0.278]). Seen afterwards,
+  so a lead and not a test: the gap sits at the Pliocene wells (median +0.51 over 20 wells), our main story.
+- **Weak evidence either way:** 4 weeks, about 80 % of the values not validated, one season. A second check with more weeks is needed before submission
+  (`--after 2026-12-27`); it is reported beside this one and never replaces it.
 
 ## Gate 1 (2026-12-26)
 

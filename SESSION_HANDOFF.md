@@ -42,19 +42,16 @@ worker and Colab parts of the rules below.
 Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover is kept** (`docs/results_land_cover_v5c.md`); the final model is
 `p5_H_D_cover_r1`, whatever the next fits show.
 
-- **Nothing runs on Kaggle.** Block `p5_I` (7 fits) finished at 20:19 UTC on 2026-12-27, was pulled and read: the conclusions hold with land cover
-  (`docs/results_final_arms_v5c.md`).
-- **Next,** in this order:
-  1. ✅ pulled. 2. ✅ read and committed.
-  3. Freeze: commit everything, then `git tag final-model-frozen` (local; push only on Assil's word).
-  4. Only then pull the weeks after 2026-11-22: the three snapshots of the pull day (commands in `results/_agents/reports/T133.md`), then
-     `src.dataset.post_freeze build` for the bases v5c, v5 and v4, then `src.analysis.post_freeze score --pull-date DAY --confirmed` → `docs/results_post_freeze.md`.
-     It needs at least 4 weeks with complete weather. The rule is plan v3 §9 items 13 and 17.
-  5. Gate 2 in plain words to Assil. Phase 3 starts only after it.
+- **Phase 2 is done and Gate 2 passed on 2026-12-27** (`docs/final_plan.md`, "Gate 2"). Nothing runs on Kaggle or on the laptop.
+- **Frozen:** tag `final-model-frozen` on `e22c883` (local). No model, setting or dataset changes any more. Hashes: `results/v5c/final_model_frozen.sha256`.
+- **Next: Phase 3** (steps 7, 8, 9, 11, 12), once Assil has heard Gate 2. Step 11 (farms by commune, restriction days) needs no model.
+- **Second check on unseen weeks,** once at least 4 weeks after 2026-12-27 have complete weather (better: spring 2027, with more validated values): a new
+  dated snapshot of the three sources, `src.dataset.post_freeze build` for v5c, v5 and v4, then `src.analysis.post_freeze score --pull-date DAY --confirmed --after 2026-12-27`.
+- **Tests:** never more than two lanes at once with a browser open; the graph-heavy modules one at a time (three lanes ran the laptop out of memory).
 - **Waiting for Assil:** a GPU; opening `reports/dashboard_offline/index.html` with the network off; the AGROVOC gold set; the defence date; later, the
   paper's two framing questions.
 - **Also done on 2026-12-27:** step 10 of the final plan, nitrates (`docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`), brought forward while Kaggle ran.
-- **Pushed** on Assil's word on 2026-12-27: `master_2026_fixes` up to `4f08756`. Later commits are local: push only when he says so.
+- **Pushed** on Assil's word on 2026-12-27: `master_2026_fixes` up to `4f08756`. Later commits and the tag `final-model-frozen` are local: push only when he says so.
 
 ## Session of 2026-12-26 (superseded)
 

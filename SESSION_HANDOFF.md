@@ -43,7 +43,7 @@ Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover
 `p5_H_D_cover_r1`, whatever the next fits show.
 
 - **Running:** Kaggle kernel `pfe-v5c-cpu`, block `p5_I` (7 fits: arm C in R1 and on left-out wells, D without sign rules in R1, all with land cover), pushed
-  2026-12-27 ≈ 17:05 UTC, budget 11 h, expected ≈ 5 to 6 h. It does not need the laptop. If the budget cuts it short: pull, then push again without `--state-runs`.
+  as version 4 on 2026-12-27 ≈ 16:05 UTC (17:05 local), budget 11 h, expected ≈ 5 to 6 h. It does not need the laptop. If the budget cuts it short: pull, then push again without `--state-runs`.
 - **When COMPLETE,** in this order:
   1. `scripts/kaggle_cpu.py status --dataset v5c`, then `pull --dataset v5c`.
   2. `src.analysis.final_arms_reading --allow-test-period` (environment in its docstring, ≈ 2 min) → `docs/results_final_arms_v5c.md`; read it, commit.

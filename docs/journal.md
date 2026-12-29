@@ -528,4 +528,9 @@ well, and above all the fertiliser: 172 to 614 kg of nitrogen a year instead of 
 *In the ontology* (0.16.0, `2e65b19`). The subject wants "Serre intensive" to be a node with three properties, one of them "TrèsElevée". Choice: the values are derived by a rule from the figures, and the class states them as axioms; a shape refuses a disagreement. The rule
 says "very high" for a soilless greenhouse and only "high" for one with crops in the soil. We kept what the rule says.
 *What we tested and do not claim:* near the measured points, nitrate does not follow the greenhouses at the distance chosen beforehand (1 km). It does at 3 km. Both are in the report.
-
+*Three mistakes found the same evening, and what they teach.* (1) Our soil lets 126 mm a year through under olives where Météo-France's lets 73. We knew this bias from the zone maps, so the report now gives both: 12 to 43 hectares of olives to dilute the nitrate, or 21 to 75. No verdict
+changes. (2) Three of the seven new questions passed on the made-up case and failed on the real graph. The made-up case carried the ontology with it, the released graph does not, and the queries asked for names that only the ontology holds. The facts were right. The queries were corrected and
+the made-up case made as strict as the release. A made-up case must never hold more than the real one. (3) The redirect file prepared for the ontology's public address covered 15 of its 34 addresses: it was written in November and nobody had looked since. A script now writes it from the
+catalog, and a test compares the two.
+*Phase 4 begun.* `scripts/clean_copy_tests.sh` runs every test on a clean copy of a commit, and `scripts/regenerate_reports.py` makes every final report again and compares it with the committed one. The repository has a README, and the plan of the paper is up to date with the final results
+(`docs/paper_v5_plan.md`); two of its points wait for Assil.

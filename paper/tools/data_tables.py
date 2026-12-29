@@ -1,13 +1,13 @@
-"""Write the paper's data tables and number commands from the saved v4 dataset.
+"""Write the paper's data tables and number commands from a saved dataset: v4 (first round) or v5c (final).
 
 This supports analysis plan sections 2 to 4: periods, wells and grouped folds.
-Read dataset_v4 metadata and weekly tables, the KG facts summary, the RPG
+Read the dataset's metadata and weekly tables, the KG facts summary, the RPG
 edition filenames, and the model's saved gauge and test-period definitions.
 Write data_sources.tex, data_periods.tex and data_numbers.tex. Numbers are
 never typed by hand. Provider names come from the step notes and CLAUDE.md.
 No current time or output path enters the files, so rebuilds are identical.
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/data_tables.py [--out DIR]
+    PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/data_tables.py --dataset v5c [--out DIR]
 """
 import argparse
 import json
@@ -26,16 +26,26 @@ from paper.tools.kg_tables import num, row, tex_escape
 from src.config import TEST_PERIODS
 from src.models.features import NEAR_CANDIDATES, RIVERS
 
-DATASET = ROOT / "data" / "processed" / "dataset_v4"
 OUT = ROOT / "paper" / "tables"
-COMMAND = "PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/data_tables.py"
-SOURCES = {name: DATASET / filename for name, filename in (
-    ("meta", "meta.json"), ("splits", "splits.json"), ("wells", "wells.parquet"),
-    ("heads", "heads_weekly.parquet"), ("forcing", "forcing_weekly.parquet"),
-    ("points", "pumping_points.parquet"), ("pumping", "pumping_weekly.parquet"),
-    ("gauges", "gauges.parquet"), ("rivers", "rivers_weekly.parquet"))}
-SOURCES |= {"kg": ROOT / "data/processed/kg/lulcw_kg_v4_summary.json",
-            "config": ROOT / "src/config.py", "features": ROOT / "src/models/features.py"}
+GRAPH = {"v4": "v4", "v5c": "v5"}  # each dataset with the graph release it is read with
+SOURCES = {}
+
+
+def use(dataset):
+    """Point the tool at one dataset; the header and every source comment then name its files."""
+    global COMMAND
+    COMMAND = f"PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/data_tables.py --dataset {dataset}"
+    folder = ROOT / "data" / "processed" / f"dataset_{dataset}"
+    SOURCES.update({name: folder / filename for name, filename in (
+        ("meta", "meta.json"), ("splits", "splits.json"), ("wells", "wells.parquet"),
+        ("heads", "heads_weekly.parquet"), ("forcing", "forcing_weekly.parquet"),
+        ("points", "pumping_points.parquet"), ("pumping", "pumping_weekly.parquet"),
+        ("gauges", "gauges.parquet"), ("rivers", "rivers_weekly.parquet"))})
+    SOURCES.update({"kg": ROOT / f"data/processed/kg/lulcw_kg_{GRAPH[dataset]}_summary.json",
+                    "config": ROOT / "src/config.py", "features": ROOT / "src/models/features.py"})
+
+
+use("v5c")
 PROVIDER_FILES = tuple(ROOT / path for path in (
     "docs/notes/step04_piezometers.md", "docs/notes/step05_rpg.md", "docs/notes/step06a_bnpe.md",
     "docs/notes/step06b_bdlisa.md", "docs/notes/step08_dataset.md", "CLAUDE.md"))
@@ -273,7 +283,9 @@ def generate(out=OUT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=OUT, help="output folder (default: paper/tables)")
+    parser.add_argument("--dataset", choices=tuple(GRAPH), default="v5c", help="v4: the first round; v5c: the final data (default)")
     args = parser.parse_args(argv)
+    use(args.dataset)
     generate(args.out)
 
 

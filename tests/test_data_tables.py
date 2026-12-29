@@ -3,9 +3,9 @@
 Run the real CLI twice in temporary folders, parse every printed number and
 date, and check the source files independently. Also check calendar weeks,
 LaTeX structure and command names shared with the KG paper tables. No data
-is rebuilt and no model is fitted.
+is rebuilt and no model is fitted. Both datasets of the paper are checked: v4 and v5c.
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python -m tests.test_data_tables
+    PYTHONIOENCODING=utf-8 .venv/bin/python -m tests.test_data_tables
 """
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -24,7 +24,6 @@ from src.config import TEST_PERIODS
 from src.models.features import NEAR_CANDIDATES, RIVERS
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASET = ROOT / "data/processed/dataset_v4"
 SCRATCH = ROOT / "results/_agents/tmp/T20"
 FILES = ("data_sources.tex", "data_periods.tex", "data_numbers.tex")
 DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
@@ -32,12 +31,13 @@ LABELS = {"warmup": "Warm-up", "train": "Train", "validation": "Validation", "te
           "drought": "Test: drought", "recovery": "Test: recovery"}
 
 
-def _read_data():
-    data = {name: pd.read_parquet(DATASET / (name + ".parquet")) for name in (
+def _read_data(dataset):
+    folder, graph = ROOT / f"data/processed/dataset_{dataset}", {"v4": "v4", "v5c": "v5"}[dataset]
+    data = {name: pd.read_parquet(folder / (name + ".parquet")) for name in (
         "wells", "heads_weekly", "forcing_weekly", "pumping_points", "pumping_weekly", "gauges", "rivers_weekly")}
-    data |= {name: json.loads((DATASET / (name + ".json")).read_text(encoding="utf-8"))
+    data |= {name: json.loads((folder / (name + ".json")).read_text(encoding="utf-8"))
              for name in ("meta", "splits")}
-    data["kg"] = json.loads((ROOT / "data/processed/kg/lulcw_kg_v4_summary.json").read_text(encoding="utf-8"))
+    data["kg"] = json.loads((ROOT / f"data/processed/kg/lulcw_kg_{graph}_summary.json").read_text(encoding="utf-8"))
     data["rpg_files"] = sorted((ROOT / "data/interim").glob("rpg_dept_[0-9][0-9][0-9][0-9].parquet"))
     return data
 
@@ -251,15 +251,17 @@ def _check_latex(documents, data):
           "and complete source/command headers")
 
 
-def test_generated_tables():
+def test_generated_tables(dataset):
+    print(f" dataset {dataset}")
     started = time.perf_counter()
-    data = _read_data()
+    data = _read_data(dataset)
+    tables.use(dataset)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=SCRATCH) as temporary:
         outputs = []
         for name in ("first", "second"):
             out = Path(temporary) / name
-            result = subprocess.run([sys.executable, "paper/tools/data_tables.py", "--out", str(out)],
+            result = subprocess.run([sys.executable, "paper/tools/data_tables.py", "--dataset", dataset, "--out", str(out)],
                                     cwd=ROOT, capture_output=True, text=True)
             assert result.returncode == 0, result.stdout + result.stderr
             assert {p.name for p in out.iterdir()} == set(FILES)
@@ -276,7 +278,8 @@ def test_generated_tables():
 
 def main():
     started = time.perf_counter()
-    test_generated_tables()
+    for dataset in ("v4", "v5c"):
+        test_generated_tables(dataset)
     print(f"test_data_tables: all checks passed ({time.perf_counter() - started:.2f}s)")
 
 

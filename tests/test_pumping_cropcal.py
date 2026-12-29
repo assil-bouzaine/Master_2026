@@ -12,6 +12,8 @@
    (the unfinished year differs: each method gives the weeks so far its own share of the
    year); other uses are unchanged; within a year, irrigation follows the climatic deficit
    less than in (1).
+3. The corrected data (dataset_v5c, read with PFE_DATASET=v5) takes its own table, made from the corrected volumes, never the one of v5 (found on 2026-12-29: the
+   name followed PFE_DATASET; no saved run was affected). A dataset without a table stops the reader.
 """
 import numpy as np
 import pandas as pd
@@ -88,11 +90,40 @@ def check_built():
           f"reconstruction 1 = {r1:.2f}, reconstruction 3 = {r3:.2f}")
 
 
+def check_corrected():
+    from unittest.mock import patch
+    from src.config import PROCESSED
+    from src.models import routing
+    if not (PROCESSED / "dataset_v5c").is_dir():
+        print("3 skipped: no dataset_v5c here")
+        return
+    total = {}
+    for name in ("dataset_v5", "dataset_v5c"):
+        with patch.object(routing, "DATASET_DIR", PROCESSED / name):
+            for r in (1, 3):
+                t = routing.pumping_table(r)
+                total[name, r] = t.groupby([t["week"].dt.year, "code_ouvrage"])["volume_m3"].sum().unstack(0)
+    for name in ("dataset_v5", "dataset_v5c"):          # each version spreads the yearly volumes of its own dataset
+        years = [y for y in total[name, 1].columns if y <= 2025]
+        assert np.allclose(total[name, 3][years].fillna(0), total[name, 1][years].fillna(0), rtol=1e-6, atol=1e-3), name
+    gained = total["dataset_v5c", 3][2014].sum() - total["dataset_v5", 3][2014].sum()
+    assert gained > 5e6, gained                         # the reports missing in 2014, 7.3 Mm3 of drinking water alone in the plain (docs/data_audit_2026-12-22.md)
+    with patch.object(routing, "DATASET_DIR", PROCESSED / "dataset_unknown"):
+        try:
+            routing.pumping_table(3)
+        except FileNotFoundError as error:
+            assert "pumping_weekly_cropcal_unknown" in str(error)
+        else:
+            raise AssertionError("a dataset without its own table must stop the reader")
+    print(f"3. the corrected data has its own table: {gained / 1e6:.1f} Mm3 more in 2014 than v5's; no fallback")
+
+
 def main():
     classes = load_classes()
     check_synthetic(classes)
     print("synthetic checks passed")
     check_built()
+    check_corrected()
     print("test_pumping_cropcal: OK")
 
 

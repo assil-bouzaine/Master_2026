@@ -23,7 +23,7 @@ Steps
      calendar year, so an unfinished year keeps the share of the weeks it has. A cell
      without irrigable crops takes the département-wide mix (`cropcal_fallback`).
 
-Output: data/interim/pumping_weekly_cropcal_<dataset>.parquet with the columns of
+Output: data/interim/pumping_weekly_cropcal_<dataset folder>.parquet with the columns of
 pumping_weekly.parquet; pass it as `pw` to src.dataset.load._pumping_near_wells.
 """
 import argparse
@@ -39,7 +39,7 @@ from src.dataset.crop_demand import MAIN, code_to_class, kc_weekly, load_classes
 SEASONAL = ("irrigation", "canals")  # the uses spread by w_irr in reconstruction (1)
 RESPREAD = ("irrigation",)           # the uses re-spread here (analysis plan §8)
 CLIM_END = 2019                      # last training year (analysis plan §2)
-OUT = INTERIM / f"pumping_weekly_cropcal_{DATASET}.parquet"
+OUT = INTERIM / f"pumping_weekly_cropcal_{DATASET_DIR.name.removeprefix('dataset_')}.parquet"      # v4, v5, v5c: the volumes it spreads
 
 
 def week_of_year(weeks):

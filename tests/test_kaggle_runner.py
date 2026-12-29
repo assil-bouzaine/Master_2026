@@ -332,6 +332,19 @@ def test_v5_bundle(root):
           f"prepare_check passed in {time.perf_counter() - started:.2f}s (including bundle).")
 
 
+def test_v5c_bundle(root):
+    """The corrected dataset travels under v5's paths: every file under such a path must be the corrected one."""
+    archive = local.bundle(root / "stage", slim=True, dataset="v5c") / "cpu_bundle.zip"
+    with zipfile.ZipFile(archive) as z:
+        packed = {"data/processed/dataset_v5/pumping_weekly.parquet": local.ROOT / "data/processed/dataset_v5c/pumping_weekly.parquet",
+                  "data/processed/dataset_v5/heads_weekly.parquet": local.ROOT / "data/processed/dataset_v5c/heads_weekly.parquet",
+                  "data/interim/pumping_weekly_cropcal_v5.parquet": local.ROOT / "data/interim/pumping_weekly_cropcal_v5c.parquet"}
+        for name, source in packed.items():
+            assert z.read(name) == source.read_bytes(), name
+        assert not any("v5c" in name and name.startswith("data/") for name in z.namelist())
+    print("  7b. v5c bundle: volumes, levels and crop-calendar pumping are the corrected ones")
+
+
 def test_dataset_paths(root):
     """Use fresh interpreters so the environment is read before runner paths are set."""
     root.mkdir(parents=True)
@@ -651,7 +664,7 @@ def dispatcher_and_status(root):
 
 
 # Every case has its own folder, so the file runs them as separate processes, WORKERS at a time (longest first).
-CASES = {"v5_bundle": test_v5_bundle, "bundle": test_bundle, "v5_offline_install": test_v5_offline_install,
+CASES = {"v5_bundle": test_v5_bundle, "v5c_bundle": test_v5c_bundle, "bundle": test_bundle, "v5_offline_install": test_v5_offline_install,
          "dataset_paths": test_dataset_paths, "v5_resources": test_v5_resources, "v5_wheels": test_v5_wheels,
          "dispatcher": dispatcher_and_status, "kernel_env": test_kernel_env,
          "invalid_kernel_env": lambda root: test_invalid_kernel_env(), "pull_merge": test_pull_merge,

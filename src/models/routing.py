@@ -131,7 +131,8 @@ def pumping_table(reconstruction=1):
     """Weekly pumping before the drinking-water re-spread; preserve the dataset's columns."""
     if reconstruction not in RECONSTRUCTIONS:
         raise ValueError(f"unknown pumping reconstruction {reconstruction!r}: {RECONSTRUCTIONS}")
-    path = (INTERIM / f"pumping_weekly_cropcal_{DATASET}.parquet" if reconstruction == 3
+    # Named after the dataset folder, not after PFE_DATASET: the corrected data (dataset_v5c, read as v5) must never take the table made from v5's volumes.
+    path = (INTERIM / f"pumping_weekly_cropcal_{DATASET_DIR.name.removeprefix('dataset_')}.parquet" if reconstruction == 3
             else DATASET_DIR / "pumping_weekly.parquet")
     if reconstruction == 3 and not path.is_file():
         raise FileNotFoundError(f"{path} is missing; run python -m src.dataset.pumping_cropcal")

@@ -240,8 +240,11 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4", state_run
     export_prefix = f"export_{dataset}_"
     exports = sorted(path for path in export_root.glob(f"{export_prefix}*")
                      if path.name.removeprefix(export_prefix) not in overrides)
-    routing_inputs = [RAW / "safran" / "grid_cells_66.parquet",
-                      INTERIM / f"pumping_weekly_cropcal_{dataset}.parquet"]
+    cropcal = INTERIM / f"pumping_weekly_cropcal_{variant}.parquet"
+    routing_inputs = [RAW / "safran" / "grid_cells_66.parquet", cropcal]
+    if variant != dataset and not cropcal.is_file():
+        print(f"Note: no {cropcal.name}: a fit with the crop-calendar pumping (reconstruction 3) will stop on Kaggle, it never falls back on {dataset}'s table.")
+        routing_inputs.remove(cropcal)
     for path in routing_inputs:
         if not path.is_file():
             raise FileNotFoundError(f"required routing input is missing: {path}")
@@ -254,8 +257,8 @@ def bundle(stage=None, slim=False, export_override=None, dataset="v4", state_run
     if variant != dataset and not data.is_dir():
         sys.exit(f"{data} is missing (python -m src.dataset.corrected)")
     # a variant's files take the paths of the version whose code reads them
-    renamed = {} if variant == dataset else {data: PROCESSED / f"dataset_{dataset}",
-                                             cache: results / "_cache"}
+    renamed = {} if variant == dataset else {data: PROCESSED / f"dataset_{dataset}", cache: results / "_cache",
+                                             cropcal: INTERIM / f"pumping_weekly_cropcal_{dataset}.parquet"}
     panels = sorted(p for p in cache.glob("panel*.parquet")
                     if not slim or not p.match("panel_lu_*.parquet"))
     # scripts/p4_queue.py: the Phase 4 queue that the p4_queue step of run_v4_cpu.sh calls; v5 also packs

@@ -126,7 +126,8 @@ def default_context(store, choices, code):
                "periodEnd": cq_cards.date_term(date(2023, 9, 30)),
                "yearStart": 2017, "yearEnd": 2025}
     context.update({key: choices[key][code] for key in ("outcrop_zone", "reach_zone", "crop_zone")})
-    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code])
+    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code],
+                   conversion=choices["conversion"]["soilless-greenhouse"])  # the soil-grown one is in the greenhouse report
     return context
 
 

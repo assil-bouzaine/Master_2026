@@ -1,10 +1,10 @@
 """Draw the observed groundwater index and evaluation periods for paper section 2.3.
 
-Use the monthly SGI stored with the weekly heads and the core wells in dataset v4.
+Use the monthly SGI stored with the weekly heads and the core wells of a dataset: v5c (final) or v4 (first round).
 Find the drought trough and recovery boundary from the observations, as specified
 in analysis plan section 2, and check the boundary against the configured split.
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/fig_periods.py [--out DIR]
+    PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/fig_periods.py --dataset v5c [--out DIR]
 """
 import argparse
 import json
@@ -24,7 +24,6 @@ if __package__ in (None, ""):
 
 from src.config import PROCESSED, ROOT, TEST_PERIODS
 
-DATA = PROCESSED / "dataset_v4"
 OUT = ROOT / "paper" / "figures"
 THRESHOLD = -0.5
 RECOVERY_MONTHS = 3
@@ -135,12 +134,13 @@ def draw_groups(ax, monthly, core_wells, dates):
               frameon=False, labelcolor=INK, handlelength=2.2, columnspacing=1.5)
 
 
-def draw_periods(out=OUT):
+def draw_periods(out=OUT, dataset="v5c"):
     """Write a vector PDF and a 200 dpi PNG. Return the monthly median, dates and counts."""
-    heads = pd.read_parquet(DATA / "heads_weekly.parquet", columns=["week", "code_bss", "sgi"])
-    wells = pd.read_parquet(DATA / "wells.parquet", columns=["code_bss", "core", "group"])
+    data = PROCESSED / f"dataset_{dataset}"
+    heads = pd.read_parquet(data / "heads_weekly.parquet", columns=["week", "code_bss", "sgi"])
+    wells = pd.read_parquet(data / "wells.parquet", columns=["code_bss", "core", "group"])
     core_wells = wells.loc[wells["core"]].set_index("code_bss")
-    splits = json.loads((DATA / "splits.json").read_text(encoding="utf-8"))
+    splits = json.loads((data / "splits.json").read_text(encoding="utf-8"))
     monthly = monthly_core_sgi(heads, core_wells, splits["model_start"])
     median = monthly.median(axis=1).rename("sgi")
     counts = monthly.count(axis=1).rename("core_wells")
@@ -183,8 +183,9 @@ def draw_periods(out=OUT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=OUT, help="directory for the PDF and PNG")
+    parser.add_argument("--dataset", choices=("v4", "v5c"), default="v5c", help="v4: the first round; v5c: the final data (default)")
     args = parser.parse_args()
-    median, trough, recovery, counts = draw_periods(args.out)
+    median, trough, recovery, counts = draw_periods(args.out, args.dataset)
     print(f"Observed trough {trough} (SGI {median.loc[trough]:.6f})")
     print("Recovery months")
     print(pd.concat([median, counts], axis=1).loc[recovery:recovery + RECOVERY_MONTHS - 1].to_string())

@@ -1,6 +1,6 @@
 """Build the paper's study-area map and check its counts against the local files.
 
-    PFE_DATASET=v4 python -m tests.test_fig_study_area
+    python -m tests.test_fig_study_area          # on both graph releases of the paper
 """
 from collections import Counter
 from pathlib import Path
@@ -55,8 +55,8 @@ def waterway_counts(extent):
     return int(rivers), int(canals)
 
 
-def test_study_area():
-    nodes = pd.read_parquet(PROCESSED / "kg" / "export_v4_main" / "nodes.parquet")
+def test_study_area(graph):
+    nodes = pd.read_parquet(PROCESSED / "kg" / f"export_{graph}_main" / "nodes.parquet")
     wells = nodes.loc[nodes["type"].eq("well")]
     extent = box(wells["x93"].min() - 3000, wells["y93"].min() - 3000,
                  wells["x93"].max() + 3000, wells["y93"].max() + 3000)
@@ -73,7 +73,7 @@ def test_study_area():
 
     with TemporaryDirectory() as directory:
         out = Path(directory)
-        assert draw_study_area(out) == expected
+        assert draw_study_area(out, graph) == expected
         for name in ("study_area.pdf", "study_area.png"):
             path = out / name
             assert path.is_file() and path.stat().st_size > 0, name
@@ -81,10 +81,11 @@ def test_study_area():
             assert all(abs(dpi - 200) < 0.1 for dpi in preview.info["dpi"])
             assert abs(preview.width * 25.4 / 200 - 190) < 0.2
             assert preview.height * 25.4 / 200 <= 170
-    print("Source counts match", expected)
+    print(f"{graph}: source counts match", expected)
 
 
 if __name__ == "__main__":
     start = perf_counter()
-    test_study_area()
+    for graph in ("v4", "v5"):
+        test_study_area(graph)
     print(f"test_fig_study_area: all checks passed ({perf_counter() - start:.2f}s)")

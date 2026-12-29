@@ -1,11 +1,11 @@
 """Draw Figure 1 of the paper, the Roussillon study area.
 
 BD LISA gives the outcropping polygons. The KG's typing rule colours them and
-the well units (analysis plan section 14, item 14). The v4 graph export supplies
+the well units (analysis plan section 14, item 14). A graph export supplies
 wells, gauges and abstraction facilities. BD TOPO supplies rivers and canals,
 and Natural Earth supplies the coast and the locator inset. All inputs are local.
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/fig_study_area.py [--out DIR]
+    PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/fig_study_area.py --graph v5 [--out DIR]
 """
 import argparse
 from pathlib import Path
@@ -32,7 +32,6 @@ from src.analysis.bdlisa_profile import stacks_of
 from src.config import CRS_L93, CRS_WGS84, PROCESSED, RAW, ROOT
 from src.kg.build_kg import L, load_bdlisa, unit_class
 
-NODES = PROCESSED / "kg" / "export_v4_main" / "nodes.parquet"
 HYDRO = RAW / "bdtopo_hydro" / "2026-11-06"
 COUNTRIES = RAW / "naturalearth" / "ne_10m_admin_0_countries.zip"
 OUT = ROOT / "paper" / "figures"
@@ -228,9 +227,9 @@ def figure_axes(extent):
     return fig, ax, key
 
 
-def draw_study_area(out=OUT):
+def draw_study_area(out=OUT, graph="v5"):
     """Write the PDF and 200 dpi PNG. Return counts for the features drawn."""
-    nodes = pd.read_parquet(NODES)
+    nodes = pd.read_parquet(PROCESSED / "kg" / f"export_{graph}_main" / "nodes.parquet")
     nodes = gpd.GeoDataFrame(nodes, geometry=gpd.points_from_xy(nodes["x93"], nodes["y93"]), crs=CRS_L93)
     wells = nodes.loc[nodes["type"] == "well"].copy()
     west, south, east, north = wells.total_bounds
@@ -279,8 +278,9 @@ def draw_study_area(out=OUT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=OUT, help="directory for the PDF and PNG")
+    parser.add_argument("--graph", choices=("v4", "v5"), default="v5", help="v4: the first round; v5: the final release (default)")
     args = parser.parse_args()
-    print("Study-area counts", draw_study_area(args.out))
+    print("Study-area counts", draw_study_area(args.out, args.graph))
 
 
 if __name__ == "__main__":

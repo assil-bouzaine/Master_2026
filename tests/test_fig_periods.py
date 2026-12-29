@@ -1,6 +1,6 @@
-"""Check the periods figure against the observed heads and the split rule.
+"""Check the periods figure against the observed heads and the split rule, on both datasets of the paper.
 
-    PFE_DATASET=v4 python -m tests.test_fig_periods
+    python -m tests.test_fig_periods
 """
 import json
 from pathlib import Path
@@ -13,9 +13,9 @@ from paper.tools.fig_periods import draw_periods
 from src.config import PROCESSED, TEST_PERIODS
 
 
-def observed_months():
+def observed_months(dataset):
     """Take one row per core well and month, then aggregate across wells."""
-    source = PROCESSED / "dataset_v4"
+    source = PROCESSED / f"dataset_{dataset}"
     heads = pd.read_parquet(source / "heads_weekly.parquet")
     wells = pd.read_parquet(source / "wells.parquet")
     splits = json.loads((source / "splits.json").read_text(encoding="utf-8"))
@@ -38,14 +38,14 @@ def observed_months():
     return median, trough, recovery, counts
 
 
-def test_periods():
-    expected_median, expected_trough, expected_recovery, expected_counts = observed_months()
+def test_periods(dataset):
+    expected_median, expected_trough, expected_recovery, expected_counts = observed_months(dataset)
     assert expected_recovery == pd.Period(TEST_PERIODS["test_recovery"][0], freq="M")
 
     with TemporaryDirectory() as directory:
         out = Path(directory)
-        median, trough, recovery, counts = draw_periods(out / "first")
-        draw_periods(out / "second")
+        median, trough, recovery, counts = draw_periods(out / "first", dataset)
+        draw_periods(out / "second", dataset)
         pd.testing.assert_series_equal(median, expected_median, check_exact=True)
         pd.testing.assert_series_equal(counts, expected_counts, check_exact=True)
         assert (trough, recovery) == (expected_trough, expected_recovery)
@@ -55,11 +55,12 @@ def test_periods():
             assert original.is_file() and repeat.is_file()
             assert original.stat().st_size > 0
             assert original.read_bytes() == repeat.read_bytes(), name
-    print(f"All {len(median)} medians and counts agree. Trough {trough}, recovery {recovery}.")
+    print(f"{dataset}: all {len(median)} medians and counts agree. Trough {trough}, recovery {recovery}.")
     print("The PDF and PNG rebuild byte for byte.")
 
 
 if __name__ == "__main__":
     start = perf_counter()
-    test_periods()
+    for dataset in ("v4", "v5c"):
+        test_periods(dataset)
     print(f"test_fig_periods: all checks passed ({perf_counter() - start:.2f}s)")

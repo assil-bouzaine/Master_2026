@@ -871,7 +871,7 @@
 <section id="next" data-title="What comes next" data-depth="90 m">
   <p class="chapter-no">Chapter 10</p>
   <h2>What comes next</h2>
-  <p class="short">The comparisons, the explanations and the dashboard are done. The data were checked once more and corrected. Land use is now inside the model, and the final model is frozen. The last outputs the subject asks for are nearly all here: maps, crops, farms, and a real warning about the future. Then comes the writing.</p>
+  <p class="short">The comparisons, the explanations and the dashboard are done. The data were checked once more and corrected. Land use is now inside the model, and the final model is frozen. The last outputs the subject asks for are here: maps, crops, farms, the greenhouse example, and a real warning about the future. Then comes the writing.</p>
   <h3>Where we are · 29 December 2026<!-- src: docs/final_plan.md --></h3>
   <p><strong>A map of what each place does for the water.</strong> Some squares of the plain let more rain through to their aquifer than others: these are the priority recharge zones. In 12 of 71 communes, more groundwater is pumped than the rain puts back, mostly for drinking water<!-- src: docs/results_zones.md -->. These communes live on water that comes from elsewhere. We found no public map of drained fields, so for drainage the answer is "we do not know", and the knowledge map says exactly that.</p>
   <p><strong>Where would less thirsty crops help?</strong> It depends on where the water comes from. If a field is watered from a well, turning it into vines without irrigation leaves 3,800 to 6,700 m³ per hectare in the aquifer every year. If it is watered by a canal, the aquifer gains little or even loses, because the leaking canal water was feeding it<!-- src: docs/results_crop_change.md -->. For the deep aquifer the best places are Thuir, Saint-Féliu-d'Avall, Saint-Féliu-d'Amont and Millas.</p>
@@ -882,6 +882,15 @@
     <li><strong>Millas:</strong> our model expects an average level where the well is very low. So the sheet says "the model does not know" and gives no cause. A warning that admits this is more useful than one that invents a reason.</li>
   </ul>
   <p>In March we will compare the forecast with the measured levels, once. How it will be scored is already written and tested.</p>
+  <p><strong>The olive grove that becomes a greenhouse.</strong> This is the first example in the subject, and nobody had answered it. We took one hectare of olives without irrigation and put a greenhouse on it, with published figures:</p>
+  <ul>
+    <li><strong>The water.</strong> If the greenhouse drinks from a well and its roof water runs away, the ground loses 4,300 to 11,600 m³ a year<!-- src: docs/results_greenhouse.md -->. If it drinks canal water and the rain of the roof is let into the ground, the ground gains 4,000 to 7,500 m³<!-- src: docs/results_greenhouse.md -->. So the roof is not the problem; the well is.</li>
+    <li><strong>The nitrate.</strong> This is the worst part. 172 to 614 kg of nitrogen go down every year, against 47 at most under the olives<!-- src: docs/results_greenhouse.md -->. To dilute that, you need the rain of 12 to 43 hectares of olive grove<!-- src: docs/results_greenhouse.md -->, or up to 75 if less rain gets through than we think<!-- src: docs/results_greenhouse.md -->. Collecting the drainage and using it again cuts it by 85 %<!-- src: docs/results_greenhouse.md -->. It has already happened at Pia, where BRGM traced the nitrate of the shallow water to a greenhouse.</li>
+    <li><strong>The farmer.</strong> The bare structure costs 2.5 to 6 years of everything a small farm produces<!-- src: docs/results_greenhouse.md -->, and it needs water every week, while the groundwater was restricted all year in 2023, 2024 and 2025<!-- src: docs/results_greenhouse.md -->.</li>
+    <li><strong>Is it happening here?</strong> No. Olive land is growing, and no olive field has held a greenhouse since 2020<!-- src: docs/results_greenhouse.md -->.</li>
+  </ul>
+  <p>The subject calls the water use of a greenhouse "very high". Our rule compares it with the other irrigated crops of the plain: "very high" is right when the plants grow without soil, but a greenhouse with plants in the ground drinks about as much as an orchard<!-- src: docs/results_greenhouse.md -->.</p>
+  <p><strong>What Assil decided on 29 December.</strong> The greenhouse example, drip irrigation and artificial recharge are done in a small version. The crop-name experiment with AGROVOC is dropped: the one on EuroCrops already answers that question<!-- src: docs/gate3_checklist.md -->.</p>
   <h3>Where we are · 27 December 2026<!-- src: docs/final_plan.md --></h3>
   <p><strong>We checked our own data, and found three faults.</strong> The important one: some boreholes simply sent no report for a year, and we had read "no report" as "no pumping"<!-- src: docs/data_audit_2026-12-22.md -->. The corrected dataset is called <strong>v5c</strong>, and it is now the official one. The builder checks itself for these three faults every time.</p>
   <ul>
@@ -929,21 +938,18 @@
   <p><strong>The Roussillon side of Gate R2 passed on 28 November</strong> and the plan was tagged <code>analysis-plan-v3</code><!-- src: docs/v5_plan.md --> before any tuning. The first tuning blew up in about half of its fits; the cause was found (invented pumping years made mirror-image ramps the model could chase), those years are now held flat, and the re-tune finished with no blow-up in 96<!-- src: docs/hgnn_tuning_v5.md --> trials. Best validation scores: A 0.591, B 0.632, C 0.641, D 0.640<!-- src: docs/hgnn_tuning_v5.md --> (median NSE over 3 starts).</p>
   <p><strong>Gate R3 passed on 5 December.</strong> The twin had to be run again (its first run was lost before it was downloaded), and then D beat C in all 30<!-- src: docs/results_twin_v5.md --> practice worlds: see "Twin v2: the verdict" in the previous chapter. A helper on the laptop now downloads Colab results every 15 minutes and stops the machine at the end, whether or not a chat is open<!-- src: docs/notes/step16_v5.md -->.</p>
   <p><strong>The explanation and dashboard code is written and tested</strong> on practice runs and on the validation years only: the black box's explanations (gradients along a path, switching relations off, the mask search), the checks that compare both models' explanations, a what-if tool that replays the model with changed pumping or canal water, and a dashboard with a map, a question console and an explanation page<!-- src: docs/v5_plan.md -->. They wait for the real runs.</p>
-  <h3>The remaining phases</h3>
+  <h3>What is left</h3>
   <ol>
-    <li><strong>R2<!-- src: docs/v5_plan.md --> · Finish the knowledge layer.</strong> Complete the graph checks, vocabulary alignments and paper-extraction work, with the split above.</li>
-    <li><strong>R3<!-- src: docs/v5_plan.md --> · Check the model.</strong> Tag the plan, tune the hybrid and the same-graph black box, then pass signs, replay, centring and twin tests.</li>
-    <li><strong>R4<!-- src: docs/v5_plan.md --> · Compare on real data.</strong> Run baselines, add model ingredients one at a time, compare facts and graphs, and check signs, pumping reconstructions, hidden wells and less data. The drought comparison remains descriptive.</li>
-    <li><strong>R5<!-- src: docs/v5_plan.md --> · Check explanations.</strong> Put the actual predictions and contributions into the knowledge map, build the case studies and what-if statements, and test whether explanations follow the computation.</li>
-    <li><strong>R6<!-- src: docs/v5_plan.md --> · Build the dashboard.</strong> Show the sites, explore explanations, ask map questions and try scenarios, with an offline backup.</li>
-    <li><strong>R7<!-- src: docs/v5_plan.md --> · Lock the technical work.</strong> Score saved models on observations recorded after the freeze, run the complete checks from a cold start, and tag the final technical version.</li>
+    <li><strong>Check everything once more.</strong> Every test from a clean copy, a tag, and every number and figure made again<!-- src: docs/final_plan.md -->.</li>
+    <li><strong>Write the paper,</strong> then the thesis. The target for the paper is the end of April 2027<!-- src: docs/final_plan.md -->.</li>
+    <li><strong>In March:</strong> compare the locked forecast with the measured levels, once, after 14 March 2027<!-- src: docs/warning_sheet/README.md -->.</li>
+    <li><strong>In spring:</strong> a second test of the frozen model on weeks nobody has seen<!-- src: docs/final_plan.md -->.</li>
   </ol>
   <h3>What waits for Assil</h3>
   <ul>
     <li><strong>The Manouba papers.</strong> Ferchichi et al. 2017<!-- src: SESSION_HANDOFF.md --> (the aquifer's outline) and Saidi et al. 2017<!-- src: SESSION_HANDOFF.md --> (its recharge areas), promised by the professor. Without a supported outline, the transfer graph cannot be built.</li>
     <li><strong>The Track 1<!-- src: SESSION_HANDOFF.md --> pilot review.</strong> Open <code>data/interim/track1_review_pilot.xlsx</code><!-- src: SESSION_HANDOFF.md -->, read the Guide sheet, and accept or reject each statement with a reason.</li>
-    <li><strong>The AGROVOC gold labels.</strong> Fill <code>data/interim/agrovoc_gold_worksheet.xlsx</code>, development codes first.</li>
-    <li><strong>The dashboard's French questions.</strong> A worker translated the sixteen questions; read them in the query console (for example "puits W" or "piézomètre W").</li>
+    <li><strong>The dashboard's French questions.</strong> They were translated by the tools, not by a person: read the twenty-one questions in the query console (for example "puits W" or "piézomètre W").</li>
   </ul>
   <p class="nextlink"><a href="#decisions">Next: the decisions board</a></p>
 </section>
@@ -989,6 +995,7 @@
     <li><div class="q">Manouba from free data</div><div class="a">Use satellite images, WorldCover land cover, ERA5<!-- src: SESSION_HANDOFF.md -->-Land weather and published aquifer maps; keep the transfer qualitative.</div><p class="because">Why: local monitoring and pumping data are unavailable. The demonstration must work with accessible evidence.</p></li>
     <li><div class="q">Nitrate stays future work</div><div class="a">Skip the optional nitrate and neighbouring-département feasibility work; a dashboard layer may be added if time allows.</div><p class="because">Why: the thesis stays focused on water levels and drought.</p></li>
     <li><div class="q">Gold-set annotation</div><div class="a">Use one<!-- src: SESSION_HANDOFF.md --> annotator for now.</div><p class="because">Why: make a checked reference set with the person available, and state that it has no independent second annotation.</p></li>
+    <li><div class="q">The AGROVOC experiment</div><div class="a">Dropped on 29 December 2026<!-- src: docs/gate3_checklist.md -->.</div><p class="because">Why: it needed 198 hand labels, and the experiment on EuroCrops already measures how well machines match crop names. The four cards below are kept as history.</p></li>
     <li><div class="q">AGROVOC: name the plant</div><div class="a">Match the plant named by the crop code.</div><p class="because">Why: the target should express the crop's meaning.</p></li>
     <li><div class="q">AGROVOC: mixtures</div><div class="a">Choose one<!-- src: SESSION_HANDOFF.md --> concept covering the mixture.</div><p class="because">Why: choosing just one ingredient would misdescribe the declared mixture.</p></li>
     <li><div class="q">AGROVOC: “Autre”</div><div class="a">Use the crop group's broader concept, marked <code>broadMatch</code>.</div><p class="because">Why: “other” does not identify an exact species, but still identifies a group.</p></li>

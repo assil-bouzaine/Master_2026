@@ -431,7 +431,7 @@
     "https://schema.org/description": [
       {
         "@language": "en",
-        "@value": "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage)."
+        "@value": "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage). Nitrate leaching and artificial recharge are named for the effects of land use and are never influences on a head in this graph."
       }
     ],
     "https://schema.org/name": [
@@ -570,14 +570,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/causal/0.15.0">https://w3id.org/lulcw/causal/0.15.0</a>
+              <a href="https://w3id.org/lulcw/causal/0.16.0">https://w3id.org/lulcw/causal/0.16.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.15.0</p></dd>
+            <dd><p>0.16.0</p></dd>
           </div>
           <div>
             <dt>
@@ -589,7 +589,7 @@
                 <li><p>Vocabulaire des connaissances causales et contraintes de modèle indépendant des pays : influences qualifiées, mécanismes physiques, signes de réponse, groupes de forçages, éligibilité aux contraintes, politiques d'export, décisions de contrainte et propriétés observables motrices.</p></li>
                 <li><p>Values of lulcw:ConstraintEligibility.</p></li>
                 <li><p>Values of lulcw:DriverGroup (docs/analysis_plan.md §8).</p></li>
-                <li><p>Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage).</p></li>
+                <li><p>Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage). Nitrate leaching and artificial recharge are named for the effects of land use and are never influences on a head in this graph.</p></li>
                 <li><p>Values of lulcw:ResponseSign.</p></li>
               </ul>
             </dd>
@@ -1079,7 +1079,7 @@
               <th>
                 <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
               </th>
-              <td><p>A physical process by which a driver can change groundwater head, stated as a conditional specification, not as a universal law about every instance.</p></td>
+              <td><p>A physical process by which a driver can change groundwater head, or the quality of the water, stated as a conditional specification, not as a universal law about every instance.</p></td>
             </tr>
             <tr>
               <th>
@@ -1126,6 +1126,9 @@
               <td>
                 <ul class="pylodelitlist">
                   <li>
+                    <a href="https://w3id.org/lulcw#ArtificialRecharge">artificial recharge</a>
+                  </li>
+                  <li>
                     <a href="https://w3id.org/lulcw#CanalReturnFlow">canal return flow</a>
                   </li>
                   <li>
@@ -1133,6 +1136,9 @@
                   </li>
                   <li>
                     <a href="https://w3id.org/lulcw#LateralInflow">lateral inflow</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#NitrateLeaching">nitrate leaching</a>
                   </li>
                   <li>
                     <a href="https://w3id.org/lulcw#PumpingDrawdown">pumping drawdown</a>
@@ -2781,7 +2787,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-causal.ttl</code> (SHA-256 <code>891658e1d009</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-causal.ttl</code> (SHA-256 <code>f1846123b1a3</code>).</p>
 <div class="property entity" id="CanalDiversionVolume">
 <h3>CanalDiversionVolume</h3>
 <table>
@@ -2839,7 +2845,7 @@
 <tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
 <tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">mechanisms</span></li></ul></td></tr>
 <tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">mécanismes</span></li></ul></td></tr>
-<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage).</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage). Nitrate leaching and artificial recharge are named for the effects of land use and are never influences on a head in this graph.</span></li></ul></td></tr>
 </table>
 </div>
 <div class="property entity" id="ReconstructedWeeklyVolume">

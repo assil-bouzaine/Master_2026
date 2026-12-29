@@ -37,7 +37,23 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-29, stopped at Assil's request: "after u finish this update everything then stop")
+## ▶ START HERE (second session of 2026-12-29: Gate 3 decided, the greenhouse example done, Phase 4 begun)
+
+Follow `docs/final_plan.md` (status table current).
+
+- **Decided by Assil (Gate 3):** the olive grove that becomes a greenhouse, drip irrigation and artificial recharge, all three small; push and merge; the AGROVOC gold set dropped. Record: `docs/gate3_checklist.md`.
+- **Done:** `docs/results_greenhouse.md` (rule `e087702`, computation `9812c1e`), ontology 0.16.0 with CQ19 to CQ21 (`2e65b19`), a hand-made AGROVOC alignment of 13 farm terms.
+- **Graph release with 0.16.0:** `bash results/_kg_rebuild_2026-12-29b/run.sh`, progress in `steps.log` there. If it does not end with "ALL DONE", run it again: a stale release stops every script that reads the graph.
+- **Then, in this order:** (1) the tests `greenhouse_kg zones_kg release store dashboard dashboard_offline`; (2) regenerate `src.kg.cq_timing`, `term_usage`, `country_terms`, `src.dashboard.offline`; (3) commit; (4) `bash scripts/clean_copy_tests.sh FOLDER`
+  (every test from a clean copy, two lanes, about 45 minutes); (5) `scripts/regenerate_reports.py` (every final number and figure against the committed one); (6) tag; (7) the paper.
+- **Known and to fix after the rebuild:** `test_extract_llm` fails since the documents of this morning: `build_passages()` reads every stored document instead of the four of its experiment.
+- **After the next push:** run the pitfall scan (`python -m src.kg.oops_scan`): it sends the ontology to a public service, so version 0.16.0 must be public first.
+- **Warning sheets:** `docs/warning_sheet/README.md`. After 14 March 2027: new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file is never written again.
+- **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time; no fits on the laptop.
+- **Waiting for Assil:** the two questions on the paper (`docs/paper_v5_plan.md` §5); the review of the new AGROVOC rows in `ontology/alignments/ledger.csv`; a GPU; the defence date; opening `reports/dashboard_offline/index.html` with the network off.
+- **Git:** pushed and merged on his word up to `692270c` (2026-12-29, 15:33 UTC). Later commits are local.
+
+## First session of 2026-12-29 (superseded)
 
 Follow `docs/final_plan.md` (status table current). Phase 3: steps 7 to 11 are done. Nothing runs on Kaggle or on the laptop.
 

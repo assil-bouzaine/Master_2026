@@ -6,81 +6,81 @@
     {
       "source": "modules/lulcw-causal.ttl",
       "title": "LULC-Water causal mechanisms and constraints module",
-      "version": "0.15.0",
-      "terms": 49,
-      "sha256": "891658e1d009af26398210a67b70b6a9445a9e276423c9194627cae0b6600c99",
+      "version": "0.16.0",
+      "terms": 51,
+      "sha256": "f1846123b1a36c7bae680359483ccdef77522de03c8522f0c21af36f05c07395",
       "page": "lulcw-causal.html"
     },
     {
       "source": "modules/lulcw-core.ttl",
       "title": "LULC-Water core module",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 94,
-      "sha256": "50a565ba8e5c4e94185045d677dfda4a8399da6ffbedf7b0f12ffbf1e0dc4308",
+      "sha256": "56f049e98a6ba18bc976d948c964df2ecea8f1d45f18446aa402aa6bbf269bbb",
       "page": "lulcw-core.html"
     },
     {
       "source": "modules/lulcw-eo.ttl",
       "title": "LULC-Water Earth-observation module",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 33,
-      "sha256": "fe1184f461dce395101df3a62bf8b09aff4b9dff828caf39da4fc4c0ee570bc6",
+      "sha256": "27aad2c4b0ef9be1adcd2f3cd3c682d8af26f12d0f22c2fd1ca4c16ad5014099",
       "page": "lulcw-eo.html"
     },
     {
       "source": "modules/lulcw-hydro.ttl",
       "title": "LULC-Water hydrogeology and surface-water module",
-      "version": "0.15.0",
-      "terms": 231,
-      "sha256": "d69a7268e8c2ce7038af7f5823af13772984297e0f50623c116ae383b47ca6f0",
+      "version": "0.16.0",
+      "terms": 250,
+      "sha256": "aee5b9f6b1bed1e19efd12e597bdebee89b4cb1c217ee15b0782249d306236c5",
       "page": "lulcw-hydro.html"
     },
     {
       "source": "modules/lulcw-lulc.ttl",
       "title": "LULC-Water land-use and crops module",
-      "version": "0.15.0",
-      "terms": 100,
-      "sha256": "57fc344c337dc06bb6487ac8d592697db6be7972e693da7aa8ee4f219baa8571",
+      "version": "0.16.0",
+      "terms": 131,
+      "sha256": "aeff9334efc5b0bd443bf8cee940720b9aad362d88927ee0ced991b3308a96ed",
       "page": "lulcw-lulc.html"
     },
     {
       "source": "modules/lulcw-med-causal.ttl",
       "title": "LULC-Water Mediterranean literature causal-evidence module",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 44,
-      "sha256": "c83221a690fce6b0b4b693f659537249e9df538ff009932253c8a2c35fdbcb06",
+      "sha256": "a7e845c4b63e795033e5d27018aba035002c138ae70cefe621e0e278289d0d8c",
       "page": "lulcw-med-causal.html"
     },
     {
       "source": "modules/lulcw-xai.ttl",
       "title": "LULC-Water explainable AI module",
-      "version": "0.15.0",
-      "terms": 107,
-      "sha256": "d0ffd48d8e072fcff9d22078fb6ef1a7f92ea1f2a150adf9fa5701ed7b388924",
+      "version": "0.16.0",
+      "terms": 125,
+      "sha256": "cf00a7054f36082d88b6805691c2e6ea27e768a65af8b3c583bd360791f64eb7",
       "page": "lulcw-xai.html"
     },
     {
       "source": "profiles/lulcw-eu-profile.ttl",
       "title": "LULC-Water European Union profile",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 2,
-      "sha256": "2e92bfc22eefd852c66bc2540b1fe6f2c8187b8241fb363301c4fff825fde3b8",
+      "sha256": "ecb22c2165945d23611bd3d59530443258b0086638d558d80a4ed125491af93d",
       "page": "lulcw-eu-profile.html"
     },
     {
       "source": "profiles/lulcw-fr-profile.ttl",
       "title": "LULC-Water France profile",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 16,
-      "sha256": "f2a44588baf1583d86612bba3f456f50fbf238e7b980090ab8dfc0e0c0943b09",
+      "sha256": "aa7216f63cc00be133bcee144a275f8eac56973b7261283f40df01eb6742cb1c",
       "page": "lulcw-fr-profile.html"
     },
     {
       "source": "profiles/lulcw-tn-profile.ttl",
       "title": "LULC-Water Tunisia profile",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "terms": 0,
-      "sha256": "01a5d2fe721d8745fb4715a1dc1a7417b39f1066038748fc2e9f5f395bb90f50",
+      "sha256": "4986a35737bf0367d4b37c1db49cb170e1bb5136911a412b3ec66adaf8995c94",
       "page": "lulcw-tn-profile.html"
     }
   ]

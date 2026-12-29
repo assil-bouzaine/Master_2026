@@ -319,6 +319,8 @@ or from the written plan. Choices marked ↺ were changed later (part 4).
 | Manouba with local data | free global data only (26 Nov); now blocked until the aquifer's outline arrives | no open well data |
 | Check on unseen weeks after the dashboard | after the final freeze | land use will change the model once more |
 | v5 as dataset of record | v5c | the audit of 22 December |
+| AGROVOC gold set as the main alignment experiment (Oct) | dropped (29 Dec); EuroCrops is the scored one | Assil: it needed his own hand labels, and EuroCrops already answers the question |
+| "No source on artificial recharge" (29 Dec, morning) | two documented tests | the water plan was already on our disk and nobody had searched it for this |
 | "The data do not carry the pumping information" (18 Dec) | softened (24 Dec): true for the 2023 rises, not in general | on corrected data the pumping response is 8.5 and 6.6 times larger at two of the six wells with a false cut; the 2023 credit does not move |
 
 ---
@@ -516,4 +518,14 @@ une transition vers des cultures moins exigeantes en eau aurait l'impact le plus
 *Gate 3 checklist* (`docs/gate3_checklist.md`): going through the subject sentence by sentence showed a hole we had not seen. Its first example, the olive grove that becomes an intensive greenhouse, was never treated. The data exist (the IGN maps 1,554 greenhouses in the
 box of the plain). Assil decides whether we do it in a small version or write it as a limit.
 *What we took back:* the first count of low wells (19 of 32) included a well not measured since June 2025; the right count is 18 of 31.
+
+**29 December, evening: Gate 3 decided, and the subject's own example answered.** Assil took the three open decisions in one round. (1) The olive grove that becomes a greenhouse, drip irrigation and artificial recharge: all three, small. (2) Push and
+merge: the forecast to mid-March is public since 15:33 UTC. (3) The AGROVOC gold set: dropped. While preparing the question, a search in our own documents showed that the checklist was wrong: the official water plan describes two tests of
+artificial recharge, and names greenhouses as a source of nitrates.
+*The greenhouse* (rule `e087702`, computation `9812c1e`). Choice: one hectare, with ranges, instead of a scenario for the whole plain, because nobody measured a greenhouse of the Roussillon; the figures come from official orders, two experiments at
+Almería and the trade press, each with its page and a quote that a test finds again. Two answers were not expected. The roof is not the problem: with canal water and the rain of the roof let into the ground, the aquifer gains. The problem is the
+well, and above all the fertiliser: 172 to 614 kg of nitrogen a year instead of 47 at most. And the change itself is not happening here: olive land grows, and no olive parcel has held a greenhouse since 2020.
+*In the ontology* (0.16.0, `2e65b19`). The subject wants "Serre intensive" to be a node with three properties, one of them "TrèsElevée". Choice: the values are derived by a rule from the figures, and the class states them as axioms; a shape refuses a disagreement. The rule
+says "very high" for a soilless greenhouse and only "high" for one with crops in the soil. We kept what the rule says.
+*What we tested and do not claim:* near the measured points, nitrate does not follow the greenhouses at the distance chosen beforehand (1 km). It does at 3 km. Both are in the report.
 

@@ -446,6 +446,28 @@
     ]
   },
   {
+    "@id": "https://w3id.org/lulcw#WaterUseLevelScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:WaterUseLevel."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "water-use levels"
+      },
+      {
+        "@language": "fr",
+        "@value": "niveaux de consommation d'eau"
+      }
+    ]
+  },
+  {
     "@id": "https://w3id.org/lulcw#ZoneKindScheme",
     "@type": [
       "https://schema.org/DefinedTermSet"
@@ -515,7 +537,7 @@
   <body>
     <div id="content">
       <div class="section" id="metadata">
-        <h1>LULC-Water land-use and crops moduleModule occupation du sol et cultures LULC-Waterirrigation demand categoriescatégories de demande d'irrigationsigns of farm fragilitysignes de fragilité agricoleirrigation assumptionshypothèses d'irrigationfunctional rolesrôles fonctionnels</h1>
+        <h1>LULC-Water land-use and crops moduleModule occupation du sol et cultures LULC-Waterirrigation demand categoriescatégories de demande d'irrigationsigns of farm fragilitysignes de fragilité agricoleirrigation assumptionshypothèses d'irrigationwater-use levelsniveaux de consommation d'eaufunctional rolesrôles fonctionnels</h1>
         <h2>Metadata</h2>
         <dl>
           <div>
@@ -540,6 +562,8 @@
                 <li><p>signes de fragilité agricole</p></li>
                 <li><p>irrigation assumptions</p></li>
                 <li><p>hypothèses d'irrigation</p></li>
+                <li><p>water-use levels</p></li>
+                <li><p>niveaux de consommation d'eau</p></li>
                 <li><p>functional roles</p></li>
                 <li><p>rôles fonctionnels</p></li>
               </ul>
@@ -570,14 +594,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/lulc/0.15.0">https://w3id.org/lulcw/lulc/0.15.0</a>
+              <a href="https://w3id.org/lulcw/lulc/0.16.0">https://w3id.org/lulcw/lulc/0.16.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.15.0</p></dd>
+            <dd><p>0.16.0</p></dd>
           </div>
           <div>
             <dt>
@@ -590,6 +614,7 @@
                 <li><p>Values of lulcw:DemandCategory.</p></li>
                 <li><p>Values of lulcw:FarmSign.</p></li>
                 <li><p>Values of lulcw:IrrigationAssumption.</p></li>
+                <li><p>Values of lulcw:WaterUseLevel.</p></li>
                 <li><p>Values of lulcw:ZoneKind.</p></li>
               </ul>
             </dd>
@@ -627,6 +652,9 @@
             </dt>
             <dd>
               <ul class="pylodelitlist">
+                <li>
+                  <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+                </li>
                 <li>
                   <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
                 </li>
@@ -691,6 +719,25 @@
               </ul>
             </li>
             <li>
+              <a href="#Greenhouse">greenhouse</a>
+              <ul class="hierarchy">
+                <li>
+                  <a href="#IntensiveGreenhouse">intensive greenhouse</a>
+                  <ul class="hierarchy">
+                    <li>
+                      <a href="#SoilGrownGreenhouse">soil-grown greenhouse</a>
+                    </li>
+                    <li>
+                      <a href="#SoillessGreenhouse">soilless greenhouse</a>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <a href="#GreenhouseCoverRecord">greenhouse cover record</a>
+            </li>
+            <li>
               <a href="#IrrigationAssumption">irrigation assumption</a>
             </li>
             <li>
@@ -707,6 +754,9 @@
             </li>
             <li>
               <a href="#LandCoverShare">land cover share</a>
+            </li>
+            <li>
+              <a href="#LandUseProfile">land-use profile</a>
             </li>
             <li>
               <a href="#MapSquare">map square</a>
@@ -731,6 +781,12 @@
             </li>
             <li>
               <a href="#FarmSign">sign of farm fragility</a>
+            </li>
+            <li>
+              <a href="#TraditionalOliveGrove">traditional olive grove</a>
+            </li>
+            <li>
+              <a href="#WaterUseLevel">water-use level</a>
             </li>
             <li>
               <a href="#ZoneAssessment">zone assessment</a>
@@ -781,7 +837,7 @@
                       <span class="cardinality">some</span>
                       <span>
                         <span>
-                          <a href="nfa5e317a213f428b84ade3f75c632b0ab2">nfa5e317a213f428b84ade3f75c632b0ab2</a>
+                          <a href="n939a60c2cc1542b1a3bf33be82dc0f08b2">n939a60c2cc1542b1a3bf33be82dc0f08b2</a>
                           <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                         </span>
                       </span>
@@ -889,7 +945,7 @@
                       <span class="cardinality">some</span>
                       <span>
                         <span>
-                          <a href="nfa5e317a213f428b84ade3f75c632b0ab4">nfa5e317a213f428b84ade3f75c632b0ab4</a>
+                          <a href="n939a60c2cc1542b1a3bf33be82dc0f08b4">n939a60c2cc1542b1a3bf33be82dc0f08b4</a>
                           <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                         </span>
                       </span>
@@ -1558,6 +1614,138 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="Greenhouse">
+          <h3>greenhouseserre
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#Greenhouse</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A structure with a transparent cover, high enough to stand in, under which crops are grown and no rain reaches the soil. A map that shows one does not say whether or how it is cultivated.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.opengis.net/ont/geosparql#Feature">geo:Feature</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/superClassOf" title="Inverse of RDFS' subClassOf. Defined in Ontology Documentation Profile">Super Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IntensiveGreenhouse">intensive greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="GreenhouseCoverRecord">
+          <h3>greenhouse cover recordrelevé des serres
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#GreenhouseCoverRecord</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The greenhouses mapped in one commune: their number, their roof area, and the rain recharge their roofs keep from the aquifer at the surface.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/ns/sosa/Observation">sosa:Observation</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#greenhouseCount">greenhouses</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#greenhouseRoofM2">roof area (m²)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#rechargeTakenHighM3Yr">recharge taken, highest (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#rechargeTakenLowM3Yr">recharge taken, lowest (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#rechargeTakenM3Yr">recharge taken (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#registeredOliveM2">registered olive land (m²)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#roofOnOutcropM2">roof area on an aquifer (m²)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="IntensiveAbstractionZone">
           <h3>intensive abstraction zonezone d'abstraction intensive
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -1601,13 +1789,138 @@
                       <span class="cardinality">some</span>
                       <span>
                         <span>
-                          <a href="nfa5e317a213f428b84ade3f75c632b0ab6">nfa5e317a213f428b84ade3f75c632b0ab6</a>
+                          <a href="n939a60c2cc1542b1a3bf33be82dc0f08b6">n939a60c2cc1542b1a3bf33be82dc0f08b6</a>
                           <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                         </span>
                       </span>
                     </span><br>
                   </span>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="IntensiveGreenhouse">
+          <h3>intensive greenhouseserre intensive
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#IntensiveGreenhouse</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A greenhouse cropped most of the year with crops fed through the irrigation water. Its need of irrigation, its use of nitrogen fertiliser and its level of water use are those the rule of order 84 derives from cited figures (lulcw:LandUseProfile).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/superClassOf" title="Inverse of RDFS' subClassOf. Defined in Ontology Documentation Profile">Super Class Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#SoilGrownGreenhouse">soil-grown greenhouse</a>
+                      <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#SoillessGreenhouse">soilless greenhouse</a>
+                      <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/restriction" title="Convenience property for things that subclass owl:Restriction. Defined in Ontology Documentation Profile">Restriction</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#hasHighIrrigationNeed">has a high need of irrigation</a>
+                          <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                        </span>
+                        <span>
+                          <span class="cardinality">value</span>
+                          <span>
+                            <span>
+                              <a href="true">true</a>
+                              <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                            </span>
+                          </span>
+                        </span><br>
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#usesNitrogenFertiliser">uses nitrogen fertiliser</a>
+                          <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                        </span>
+                        <span>
+                          <span class="cardinality">value</span>
+                          <span>
+                            <span>
+                              <a href="true">true</a>
+                              <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                            </span>
+                          </span>
+                        </span><br>
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#waterUseLevel">has level of water use</a>
+                          <sup class="sup-op" title="OWL Object Property">op</sup>
+                        </span>
+                        <span>
+                          <span class="cardinality">some</span>
+                          <span>
+                            <span>
+                              <a href="n939a60c2cc1542b1a3bf33be82dc0f08b10">n939a60c2cc1542b1a3bf33be82dc0f08b10</a>
+                              <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                            </span>
+                          </span>
+                        </span><br>
+                      </span>
+                    </span>
+                  </li>
+                </ul>
               </td>
             </tr>
             <tr>
@@ -1900,6 +2213,101 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="LandUseProfile">
+          <h3>land-use profileprofil d'usage du sol
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#LandUseProfile</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Yearly figures of one hectare of a land use: water applied, nitrogen given and nitrogen leached, each as a range with its sources.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#nitrogenGivenHighKgHaYr">nitrogen given, highest (kg/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#nitrogenGivenLowKgHaYr">nitrogen given, lowest (kg/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#nitrogenLeachedHighKgHaYr">nitrogen leached, highest (kg/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#nitrogenLeachedLowKgHaYr">nitrogen leached, lowest (kg/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#profileOf">profile of</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterAppliedHighM3HaYr">water applied, highest (m³/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterAppliedLowM3HaYr">water applied, lowest (m³/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterAppliedMeanM3HaYr">water applied, mean (m³/ha/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="MapSquare">
           <h3>map squarecarré de carte
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -2032,7 +2440,7 @@
                       <span class="cardinality">some</span>
                       <span>
                         <span>
-                          <a href="nfa5e317a213f428b84ade3f75c632b0ab8">nfa5e317a213f428b84ade3f75c632b0ab8</a>
+                          <a href="n939a60c2cc1542b1a3bf33be82dc0f08b14">n939a60c2cc1542b1a3bf33be82dc0f08b14</a>
                           <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                         </span>
                       </span>
@@ -2201,6 +2609,293 @@
                   <a href="https://w3id.org/lulcw#overlapParcel">overlapping parcel</a>
                   <sup class="sup-op" title="OWL Object Property">op</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="SoilGrownGreenhouse">
+          <h3>soil-grown greenhouseserre en pleine terre
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#SoilGrownGreenhouse</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>An intensive greenhouse whose crops root in the ground.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IntensiveGreenhouse">intensive greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/restriction" title="Convenience property for things that subclass owl:Restriction. Defined in Ontology Documentation Profile">Restriction</a>
+              </th>
+              <td>
+                <span>
+                  <span>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterUseLevel">has level of water use</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                    <span>
+                      <span class="cardinality">value</span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#HighWaterUse">high water use</a>
+                          <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                        </span>
+                      </span>
+                    </span><br>
+                  </span>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2002/07/owl#disjointWith" title="The property that determines that two given classes are disjoint. Defined in None">Disjoint With</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#SoillessGreenhouse">soilless greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="SoillessGreenhouse">
+          <h3>soilless greenhouseserre hors-sol
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#SoillessGreenhouse</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>An intensive greenhouse whose crops root in a growing medium fed with a nutrient solution. The solution that drains is lost or used again.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IntensiveGreenhouse">intensive greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/restriction" title="Convenience property for things that subclass owl:Restriction. Defined in Ontology Documentation Profile">Restriction</a>
+              </th>
+              <td>
+                <span>
+                  <span>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterUseLevel">has level of water use</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                    <span>
+                      <span class="cardinality">value</span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#VeryHighWaterUse">very high water use</a>
+                          <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                        </span>
+                      </span>
+                    </span><br>
+                  </span>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="TraditionalOliveGrove">
+          <h3>traditional olive groveoliveraie traditionnelle
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#TraditionalOliveGrove</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>An olive grove that is not irrigated.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.opengis.net/ont/geosparql#Feature">geo:Feature</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/restriction" title="Convenience property for things that subclass owl:Restriction. Defined in Ontology Documentation Profile">Restriction</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#hasHighIrrigationNeed">has a high need of irrigation</a>
+                          <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                        </span>
+                        <span>
+                          <span class="cardinality">value</span>
+                          <span>
+                            <span>
+                              <a href="false">false</a>
+                              <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                            </span>
+                          </span>
+                        </span><br>
+                      </span>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <span>
+                        <span>
+                          <a href="https://w3id.org/lulcw#waterUseLevel">has level of water use</a>
+                          <sup class="sup-op" title="OWL Object Property">op</sup>
+                        </span>
+                        <span>
+                          <span class="cardinality">value</span>
+                          <span>
+                            <span>
+                              <a href="https://w3id.org/lulcw#NoIrrigationWater">no irrigation water</a>
+                              <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                            </span>
+                          </span>
+                        </span><br>
+                      </span>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="WaterUseLevel">
+          <h3>water-use levelniveau de consommation d'eau
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#WaterUseLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A level of water applied per hectare and year, relative to the crops usually irrigated in the same region, so that it can be derived anywhere from local figures.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#waterUseLevel">has level of water use</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#HighWaterUse">high water use</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#LowWaterUse">low water use</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#NoIrrigationWater">no irrigation water</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#VeryHighWaterUse">very high water use</a>
+                  </li>
+                </ul>
               </td>
             </tr>
             <tr>
@@ -2383,6 +3078,9 @@
               <a href="#hasLandCoverShare">has land cover share</a>
             </li>
             <li>
+              <a href="#waterUseLevel">has level of water use</a>
+            </li>
+            <li>
               <a href="#hasZoneAssessment">has zone assessment</a>
             </li>
             <li>
@@ -2390,6 +3088,9 @@
             </li>
             <li>
               <a href="#overlapZone">overlapping zone</a>
+            </li>
+            <li>
+              <a href="#profileOf">profile of</a>
             </li>
           </ul>
         </div>
@@ -3009,6 +3710,103 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="profileOf">
+          <h3>profile ofprofil de
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#profileOf</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The land use a profile describes: a crop class, or a class of land uses taken as an individual (OWL 2 punning).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterUseLevel">
+          <h3>has level of water usea pour niveau de consommation d'eau
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterUseLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The water applied to one hectare, compared with the crops usually irrigated in the same region.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WaterUseLevel">water-use level</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="zoneKind">
           <h3>has functional rolea pour rôle fonctionnel
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -3406,6 +4204,154 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="greenhouses">
+          <h3>greenhousesnombre de serres
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#greenhouseCount</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of greenhouses in service on the map.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofarea(m)">
+          <h3>roof area (m²)surface de toit (m²)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#greenhouseRoofM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Area covered by the greenhouses of the commune, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="hasahighneedofirrigation">
+          <h3>has a high need of irrigationa un fort besoin d'irrigation
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#hasHighIrrigationNeed</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the level of water use is high or very high.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
               </td>
             </tr>
             <tr>
@@ -3984,6 +4930,190 @@
               </th>
               <td>
                 <a href="https://w3id.org/lulcw#DerivationRule">lulcw:DerivationRule</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogengiven,highest(kg/ha/yr)">
+          <h3>nitrogen given, highest (kg/ha/yr)azote apporté, maximum (kg/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenGivenHighKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogengiven,lowest(kg/ha/yr)">
+          <h3>nitrogen given, lowest (kg/ha/yr)azote apporté, minimum (kg/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenGivenLowKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogenleached,highest(kg/ha/yr)">
+          <h3>nitrogen leached, highest (kg/ha/yr)azote lessivé, maximum (kg/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenLeachedHighKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogenleached,lowest(kg/ha/yr)">
+          <h3>nitrogen leached, lowest (kg/ha/yr)azote lessivé, minimum (kg/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenLeachedLowKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -4657,6 +5787,236 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="rechargetaken,highest(m/yr)">
+          <h3>recharge taken, highest (m³/yr)recharge soustraite, maximum (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenHighM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of lulcw:rechargeTakenM3Yr over the assumed soils.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="rechargetaken,lowest(m/yr)">
+          <h3>recharge taken, lowest (m³/yr)recharge soustraite, minimum (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenLowM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of lulcw:rechargeTakenM3Yr over the assumed soils.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="rechargetaken(m/yr)">
+          <h3>recharge taken (m³/yr)recharge soustraite (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Rain recharge that the ground under the roofs would let through in an average year with the main soil, in cubic metres; where the roof water goes is not known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="registeredoliveland(m)">
+          <h3>registered olive land (m²)surface d'oliviers déclarée (m²)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#registeredOliveM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Area of the olive parcels of the commune in the land-parcel register of the stated year, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofareaonanaquifer(m)">
+          <h3>roof area on an aquifer (m²)surface de toit sur un aquifère (m²)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#roofOnOutcropM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Part of the roof area that stands on the outcrop of an aquifer, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="sealedshare">
           <h3>sealed sharepart imperméable
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -4772,6 +6132,200 @@
               </th>
               <td>
                 <a href="https://w3id.org/lulcw#DerivationRule">lulcw:DerivationRule</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="usesnitrogenfertiliser">
+          <h3>uses nitrogen fertiliserutilise des engrais azotés
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#usesNitrogenFertiliser</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when even the lowest figure of nitrogen given is above zero, false when the highest is zero; absent when it depends on the farmer.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,highest(m/ha/yr)">
+          <h3>water applied, highest (m³/ha/yr)eau apportée, maximum (m³/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedHighM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the irrigation water applied to one hectare in a year, in cubic metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,lowest(m/ha/yr)">
+          <h3>water applied, lowest (m³/ha/yr)eau apportée, minimum (m³/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedLowM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the irrigation water applied to one hectare in a year, in cubic metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,mean(m/ha/yr)">
+          <h3>water applied, mean (m³/ha/yr)eau apportée, moyenne (m³/ha/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedMeanM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean of the irrigation water applied to one hectare in a year, in cubic metres; the middle of the range when only its ends are known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -5596,6 +7150,154 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="greenhouses">
+          <h3>greenhousesnombre de serres
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#greenhouseCount</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Number of greenhouses in service on the map.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofarea(m)">
+          <h3>roof area (m²)surface de toit (m²)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#greenhouseRoofM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Area covered by the greenhouses of the commune, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="hasahighneedofirrigation">
+          <h3>has a high need of irrigationa un fort besoin d'irrigation
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#hasHighIrrigationNeed</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the level of water use is high or very high.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="initialstagelength(days)">
           <h3>initial stage length (days)durée de la phase initiale (jours)
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -6231,6 +7933,190 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="nitrogengiven,highest(kg/ha/yr)">
+          <h3>nitrogen given, highest (kg/ha/yr)azote apporté, maximum (kg/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenGivenHighKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogengiven,lowest(kg/ha/yr)">
+          <h3>nitrogen given, lowest (kg/ha/yr)azote apporté, minimum (kg/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenGivenLowKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogenleached,highest(kg/ha/yr)">
+          <h3>nitrogen leached, highest (kg/ha/yr)azote lessivé, maximum (kg/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenLeachedHighKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="nitrogenleached,lowest(kg/ha/yr)">
+          <h3>nitrogen leached, lowest (kg/ha/yr)azote lessivé, minimum (kg/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#nitrogenLeachedLowKgHaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="oldermanagerslimit">
           <h3>older managers limitseuil de chefs âgés
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -6691,6 +8577,44 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="profileOf">
+          <h3>profile ofprofil de
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#profileOf</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The land use a profile describes: a crop class, or a class of land uses taken as an individual (OWL 2 punning).</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="rankedsquares">
           <h3>ranked squarescarrés classés
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -6936,6 +8860,236 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="rechargetaken,highest(m/yr)">
+          <h3>recharge taken, highest (m³/yr)recharge soustraite, maximum (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenHighM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of lulcw:rechargeTakenM3Yr over the assumed soils.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="rechargetaken,lowest(m/yr)">
+          <h3>recharge taken, lowest (m³/yr)recharge soustraite, minimum (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenLowM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of lulcw:rechargeTakenM3Yr over the assumed soils.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="rechargetaken(m/yr)">
+          <h3>recharge taken (m³/yr)recharge soustraite (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeTakenM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Rain recharge that the ground under the roofs would let through in an average year with the main soil, in cubic metres; where the roof water goes is not known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="registeredoliveland(m)">
+          <h3>registered olive land (m²)surface d'oliviers déclarée (m²)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#registeredOliveM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Area of the olive parcels of the commune in the land-parcel register of the stated year, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofareaonanaquifer(m)">
+          <h3>roof area on an aquifer (m²)surface de toit sur un aquifère (m²)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#roofOnOutcropM2</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Part of the roof area that stands on the outcrop of an aquifer, in square metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#GreenhouseCoverRecord">greenhouse cover record</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="sealedshare">
           <h3>sealed sharepart imperméable
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -7059,6 +9213,259 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="usesnitrogenfertiliser">
+          <h3>uses nitrogen fertiliserutilise des engrais azotés
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#usesNitrogenFertiliser</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when even the lowest figure of nitrogen given is above zero, false when the highest is zero; absent when it depends on the farmer.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,highest(m/ha/yr)">
+          <h3>water applied, highest (m³/ha/yr)eau apportée, maximum (m³/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedHighM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest figure of the irrigation water applied to one hectare in a year, in cubic metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,lowest(m/ha/yr)">
+          <h3>water applied, lowest (m³/ha/yr)eau apportée, minimum (m³/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedLowM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest figure of the irrigation water applied to one hectare in a year, in cubic metres.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterapplied,mean(m/ha/yr)">
+          <h3>water applied, mean (m³/ha/yr)eau apportée, moyenne (m³/ha/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterAppliedMeanM3HaYr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean of the irrigation water applied to one hectare in a year, in cubic metres; the middle of the range when only its ends are known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/lulc">LULC-Water land-use and crops module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterUseLevel">
+          <h3>has level of water usea pour niveau de consommation d'eau
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterUseLevel</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The water applied to one hectare, compared with the crops usually irrigated in the same region.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseProfile">land-use profile</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#Greenhouse">greenhouse</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#TraditionalOliveGrove">traditional olive grove</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#WaterUseLevel">water-use level</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -7277,7 +9684,16 @@
               <a href="#FunctionalZone">functional water-use zonezone d'usage fonctionnel de l'eau</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#Greenhouse">greenhouseserre</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#GreenhouseCoverRecord">greenhouse cover recordrelevé des serres</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#IntensiveAbstractionZone">intensive abstraction zonezone d'abstraction intensive</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#IntensiveGreenhouse">intensive greenhouseserre intensive</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#IrrigationAssumption">irrigation assumptionhypothèse d'irrigation</a>
@@ -7293,6 +9709,9 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#LandCoverShare">land cover sharepart d'une occupation du sol</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#LandUseProfile">land-use profileprofil d'usage du sol</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#MapSquare">map squarecarré de carte</a>
@@ -7311,6 +9730,18 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#RegisteredParcel">registered parcelparcelle déclarée</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#SoilGrownGreenhouse">soil-grown greenhouseserre en pleine terre</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#SoillessGreenhouse">soilless greenhouseserre hors-sol</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#TraditionalOliveGrove">traditional olive groveoliveraie traditionnelle</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#WaterUseLevel">water-use levelniveau de consommation d'eau</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#ZoneAssessment">zone assessmentévaluation de zone</a>
@@ -7371,6 +9802,12 @@
               <a href="#overlapZone">overlapping zonezone recouverte</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#profileOf">profile ofprofil de</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#waterUseLevel">has level of water usea pour niveau de consommation d'eau</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#zoneKind">has functional rolea pour rôle fonctionnel</a>
             </li>
           </ul>
@@ -7400,6 +9837,12 @@
             </li>
             <li>
               <a href="#evaporationcoefficient,SeptemberandOctober">evaporation coefficient, September and Octobercoefficient d'évaporation, septembre et octobre</a>
+            </li>
+            <li>
+              <a href="#greenhouses">greenhousesnombre de serres</a>
+            </li>
+            <li>
+              <a href="#hasahighneedofirrigation">has a high need of irrigationa un fort besoin d'irrigation</a>
             </li>
             <li>
               <a href="#initialcropcoefficient">initial crop coefficientcoefficient cultural initial</a>
@@ -7436,6 +9879,18 @@
             </li>
             <li>
               <a href="#minimumshareofause">minimum share of a usepart minimale d'un usage</a>
+            </li>
+            <li>
+              <a href="#nitrogengiven,highest(kg/ha/yr)">nitrogen given, highest (kg/ha/yr)azote apporté, maximum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogengiven,lowest(kg/ha/yr)">nitrogen given, lowest (kg/ha/yr)azote apporté, minimum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogenleached,highest(kg/ha/yr)">nitrogen leached, highest (kg/ha/yr)azote lessivé, maximum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogenleached,lowest(kg/ha/yr)">nitrogen leached, lowest (kg/ha/yr)azote lessivé, minimum (kg/ha/an)</a>
             </li>
             <li>
               <a href="#numberoffarms">number of farmsnombre d'exploitations</a>
@@ -7477,6 +9932,24 @@
               <a href="#rechargebyrain,Mto-Francedrainage(mm/yr)">recharge by rain, Météo-France drainage (mm/yr)recharge par la pluie, drainage de Météo-France (mm/an)</a>
             </li>
             <li>
+              <a href="#rechargetaken(m/yr)">recharge taken (m³/yr)recharge soustraite (m³/an)</a>
+            </li>
+            <li>
+              <a href="#rechargetaken,highest(m/yr)">recharge taken, highest (m³/yr)recharge soustraite, maximum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#rechargetaken,lowest(m/yr)">recharge taken, lowest (m³/yr)recharge soustraite, minimum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#registeredoliveland(m)">registered olive land (m²)surface d'oliviers déclarée (m²)</a>
+            </li>
+            <li>
+              <a href="#roofarea(m)">roof area (m²)surface de toit (m²)</a>
+            </li>
+            <li>
+              <a href="#roofareaonanaquifer(m)">roof area on an aquifer (m²)surface de toit sur un aquifère (m²)</a>
+            </li>
+            <li>
               <a href="#sealedshare">sealed sharepart imperméable</a>
             </li>
             <li>
@@ -7493,6 +9966,18 @@
             </li>
             <li>
               <a href="#standardoutputperfarm(EUR)">standard output per farm (EUR)production brute standard par exploitation (EUR)</a>
+            </li>
+            <li>
+              <a href="#usesnitrogenfertiliser">uses nitrogen fertiliserutilise des engrais azotés</a>
+            </li>
+            <li>
+              <a href="#waterapplied,highest(m/ha/yr)">water applied, highest (m³/ha/yr)eau apportée, maximum (m³/ha/an)</a>
+            </li>
+            <li>
+              <a href="#waterapplied,lowest(m/ha/yr)">water applied, lowest (m³/ha/yr)eau apportée, minimum (m³/ha/an)</a>
+            </li>
+            <li>
+              <a href="#waterapplied,mean(m/ha/yr)">water applied, mean (m³/ha/yr)eau apportée, moyenne (m³/ha/an)</a>
             </li>
           </ul>
         </li>
@@ -7569,6 +10054,12 @@
               <a href="#farmSign">assessed signsigne évalué</a>
             </li>
             <li>
+              <a href="#greenhouses">greenhousesnombre de serres</a>
+            </li>
+            <li>
+              <a href="#hasahighneedofirrigation">has a high need of irrigationa un fort besoin d'irrigation</a>
+            </li>
+            <li>
               <a href="#initialcropcoefficient">initial crop coefficientcoefficient cultural initial</a>
             </li>
             <li>
@@ -7608,6 +10099,18 @@
               <a href="#minimumshareofause">minimum share of a usepart minimale d'un usage</a>
             </li>
             <li>
+              <a href="#nitrogengiven,highest(kg/ha/yr)">nitrogen given, highest (kg/ha/yr)azote apporté, maximum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogengiven,lowest(kg/ha/yr)">nitrogen given, lowest (kg/ha/yr)azote apporté, minimum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogenleached,highest(kg/ha/yr)">nitrogen leached, highest (kg/ha/yr)azote lessivé, maximum (kg/ha/an)</a>
+            </li>
+            <li>
+              <a href="#nitrogenleached,lowest(kg/ha/yr)">nitrogen leached, lowest (kg/ha/yr)azote lessivé, minimum (kg/ha/an)</a>
+            </li>
+            <li>
               <a href="#numberoffarms">number of farmsnombre d'exploitations</a>
             </li>
             <li>
@@ -7635,6 +10138,9 @@
               <a href="#perennial">perennialpérenne</a>
             </li>
             <li>
+              <a href="#profileOf">profile ofprofil de</a>
+            </li>
+            <li>
               <a href="#rankedsquares">ranked squarescarrés classés</a>
             </li>
             <li>
@@ -7648,6 +10154,24 @@
             </li>
             <li>
               <a href="#rechargebyrain,Mto-Francedrainage(mm/yr)">recharge by rain, Météo-France drainage (mm/yr)recharge par la pluie, drainage de Météo-France (mm/an)</a>
+            </li>
+            <li>
+              <a href="#rechargetaken(m/yr)">recharge taken (m³/yr)recharge soustraite (m³/an)</a>
+            </li>
+            <li>
+              <a href="#rechargetaken,highest(m/yr)">recharge taken, highest (m³/yr)recharge soustraite, maximum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#rechargetaken,lowest(m/yr)">recharge taken, lowest (m³/yr)recharge soustraite, minimum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#registeredoliveland(m)">registered olive land (m²)surface d'oliviers déclarée (m²)</a>
+            </li>
+            <li>
+              <a href="#roofarea(m)">roof area (m²)surface de toit (m²)</a>
+            </li>
+            <li>
+              <a href="#roofareaonanaquifer(m)">roof area on an aquifer (m²)surface de toit sur un aquifère (m²)</a>
             </li>
             <li>
               <a href="#sealedshare">sealed sharepart imperméable</a>
@@ -7666,6 +10190,21 @@
             </li>
             <li>
               <a href="#standardoutputperfarm(EUR)">standard output per farm (EUR)production brute standard par exploitation (EUR)</a>
+            </li>
+            <li>
+              <a href="#usesnitrogenfertiliser">uses nitrogen fertiliserutilise des engrais azotés</a>
+            </li>
+            <li>
+              <a href="#waterUseLevel">has level of water usea pour niveau de consommation d'eau</a>
+            </li>
+            <li>
+              <a href="#waterapplied,highest(m/ha/yr)">water applied, highest (m³/ha/yr)eau apportée, maximum (m³/ha/an)</a>
+            </li>
+            <li>
+              <a href="#waterapplied,lowest(m/ha/yr)">water applied, lowest (m³/ha/yr)eau apportée, minimum (m³/ha/an)</a>
+            </li>
+            <li>
+              <a href="#waterapplied,mean(m/ha/yr)">water applied, mean (m³/ha/yr)eau apportée, moyenne (m³/ha/an)</a>
             </li>
             <li>
               <a href="#zoneKind">has functional rolea pour rôle fonctionnel</a>
@@ -7720,7 +10259,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-lulc.ttl</code> (SHA-256 <code>57fc344c337d</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-lulc.ttl</code> (SHA-256 <code>aeff9334efc5</code>).</p>
 <div class="property entity" id="ClippedCropArea">
 <h3>ClippedCropArea</h3>
 <table>
@@ -7779,6 +10318,16 @@
 <tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">potential irrigation demand, wide classes</span></li></ul></td></tr>
 <tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">demande potentielle d&#x27;irrigation, classes élargies</span></li></ul></td></tr>
 <tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Potential irrigation demand of the crop classes usually or partly irrigated, over a calendar year, in cubic metres.</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="WaterUseLevelScheme">
+<h3>WaterUseLevelScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#WaterUseLevelScheme"><code>https://w3id.org/lulcw#WaterUseLevelScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">water-use levels</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">niveaux de consommation d&#x27;eau</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:WaterUseLevel.</span></li></ul></td></tr>
 </table>
 </div>
 <div class="property entity" id="ZoneKindScheme">

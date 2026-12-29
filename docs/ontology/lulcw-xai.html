@@ -380,6 +380,28 @@
     <script id="schema.org" type="application/ld+json">
 [
   {
+    "@id": "https://w3id.org/lulcw#AffectedMatterScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:AffectedMatter."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "affected matters"
+      },
+      {
+        "@language": "fr",
+        "@value": "objets concern\u00e9s"
+      }
+    ]
+  },
+  {
     "@id": "https://w3id.org/lulcw#AssumptionKindScheme",
     "@type": [
       "https://schema.org/DefinedTermSet"
@@ -585,7 +607,7 @@
   <body>
     <div id="content">
       <div class="section" id="metadata">
-        <h1>LULC-Water explainable AI moduleModule IA explicable LULC-Waterscenario assumption kindstypes d'hypothèses de scénariocontribution directionssens des contributionsmodel stressessollicitations du modèlescenario ranking metricsmétriques de classement de scénarioreference conditionsconditions de référencegroundwater level classesclasses d'indicateur piézométriquestatement statusesstatuts des énoncés</h1>
+        <h1>LULC-Water explainable AI moduleModule IA explicable LULC-Wateraffected mattersobjets concernésscenario assumption kindstypes d'hypothèses de scénariocontribution directionssens des contributionsmodel stressessollicitations du modèlescenario ranking metricsmétriques de classement de scénarioreference conditionsconditions de référencegroundwater level classesclasses d'indicateur piézométriquestatement statusesstatuts des énoncés</h1>
         <h2>Metadata</h2>
         <dl>
           <div>
@@ -604,6 +626,8 @@
               <ul class="pylodelitlist">
                 <li><p>LULC-Water explainable AI module</p></li>
                 <li><p>Module IA explicable LULC-Water</p></li>
+                <li><p>affected matters</p></li>
+                <li><p>objets concernés</p></li>
                 <li><p>scenario assumption kinds</p></li>
                 <li><p>types d'hypothèses de scénario</p></li>
                 <li><p>contribution directions</p></li>
@@ -646,14 +670,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/xai/0.15.0">https://w3id.org/lulcw/xai/0.15.0</a>
+              <a href="https://w3id.org/lulcw/xai/0.16.0">https://w3id.org/lulcw/xai/0.16.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.15.0</p></dd>
+            <dd><p>0.16.0</p></dd>
           </div>
           <div>
             <dt>
@@ -663,6 +687,7 @@
               <ul class="pylodelitlist">
                 <li><p>Country-agnostic explainability module of the LULC-Water network (since 0.12.0): model runs, simulated heads and their SGI classes, driver contributions, explanation statements with their status (CQ10), and explicit crop-change scenarios with their assumptions, eligibility and results (CQ16).</p></li>
                 <li><p>Module d'explicabilité indépendant des pays du réseau LULC-Water (depuis 0.12.0) : exécutions de modèles, niveaux simulés et leurs classes IPS, contributions des forçages, énoncés d'explication et leur statut (CQ10), et scénarios explicites de changement de culture avec leurs hypothèses, leur éligibilité et leurs résultats (CQ16).</p></li>
+                <li><p>Values of lulcw:AffectedMatter.</p></li>
                 <li><p>Values of lulcw:AssumptionKind (CQ16).</p></li>
                 <li><p>Values of lulcw:ContributionDirection.</p></li>
                 <li><p>Mapping of every entry in src.models.hybrid_gnn.CHANNELS: recharge_local -&gt; lulcw:LocalRechargeStress, recharge_regional -&gt; lulcw:RegionalRechargeStress, recharge_leakage -&gt; lulcw:LeakageRechargeStress (all skos:broader lulcw:RechargeStress, driver group lulcw:RechargeProxies); pumping -&gt; lulcw:AttributedPumpingStress, pumping_unattributed -&gt; lulcw:UnattributedPumpingStress (lulcw:SummerDemand); river_c and river -&gt; lulcw:RiverStress (lulcw:RiverDischargeGroup); canal_c and canal -&gt; lulcw:CanalStress (lulcw:SummerDemand). Optional bounded residual maps to lulcw:SeasonalResidual (no driver group).</p></li>
@@ -728,6 +753,9 @@
                 <li>
                   <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
                 </li>
+                <li>
+                  <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+                </li>
               </ul>
             </dd>
           </div>
@@ -739,6 +767,9 @@
         <div class="hierarchy">
           <ul class="hierarchy">
             <li>
+              <a href="#AffectedMatter">affected matter</a>
+            </li>
+            <li>
               <a href="#ContributionDirection">contribution direction</a>
             </li>
             <li>
@@ -748,10 +779,16 @@
               <a href="#DriverContribution">driver contribution</a>
             </li>
             <li>
+              <a href="#ConversionEffect">effect of a conversion</a>
+            </li>
+            <li>
               <a href="#ExplanationStatement">explanation statement</a>
             </li>
             <li>
               <a href="#SgiClass">groundwater level class</a>
+            </li>
+            <li>
+              <a href="#LandUseConversion">land-use conversion</a>
             </li>
             <li>
               <a href="#ModelRun">model run</a>
@@ -792,6 +829,73 @@
           </ul>
         </div>
         <h3 id="class-definitions">Class Definitions</h3>
+        <div class="property entity" id="AffectedMatter">
+          <h3>affected matterobjet concerné
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#AffectedMatter</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>What a land-use conversion changes; the three values are those the question of the subject names.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#affects">affects</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#FarmLivelihood">situation of farms</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#GroundwaterQuality">quality of groundwater</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#GroundwaterQuantity">amount of groundwater</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="AssumptionKind">
           <h3>scenario assumption kindtype d'hypothèse de scénario
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -915,6 +1019,107 @@
                   </li>
                   <li>
                     <a href="https://w3id.org/lulcw#RaisedHead">raised the head</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="ConversionEffect">
+          <h3>effect of a conversioneffet d'un changement d'usage
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#ConversionEffect</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>One effect of a land-use conversion as a range over the stated assumptions, positive when the quantity grows. It is one part of the water balance or of the nitrate load (with its mechanism), the total of one case (water source, roof water), or a fact about farms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#affects">affects</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#drainageReused">drainage used again</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#effectHigh">effect, highest</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#effectLow">effect, lowest</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#effectMean">effect, mean</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#effectOfConversion">effect of</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#effectUnit">unit of the effect</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#roofWaterKept">roof water kept</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#throughMechanism">through mechanism</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
                   </li>
                 </ul>
               </td>
@@ -1194,6 +1399,76 @@
                     </span>
                   </li>
                 </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="LandUseConversion">
+          <h3>land-use conversionchangement d'usage du sol
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#LandUseConversion</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>One hectare of one land use replaced by another: a hypothetical change with its effects, never an observed event.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#convertsFrom">converts from</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#convertsTo">converts to</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#effectOfConversion">effect of</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -2114,6 +2389,9 @@
         <div class="hierarchy">
           <ul class="hierarchy">
             <li>
+              <a href="#affects">affects</a>
+            </li>
+            <li>
               <a href="#alternativeCropClass">alternative crop class</a>
             </li>
             <li>
@@ -2133,6 +2411,15 @@
             </li>
             <li>
               <a href="#contributionTo">contribution to</a>
+            </li>
+            <li>
+              <a href="#convertsFrom">converts from</a>
+            </li>
+            <li>
+              <a href="#convertsTo">converts to</a>
+            </li>
+            <li>
+              <a href="#effectOfConversion">effect of</a>
             </li>
             <li>
               <a href="#explains">explains</a>
@@ -2177,11 +2464,63 @@
               <a href="#stressDriverGroup">stress driver group</a>
             </li>
             <li>
+              <a href="#throughMechanism">through mechanism</a>
+            </li>
+            <li>
               <a href="#usesExportPolicy">uses export policy</a>
             </li>
           </ul>
         </div>
         <h3 id="object-property-definitions">Object Property Definitions</h3>
+        <div class="property entity" id="affects">
+          <h3>affectsconcerne
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#affects</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>What the effect changes: the amount of groundwater, its quality, or the situation of farms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#AffectedMatter">affected matter</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="alternativeCropClass">
           <h3>alternative crop classclasse de culture alternative
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -2507,6 +2846,147 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#SimulatedHead">simulated head</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="convertsFrom">
+          <h3>converts fromusage de départ
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#convertsFrom</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The profile of the land use before the conversion.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#LandUseProfile">lulcw:LandUseProfile</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="convertsTo">
+          <h3>converts tousage d'arrivée
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#convertsTo</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The profile of the land use after the conversion.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#LandUseProfile">lulcw:LandUseProfile</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effectOfConversion">
+          <h3>effect ofeffet de
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectOfConversion</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The conversion the effect belongs to.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -3212,6 +3692,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="throughMechanism">
+          <h3>through mechanismpar le mécanisme
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#throughMechanism</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The physical mechanism behind one part of the balance; absent for the total of a case and for a fact about farms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#Mechanism">lulcw:Mechanism</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="usesExportPolicy">
           <h3>uses export policyutilise la politique d'export
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -3433,6 +3959,236 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="drainageusedagain">
+          <h3>drainage used againdrainage réutilisé
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#drainageReused</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when most of the solution that drains from a soilless greenhouse is collected and used again, false when it is lost to the ground.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,highest">
+          <h3>effect, highesteffet, maximum
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectHigh</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of the effect over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,lowest">
+          <h3>effect, lowesteffet, minimum
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectLow</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of the effect over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,mean">
+          <h3>effect, meaneffet, moyenne
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectMean</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean of the effect over the combinations of assumptions, or the middle of the range when only its ends are known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="unitoftheeffect">
+          <h3>unit of the effectunité de l'effet
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The unit of the three values of the effect, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
               </td>
             </tr>
             <tr>
@@ -3883,6 +4639,52 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofwaterkept">
+          <h3>roof water kepteau de toiture conservée
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#roofWaterKept</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the rain falling on the roof is let into the ground or used instead of pumped water, false when it is led away.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -4666,6 +5468,55 @@
       </div>
       <div class="section" id="functionalproperties">
         <h2>Functional Properties</h2>
+        <div class="property entity" id="affects">
+          <h3>affectsconcerne
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#affects</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>What the effect changes: the amount of groundwater, its quality, or the situation of farms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#AffectedMatter">affected matter</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="alternativeCropClass">
           <h3>alternative crop classclasse de culture alternative
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -5131,6 +5982,377 @@
                   <a href="https://w3id.org/lulcw#SimulatedHead">simulated head</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="convertsFrom">
+          <h3>converts fromusage de départ
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#convertsFrom</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The profile of the land use before the conversion.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#LandUseProfile">lulcw:LandUseProfile</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="convertsTo">
+          <h3>converts tousage d'arrivée
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#convertsTo</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The profile of the land use after the conversion.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#LandUseProfile">lulcw:LandUseProfile</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="drainageusedagain">
+          <h3>drainage used againdrainage réutilisé
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#drainageReused</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when most of the solution that drains from a soilless greenhouse is collected and used again, false when it is lost to the ground.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,highest">
+          <h3>effect, highesteffet, maximum
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectHigh</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of the effect over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,lowest">
+          <h3>effect, lowesteffet, minimum
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectLow</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of the effect over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effect,mean">
+          <h3>effect, meaneffet, moyenne
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectMean</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean of the effect over the combinations of assumptions, or the middle of the range when only its ends are known.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="effectOfConversion">
+          <h3>effect ofeffet de
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectOfConversion</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The conversion the effect belongs to.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#LandUseConversion">land-use conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="unitoftheeffect">
+          <h3>unit of the effectunité de l'effet
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#effectUnit</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The unit of the three values of the effect, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
               </td>
             </tr>
             <tr>
@@ -5874,6 +7096,52 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="roofwaterkept">
+          <h3>roof water kepteau de toiture conservée
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#roofWaterKept</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the rain falling on the roof is let into the ground or used instead of pumped water, false when it is led away.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -6705,6 +7973,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="throughMechanism">
+          <h3>through mechanismpar le mécanisme
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#throughMechanism</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The physical mechanism behind one part of the balance; absent for the total of a case and for a fact about farms.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ConversionEffect">effect of a conversion</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#Mechanism">lulcw:Mechanism</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="usesExportPolicy">
           <h3>uses export policyutilise la politique d'export
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -6996,10 +8310,16 @@
           </h5>
           <ul class="second">
             <li style="margin-left:10px;">
+              <a href="#AffectedMatter">affected matterobjet concerné</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#AssumptionKind">scenario assumption kindtype d'hypothèse de scénario</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#ContributionDirection">contribution directionsens de la contribution</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#ConversionEffect">effect of a conversioneffet d'un changement d'usage</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#CropChangeScenario">crop-change scenarioscénario de changement de culture</a>
@@ -7009,6 +8329,9 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#ExplanationStatement">explanation statementénoncé d'explication</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#LandUseConversion">land-use conversionchangement d'usage du sol</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#ModelRun">model runexécution de modèle</a>
@@ -7060,6 +8383,9 @@
           </h5>
           <ul class="second">
             <li style="margin-left:10px;">
+              <a href="#affects">affectsconcerne</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#alternativeCropClass">alternative crop classclasse de culture alternative</a>
             </li>
             <li style="margin-left:10px;">
@@ -7079,6 +8405,15 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#contributionTo">contribution tocontribution à</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#convertsFrom">converts fromusage de départ</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#convertsTo">converts tousage d'arrivée</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#effectOfConversion">effect ofeffet de</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#explains">explainsexplique</a>
@@ -7123,6 +8458,9 @@
               <a href="#stressDriverGroup">stress driver groupgroupe de forçages de la sollicitation</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#throughMechanism">through mechanismpar le mécanisme</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#usesExportPolicy">uses export policyutilise la politique d'export</a>
             </li>
           </ul>
@@ -7157,7 +8495,19 @@
               <a href="#changedshareoftheirrigatedland">changed share of the irrigated landpart des terres irriguées changée</a>
             </li>
             <li>
+              <a href="#drainageusedagain">drainage used againdrainage réutilisé</a>
+            </li>
+            <li>
               <a href="#drivercontribution(m)">driver contribution (m)contribution du forçage (m)</a>
+            </li>
+            <li>
+              <a href="#effect,highest">effect, highesteffet, maximum</a>
+            </li>
+            <li>
+              <a href="#effect,lowest">effect, lowesteffet, minimum</a>
+            </li>
+            <li>
+              <a href="#effect,mean">effect, meaneffet, moyenne</a>
             </li>
             <li>
               <a href="#evaluationregime">evaluation regimerégime d'évaluation</a>
@@ -7190,6 +8540,9 @@
               <a href="#robustfirstchoice">robust first choicepremier choix robuste</a>
             </li>
             <li>
+              <a href="#roofwaterkept">roof water kepteau de toiture conservée</a>
+            </li>
+            <li>
               <a href="#runidentifier">run identifieridentifiant d'exécution</a>
             </li>
             <li>
@@ -7209,6 +8562,9 @@
             </li>
             <li>
               <a href="#substitutedarea(m)">substituted area (m²)surface substituée (m²)</a>
+            </li>
+            <li>
+              <a href="#unitoftheeffect">unit of the effectunité de l'effet</a>
             </li>
             <li>
               <a href="#waterkept(m/yr)">water kept (m³/yr)eau conservée (m³/an)</a>
@@ -7264,6 +8620,9 @@
               <a href="#across-startstandarddeviation(m)">across-start standard deviation (m)écart-type entre initialisations (m)</a>
             </li>
             <li>
+              <a href="#affects">affectsconcerne</a>
+            </li>
+            <li>
               <a href="#alternativeCropClass">alternative crop classclasse de culture alternative</a>
             </li>
             <li>
@@ -7291,7 +8650,28 @@
               <a href="#contributionTo">contribution tocontribution à</a>
             </li>
             <li>
+              <a href="#convertsFrom">converts fromusage de départ</a>
+            </li>
+            <li>
+              <a href="#convertsTo">converts tousage d'arrivée</a>
+            </li>
+            <li>
+              <a href="#drainageusedagain">drainage used againdrainage réutilisé</a>
+            </li>
+            <li>
               <a href="#drivercontribution(m)">driver contribution (m)contribution du forçage (m)</a>
+            </li>
+            <li>
+              <a href="#effect,highest">effect, highesteffet, maximum</a>
+            </li>
+            <li>
+              <a href="#effect,lowest">effect, lowesteffet, minimum</a>
+            </li>
+            <li>
+              <a href="#effect,mean">effect, meaneffet, moyenne</a>
+            </li>
+            <li>
+              <a href="#effectOfConversion">effect ofeffet de</a>
             </li>
             <li>
               <a href="#evaluationregime">evaluation regimerégime d'évaluation</a>
@@ -7342,6 +8722,9 @@
               <a href="#robustfirstchoice">robust first choicepremier choix robuste</a>
             </li>
             <li>
+              <a href="#roofwaterkept">roof water kepteau de toiture conservée</a>
+            </li>
+            <li>
               <a href="#runidentifier">run identifieridentifiant d'exécution</a>
             </li>
             <li>
@@ -7376,6 +8759,12 @@
             </li>
             <li>
               <a href="#substitutedarea(m)">substituted area (m²)surface substituée (m²)</a>
+            </li>
+            <li>
+              <a href="#throughMechanism">through mechanismpar le mécanisme</a>
+            </li>
+            <li>
+              <a href="#unitoftheeffect">unit of the effectunité de l'effet</a>
             </li>
             <li>
               <a href="#usesExportPolicy">uses export policyutilise la politique d'export</a>
@@ -7433,7 +8822,17 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-xai.ttl</code> (SHA-256 <code>d0ffd48d8e07</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-xai.ttl</code> (SHA-256 <code>cf00a7054f36</code>).</p>
+<div class="property entity" id="AffectedMatterScheme">
+<h3>AffectedMatterScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#AffectedMatterScheme"><code>https://w3id.org/lulcw#AffectedMatterScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">affected matters</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">objets concernés</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:AffectedMatter.</span></li></ul></td></tr>
+</table>
+</div>
 <div class="property entity" id="AssumptionKindScheme">
 <h3>AssumptionKindScheme</h3>
 <table>

@@ -468,6 +468,28 @@
     ]
   },
   {
+    "@id": "https://w3id.org/lulcw#IrrigationMethodScheme",
+    "@type": [
+      "https://schema.org/DefinedTermSet"
+    ],
+    "https://schema.org/description": [
+      {
+        "@language": "en",
+        "@value": "Values of lulcw:IrrigationMethod."
+      }
+    ],
+    "https://schema.org/name": [
+      {
+        "@language": "en",
+        "@value": "irrigation methods"
+      },
+      {
+        "@language": "fr",
+        "@value": "m\u00e9thodes d'irrigation"
+      }
+    ]
+  },
+  {
     "@id": "https://w3id.org/lulcw#PairTypeScheme",
     "@type": [
       "https://schema.org/DefinedTermSet"
@@ -669,7 +691,7 @@
   <body>
     <div id="content">
       <div class="section" id="metadata">
-        <h1>LULC-Water hydrogeology and surface-water moduleModule hydrogéologie et eaux de surface LULC-Waterpositions along the riverpositions le long du cours d'eauassociation typestypes d'associationconfinement statesétats de captivitécover statusesétats de couverturewell-pair typestypes de paires de piézomètresrecord kindsnatures d'enregistrementrestricted water resourcesressources en eau restreintesrestriction levelsniveaux de restrictionstratigraphic relation kindstypes de relation stratigraphiquewater sourcesmilieux de prélèvementwater usesusages de l'eau</h1>
+        <h1>LULC-Water hydrogeology and surface-water moduleModule hydrogéologie et eaux de surface LULC-Waterpositions along the riverpositions le long du cours d'eauassociation typestypes d'associationconfinement statesétats de captivitécover statusesétats de couvertureirrigation methodsméthodes d'irrigationwell-pair typestypes de paires de piézomètresrecord kindsnatures d'enregistrementrestricted water resourcesressources en eau restreintesrestriction levelsniveaux de restrictionstratigraphic relation kindstypes de relation stratigraphiquewater sourcesmilieux de prélèvementwater usesusages de l'eau</h1>
         <h2>Metadata</h2>
         <dl>
           <div>
@@ -696,6 +718,8 @@
                 <li><p>états de captivité</p></li>
                 <li><p>cover statuses</p></li>
                 <li><p>états de couverture</p></li>
+                <li><p>irrigation methods</p></li>
+                <li><p>méthodes d'irrigation</p></li>
                 <li><p>well-pair types</p></li>
                 <li><p>types de paires de piézomètres</p></li>
                 <li><p>record kinds</p></li>
@@ -738,14 +762,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/hydro/0.15.0">https://w3id.org/lulcw/hydro/0.15.0</a>
+              <a href="https://w3id.org/lulcw/hydro/0.16.0">https://w3id.org/lulcw/hydro/0.16.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.15.0</p></dd>
+            <dd><p>0.16.0</p></dd>
           </div>
           <div>
             <dt>
@@ -759,6 +783,7 @@
                 <li><p>Values of lulcw:AssociationType.</p></li>
                 <li><p>Values of lulcw:ConfinementState.</p></li>
                 <li><p>Values of lulcw:CoverStatus.</p></li>
+                <li><p>Values of lulcw:IrrigationMethod.</p></li>
                 <li><p>Values of lulcw:PairType (CQ13).</p></li>
                 <li><p>Values of lulcw:RecordKind.</p></li>
                 <li><p>Values of lulcw:RestrictedResource (CQ9).</p></li>
@@ -832,6 +857,9 @@
                 <li>
                   <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
                 </li>
+                <li>
+                  <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+                </li>
               </ul>
             </dd>
           </div>
@@ -850,6 +878,9 @@
             </li>
             <li>
               <a href="#AnnualAbstractionRecord">annual abstraction record</a>
+            </li>
+            <li>
+              <a href="#ManagedRechargeTest">artificial recharge test</a>
             </li>
             <li>
               <a href="#AssociationType">association type</a>
@@ -931,6 +962,9 @@
               <a href="#Intake">intake</a>
             </li>
             <li>
+              <a href="#IrrigationMethod">irrigation method</a>
+            </li>
+            <li>
               <a href="#ObservationSeries">observation series</a>
             </li>
             <li>
@@ -979,6 +1013,9 @@
             </li>
             <li>
               <a href="#RiverUnitAssociation">river-unit association</a>
+            </li>
+            <li>
+              <a href="#IrrigationMethodShare">share of an irrigation method</a>
             </li>
             <li>
               <a href="#StackLayer">stack layer</a>
@@ -2567,6 +2604,168 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="IrrigationMethod">
+          <h3>irrigation methodméthode d'irrigation
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#IrrigationMethod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A way of bringing irrigation water to the crop, with the share of it the crop uses and the share that returns to the ground.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/2004/02/skos/core#Concept">Concept</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#applicationEfficiency">application efficiency</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#returnShareHigh">share returned to the ground, highest</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#returnShareLow">share returned to the ground, lowest</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#irrigationMethod">has irrigation method</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/hasMember" title="None. Defined in None">Has Member</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <a href="https://w3id.org/lulcw#DripIrrigation">drip irrigation</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#GravityIrrigation">gravity irrigation</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#LocalisedIrrigation">localised irrigation</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#MicroSprinklerIrrigation">micro-sprinkler irrigation</a>
+                  </li>
+                  <li>
+                    <a href="https://w3id.org/lulcw#SprinklerIrrigation">sprinkler irrigation</a>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="IrrigationMethodShare">
+          <h3>share of an irrigation methodpart d'une méthode d'irrigation
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#IrrigationMethodShare</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the irrigated land of one group of farms that is watered by one method, from an agricultural census.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/ns/sosa/Observation">sosa:Observation</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#farmGroup">group of farms</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#irrigationMethod">has irrigation method</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#methodShare">share of the irrigated land</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="KarstAquifer">
           <h3>karst aquiferaquifère karstique
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -2593,6 +2792,77 @@
                   <a href="https://w3id.org/lulcw#HydrogeologicalUnit">hydrogeological unit</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="ManagedRechargeTest">
+          <h3>artificial recharge testessai de recharge artificielle
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#ManagedRechargeTest</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>A documented trial in which surface water was released on purpose to refill an aquifer: where, when, with what water, and what its source says came of it. It is no evidence of a routine operation.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#rechargeSite">site of the test</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#rechargeWater">water released</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#reportedOutcome">reported outcome</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#testPeriod">period of the test</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
               </td>
             </tr>
             <tr>
@@ -4779,6 +5049,9 @@
               <a href="#hasIntake">has intake</a>
             </li>
             <li>
+              <a href="#irrigationMethod">has irrigation method</a>
+            </li>
+            <li>
               <a href="#hasMemberUnit">has member unit</a>
             </li>
             <li>
@@ -4909,6 +5182,9 @@
             </li>
             <li>
               <a href="#sharedUnit">shared unit</a>
+            </li>
+            <li>
+              <a href="#rechargeSite">site of the test</a>
             </li>
             <li>
               <a href="#upperUnit">upper unit</a>
@@ -6533,6 +6809,55 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="irrigationMethod">
+          <h3>has irrigation methoda pour méthode d'irrigation
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#irrigationMethod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The method a share is about.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="layerUnit">
           <h3>layer unitentité du niveau
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -7147,6 +7472,52 @@
                   <a href="https://w3id.org/lulcw#Watercourse">watercourse</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="rechargeSite">
+          <h3>site of the testsite de l'essai
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeSite</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The commune where the water was released.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
               </td>
             </tr>
             <tr>
@@ -8043,7 +8414,7 @@
               <th>
                 <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
               </th>
-              <td><p>Groundwater or surface water, for an abstraction facility or record.</p></td>
+              <td><p>Groundwater or surface water, for an abstraction facility or record, or for the irrigation water a conversion effect assumes.</p></td>
             </tr>
             <tr>
               <th>
@@ -8543,6 +8914,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="applicationefficiency">
+          <h3>application efficiencyefficience d'application
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#applicationEfficiency</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the water applied that the crop uses, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="cellweightvalue">
           <h3>cell weight valuevaleur du poids de la maille
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -8912,6 +9329,52 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="groupoffarms">
+          <h3>group of farmsgroupe d'exploitations
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#farmGroup</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The group of farms of the census the share is about, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
               </td>
             </tr>
             <tr>
@@ -9614,6 +10077,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="shareoftheirrigatedland">
+          <h3>share of the irrigated landpart des terres irriguées
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#methodShare</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the irrigated land of the group watered by the method, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="minimummatchedweeks">
           <h3>minimum matched weeksnombre minimal de semaines appariées
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -10212,6 +10721,190 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="waterreleased">
+          <h3>water releasedeau utilisée
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeWater</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Where the water came from and how it was released, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="reportedoutcome">
+          <h3>reported outcomerésultat rapporté
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#reportedOutcome</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>What the source says came of the test; absent when it says nothing.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="sharereturnedtotheground,highest">
+          <h3>share returned to the ground, highestpart retournée au sol, maximum
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#returnShareHigh</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest assumption for the share of the water applied that goes back to the ground, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="sharereturnedtotheground,lowest">
+          <h3>share returned to the ground, lowestpart retournée au sol, minimum
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#returnShareLow</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest assumption for the share of the water applied that goes back to the ground, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="shallowwellinvestigationdepth(m)">
           <h3>shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -10384,6 +11077,52 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="periodofthetest">
+          <h3>period of the testpériode de l'essai
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#testPeriod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>When the test took place, in the words of its source, which gives no days.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
               </td>
             </tr>
             <tr>
@@ -10953,6 +11692,52 @@
                   <a href="https://w3id.org/lulcw#AlongRiverPosition">position along the river</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="applicationefficiency">
+          <h3>application efficiencyefficience d'application
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#applicationEfficiency</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the water applied that the crop uses, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
               </td>
             </tr>
             <tr>
@@ -11917,6 +12702,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="groupoffarms">
+          <h3>group of farmsgroupe d'exploitations
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#farmGroup</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The group of farms of the census the share is about, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="fractionnearzero">
           <h3>fraction near zeropart proche de zéro
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -12380,6 +13211,55 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="irrigationMethod">
+          <h3>has irrigation methoda pour méthode d'irrigation
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#irrigationMethod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The method a share is about.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
               </td>
             </tr>
             <tr>
@@ -12882,6 +13762,52 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#HeadDifferenceSummary">head-difference summary</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="shareoftheirrigatedland">
+          <h3>share of the irrigated landpart des terres irriguées
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#methodShare</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the irrigated land of the group watered by the method, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethodShare">share of an irrigation method</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -13747,6 +14673,98 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="rechargeSite">
+          <h3>site of the testsite de l'essai
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeSite</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The commune where the water was released.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterreleased">
+          <h3>water releasedeau utilisée
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#rechargeWater</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Where the water came from and how it was released, in words.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="recordKind">
           <h3>has record kinda pour nature d'enregistrement
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -13894,6 +14912,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="reportedoutcome">
+          <h3>reported outcomerésultat rapporté
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#reportedOutcome</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>What the source says came of the test; absent when it says nothing.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="restrictedArea">
           <h3>restricted areacirconscription restreinte
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -13977,6 +15041,98 @@
                   <a href="https://w3id.org/lulcw#RestrictionLevel">restriction level</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="sharereturnedtotheground,highest">
+          <h3>share returned to the ground, highestpart retournée au sol, maximum
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#returnShareHigh</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest assumption for the share of the water applied that goes back to the ground, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="sharereturnedtotheground,lowest">
+          <h3>share returned to the ground, lowestpart retournée au sol, minimum
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#returnShareLow</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest assumption for the share of the water applied that goes back to the ground, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#IrrigationMethod">irrigation method</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
               </td>
             </tr>
             <tr>
@@ -14510,6 +15666,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="periodofthetest">
+          <h3>period of the testpériode de l'essai
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#testPeriod</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>When the test took place, in the words of its source, which gives no days.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#ManagedRechargeTest">artificial recharge test</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/hydro">LULC-Water hydrogeology and surface-water module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="trainingweeks">
           <h3>training weekssemaines de l'apprentissage
             <sup class="sup-fp" title="OWL Functional Property">fp</sup>
@@ -14655,7 +15857,7 @@
               <th>
                 <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
               </th>
-              <td><p>Groundwater or surface water, for an abstraction facility or record.</p></td>
+              <td><p>Groundwater or surface water, for an abstraction facility or record, or for the irrigation water a conversion effect assumes.</p></td>
             </tr>
             <tr>
               <th>
@@ -15101,7 +16303,16 @@
               <a href="#Intake">intakepoint de prélèvement</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#IrrigationMethod">irrigation methodméthode d'irrigation</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#IrrigationMethodShare">share of an irrigation methodpart d'une méthode d'irrigation</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#KarstAquifer">karst aquiferaquifère karstique</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#ManagedRechargeTest">artificial recharge testessai de recharge artificielle</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#MonitoringStation">groundwater-level monitoring stationstation de mesure piézométrique</a>
@@ -15315,6 +16526,9 @@
               <a href="#interveningUnit">intervening unitentité intercalée</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#irrigationMethod">has irrigation methoda pour méthode d'irrigation</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#layerUnit">layer unitentité du niveau</a>
             </li>
             <li style="margin-left:10px;">
@@ -15352,6 +16566,9 @@
             </li>
             <li style="margin-left:10px;">
               <a href="#reachOf">reach oftronçon de</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#rechargeSite">site of the testsite de l'essai</a>
             </li>
             <li style="margin-left:10px;">
               <a href="#recordKind">has record kinda pour nature d'enregistrement</a>
@@ -15454,6 +16671,9 @@
               <a href="#allocationweight">allocation weightpoids de répartition</a>
             </li>
             <li>
+              <a href="#applicationefficiency">application efficiencyefficience d'application</a>
+            </li>
+            <li>
               <a href="#cellweightvalue">cell weight valuevaleur du poids de la maille</a>
             </li>
             <li>
@@ -15494,6 +16714,9 @@
             </li>
             <li>
               <a href="#gaugecode">gauge codecode de la station</a>
+            </li>
+            <li>
+              <a href="#groupoffarms">group of farmsgroupe d'exploitations</a>
             </li>
             <li>
               <a href="#intersectionarea(m)">intersection area (m²)surface de l'intersection (m²)</a>
@@ -15553,6 +16776,9 @@
               <a href="#outcroparea(m)">outcrop area (m²)surface d'affleurement (m²)</a>
             </li>
             <li>
+              <a href="#periodofthetest">period of the testpériode de l'essai</a>
+            </li>
+            <li>
               <a href="#persistence">persistencepersistance</a>
             </li>
             <li>
@@ -15562,10 +16788,22 @@
               <a href="#reachnature">reach naturenature du tronçon</a>
             </li>
             <li>
+              <a href="#reportedoutcome">reported outcomerésultat rapporté</a>
+            </li>
+            <li>
               <a href="#shallow-onlyweeks">shallow-only weekssemaines observées au seul piézomètre superficiel</a>
             </li>
             <li>
               <a href="#shallowwellinvestigationdepth(m)">shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)</a>
+            </li>
+            <li>
+              <a href="#shareoftheirrigatedland">share of the irrigated landpart des terres irriguées</a>
+            </li>
+            <li>
+              <a href="#sharereturnedtotheground,highest">share returned to the ground, highestpart retournée au sol, maximum</a>
+            </li>
+            <li>
+              <a href="#sharereturnedtotheground,lowest">share returned to the ground, lowestpart retournée au sol, minimum</a>
             </li>
             <li>
               <a href="#signeddate">signed datedate de signature</a>
@@ -15578,6 +16816,9 @@
             </li>
             <li>
               <a href="#unresolvedvolume(m)">unresolved volume (m³)volume non attribué (m³)</a>
+            </li>
+            <li>
+              <a href="#waterreleased">water releasedeau utilisée</a>
             </li>
             <li>
               <a href="#zoneradius(m)">zone radius (m)rayon de la zone (m)</a>
@@ -15640,6 +16881,9 @@
             </li>
             <li>
               <a href="#alongRiverPosition">has position along the rivera pour position le long du cours d'eau</a>
+            </li>
+            <li>
+              <a href="#applicationefficiency">application efficiencyefficience d'application</a>
             </li>
             <li>
               <a href="#assessedSetting">assessed settingcontexte évalué</a>
@@ -15720,6 +16964,9 @@
               <a href="#gaugecode">gauge codecode de la station</a>
             </li>
             <li>
+              <a href="#groupoffarms">group of farmsgroupe d'exploitations</a>
+            </li>
+            <li>
               <a href="#hasDischargeSeries">has discharge seriesa pour série de débits</a>
             </li>
             <li>
@@ -15736,6 +16983,9 @@
             </li>
             <li>
               <a href="#intersectionarea(m)">intersection area (m²)surface de l'intersection (m²)</a>
+            </li>
+            <li>
+              <a href="#irrigationMethod">has irrigation methoda pour méthode d'irrigation</a>
             </li>
             <li>
               <a href="#layerUnit">layer unitentité du niveau</a>
@@ -15801,6 +17051,9 @@
               <a href="#pairType">has pair typea pour type de paire</a>
             </li>
             <li>
+              <a href="#periodofthetest">period of the testpériode de l'essai</a>
+            </li>
+            <li>
               <a href="#persistence">persistencepersistance</a>
             </li>
             <li>
@@ -15819,6 +17072,9 @@
               <a href="#reachnature">reach naturenature du tronçon</a>
             </li>
             <li>
+              <a href="#rechargeSite">site of the testsite de l'essai</a>
+            </li>
+            <li>
               <a href="#recordKind">has record kinda pour nature d'enregistrement</a>
             </li>
             <li>
@@ -15826,6 +17082,9 @@
             </li>
             <li>
               <a href="#relationKind">relation kindtype de relation</a>
+            </li>
+            <li>
+              <a href="#reportedoutcome">reported outcomerésultat rapporté</a>
             </li>
             <li>
               <a href="#restrictedArea">restricted areacirconscription restreinte</a>
@@ -15861,6 +17120,15 @@
               <a href="#shallowwellinvestigationdepth(m)">shallow well investigation depth (m)profondeur d'investigation du piézomètre superficiel (m)</a>
             </li>
             <li>
+              <a href="#shareoftheirrigatedland">share of the irrigated landpart des terres irriguées</a>
+            </li>
+            <li>
+              <a href="#sharereturnedtotheground,highest">share returned to the ground, highestpart retournée au sol, maximum</a>
+            </li>
+            <li>
+              <a href="#sharereturnedtotheground,lowest">share returned to the ground, lowestpart retournée au sol, minimum</a>
+            </li>
+            <li>
               <a href="#signeddate">signed datedate de signature</a>
             </li>
             <li>
@@ -15877,6 +17145,9 @@
             </li>
             <li>
               <a href="#waterSource">has water sourcea pour milieu de prélèvement</a>
+            </li>
+            <li>
+              <a href="#waterreleased">water releasedeau utilisée</a>
             </li>
             <li>
               <a href="#weightCell">weighted cellmaille pondérée</a>
@@ -15943,7 +17214,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-hydro.ttl</code> (SHA-256 <code>d69a7268e8c2</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-hydro.ttl</code> (SHA-256 <code>aee5b9f6b1be</code>).</p>
 <div class="property entity" id="AlongRiverPositionScheme">
 <h3>AlongRiverPositionScheme</h3>
 <table>
@@ -16022,6 +17293,16 @@
 <tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">share of days with the water above the measurement reference</span></li></ul></td></tr>
 <tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">part des jours où l&#x27;eau est au-dessus du repère</span></li></ul></td></tr>
 <tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Percentage of the days with a depth to water in a window on which that depth is below zero (the water above the station&#x27;s measurement reference).</span></li></ul></td></tr>
+</table>
+</div>
+<div class="property entity" id="IrrigationMethodScheme">
+<h3>IrrigationMethodScheme</h3>
+<table>
+<tr><th>IRI</th><td><a href="https://w3id.org/lulcw#IrrigationMethodScheme"><code>https://w3id.org/lulcw#IrrigationMethodScheme</code></a></td></tr>
+<tr><th>rdf:type</th><td><ul class="pylodelitlist"><li><a href="http://www.w3.org/2004/02/skos/core#ConceptScheme">skos:ConceptScheme</a></li></ul></td></tr>
+<tr><th>rdfs:label (en)</th><td><ul class="pylodelitlist"><li><span lang="en">irrigation methods</span></li></ul></td></tr>
+<tr><th>rdfs:label (fr)</th><td><ul class="pylodelitlist"><li><span lang="fr">méthodes d&#x27;irrigation</span></li></ul></td></tr>
+<tr><th>skos:definition (en)</th><td><ul class="pylodelitlist"><li><span lang="en">Values of lulcw:IrrigationMethod.</span></li></ul></td></tr>
 </table>
 </div>
 <div class="property entity" id="PairTypeScheme">

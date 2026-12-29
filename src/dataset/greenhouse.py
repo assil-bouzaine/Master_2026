@@ -54,12 +54,25 @@ def olive_parcels(year, towns):
     return g[g["insee"].notna()].reset_index(drop=True)
 
 
-def olive_grove(parcels):
-    """(percolation per soil in mm a year, rain in mm a year), means over the weather cells of the olive parcels, weighted by their area."""
+def cell_weights(parcels):
+    """Area (m²) of the parcels by their weather cell."""
     from src.kg.forcing import grid
     points = gpd.GeoDataFrame({"m2": parcels.area}, geometry=parcels.representative_point(), crs=CRS_L93)
     j = gpd.sjoin_nearest(points, grid()[["cell_id", "geometry"]])
-    weight = j[~j.index.duplicated()].groupby("cell_id")["m2"].sum()
+    return j[~j.index.duplicated()].groupby("cell_id")["m2"].sum()
+
+
+def meteo_france(parcels):
+    """What Météo-France's own soil model (SIM2, variable DRAINC) drains at the same places, in mm a year: the low estimate, beside ours."""
+    w = pd.read_parquet(DATASET_DIR / "forcing_weekly.parquet", columns=["cell_id", "week", "DRAINC"])
+    weight = cell_weights(parcels)
+    w = w[w["week"].dt.year.between(*CC.YEARS) & w["cell_id"].isin(weight.index)]
+    return float((w.groupby("cell_id")["DRAINC"].sum() / (CC.YEARS[1] - CC.YEARS[0] + 1)).reindex(weight.index) @ (weight / weight.sum()))
+
+
+def olive_grove(parcels):
+    """(percolation per soil in mm a year, rain in mm a year), means over the weather cells of the olive parcels, weighted by their area."""
+    weight = cell_weights(parcels)
     w = pd.read_parquet(DATASET_DIR / "forcing_weekly.parquet", columns=["cell_id", "week", "rain", "ETP"])
     w = w[w["week"].dt.year.between(CC.YEARS[0] - 1, CC.YEARS[1]) & w["cell_id"].isin(weight.index)]
     rain, etp = (w.pivot(index="week", columns="cell_id", values=v)[weight.index] for v in ("rain", "ETP"))

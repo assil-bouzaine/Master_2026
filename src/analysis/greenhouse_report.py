@@ -92,7 +92,7 @@ def main():
     lo, hi = f["low"], f["high"]
     figure(s, n, t, towns)
 
-    mean_perc = np.mean(list(perc.values())) * 10
+    mean_perc, low_perc = np.mean(list(perc.values())) * 10, G.meteo_france(parcels) * 10
     case = lambda kind, w, r: s[(s["kind"] == kind) & (s["water"] == w) & (s["roof"] == r)].iloc[0]  # noqa: E731
     wells = s[(s["water"] == "well") & (s["roof"] == "lost")]
     away = s[(s["water"] == "canal") & (s["roof"] == "lost")]
@@ -118,7 +118,7 @@ def main():
     level = u.set_index("land use")["water_level"]
     main_a, far_a = near[G.RADIUS_KM].loc["alluvium"], near[3.0].loc["alluvium"]
     assert main_a["lo"] < 0 < main_a["hi"] and far_a["lo"] > 0 and h.set_index("year")["with_greenhouse"].loc[2020:].eq(0).all() and days.loc[2023:2025].ge(365).all() and \
-        away["high"].max() > mean_perc, "the sentences below no longer fit the numbers"
+        away["high"].max() > mean_perc and all(G.direction(a + mean_perc - low_perc, b + mean_perc - low_perc) == d for a, b, d in zip(s["low"], s["high"], s["direction"])), "the sentences below no longer fit the numbers"
     figures = pd.read_csv(G.FIGURES_CSV, dtype={"page": str})
     titles = {key: d["title"] for key, d in json.loads((RAW / "documents" / "documents.json").read_text()).items()}
     sources = figures.groupby("document", sort=False)["page"].agg(lambda v: ", ".join(dict.fromkeys(v)))
@@ -134,7 +134,7 @@ vulnérabilité sociale des petits agriculteurs ?"* Rule: `docs/analysis_plan_v3
 - **Recharge: what decides is the water source and the roof.** Watered from a well, with its roof water led away, one hectare costs groundwater {k(-wells["high"].max())} to {k(-wells["low"].min())} m³ a year in every case. Watered by a canal, with the roof
   water let into the ground, it gives {k(kept["low"].min())} to {k(kept["high"].max())} m³ more than the grove did. The grove itself lets {min(perc.values()):.0f} to {max(perc.values()):.0f} mm of rain through, out of {rain:.0f}.
 - **Nitrates: this is the worst effect, and no water choice removes it.** A greenhouse washes down {n.loc["soil-grown", "low"]:.0f} to {n.loc["soilless, free drainage", "high"]:.0f} kg of nitrogen per hectare and year, a grove {n.loc["olive grove", "high"]:.0f} at most. Diluting that to the drinking-water limit takes the
-  recharge of {n.loc["soil-grown", "water_low"] / mean_perc:.0f} to {n.loc["soilless, free drainage", "water_high"] / mean_perc:.0f} hectares of olive grove. Collecting and reusing the drainage cuts it by 85 %.
+  recharge of {n.loc["soil-grown", "water_low"] / mean_perc:.0f} to {n.loc["soilless, free drainage", "water_high"] / mean_perc:.0f} hectares of olive grove, or {n.loc["soil-grown", "water_low"] / low_perc:.0f} to {n.loc["soilless, free drainage", "water_high"] / low_perc:.0f} with Météo-France's lower recharge. Collecting and reusing the drainage cuts it by 85 %.
 - **It has already happened in the plain.** At Pia, BRGM measured {lo["pia_discharge_nitrate"]:,.0f} mg/L of nitrate in the water leaving a soilless greenhouse and traced the nitrate of the shallow aquifer there to it (BRGM/RP-52745-FR, 2003). Around Pia as a whole, wastewater was the main source.
 - **Small farmers: more output per hectare, but a price they can hardly pay, and a need for water that is restricted.** In the region's farm-size rule one hectare of greenhouse counts as {ratio:.0f} hectares of olives. Its bare structure costs {price[0]:,.0f} to {price[1]:,.0f} €,
   or {price[0] / SMALL_FARM_EUR:.1f} to {price[1] / SMALL_FARM_EUR:.0f} years of the whole output of a farm at the limit of a "small farm". Groundwater was under restriction all year in 2023, 2024 and 2025; a rain-fed grove does not feel it.
@@ -200,6 +200,8 @@ Part of the growth may be parcels that were not declared before.
 ## What it does not say
 
 - Not counted: energy, plastic waste, pesticides, landscape, markets, subsidies, water rights. The chemistry of the soil can remove part of the nitrate on its way down.
+- **Our recharge is probably too high** (added after the first results). At the same olive parcels Météo-France's own soil model lets {low_perc / 10:.0f} mm through where ours lets {mean_perc / 10:.0f}. With theirs, the rain lost under a roof is smaller and the hectares needed to dilute the nitrate are
+  {mean_perc / low_perc:.1f} times more. No verdict of the first table changes: it shifts every total by about {k(mean_perc - low_perc)} m³.
 - The water and nitrogen of the greenhouses come from Almería and from trade figures, not from farms of the Roussillon.
 - The balance is for one hectare. It says nothing about where in the plain a greenhouse would do most harm.
 

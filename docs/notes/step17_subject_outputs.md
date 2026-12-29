@@ -8,7 +8,7 @@ AGROVOC alignment written by hand (13 rows). Tests: `tests/test_greenhouse.py`, 
 
 **What it shows**
 - **Recharge depends on the water source and on the roof.** With a well and the roof water led away, one hectare costs groundwater 4,300 to 11,600 m³ a year. With a canal and the roof water let into the ground, it gives 4,000 to 7,500 m³ more than the grove.
-- **Nitrate is the worst effect.** 172 to 614 kg of nitrogen a year go down under a greenhouse, 47 at most under a grove. Diluting that takes the recharge of 12 to 43 hectares of olives. Reusing the drainage cuts it by 85 %.
+- **Nitrate is the worst effect.** 172 to 614 kg of nitrogen a year go down under a greenhouse, 47 at most under a grove. Diluting that takes the recharge of 12 to 43 hectares of olives, or 21 to 75 with Météo-France's lower recharge. Reusing the drainage cuts it by 85 %.
 - **It has happened here:** at Pia, BRGM found 1,955 mg/L of nitrate in the water leaving a soilless greenhouse, and the same nitrate in the shallow aquifer beside it.
 - **For a small farmer** one hectare of greenhouse weighs as much as 14 hectares of olives in the region's rule, and its bare structure costs 2.5 to 6 years of a small farm's whole output.
 - **The change itself is not seen in the plain.** Olive land grows (407 to 562 ha since 2015). At most two olive parcels have held a greenhouse, none since 2020.
@@ -17,6 +17,7 @@ AGROVOC alignment written by hand (13 rows). Tests: `tests/test_greenhouse.py`, 
 **What to consider**
 - Water and nitrogen of the greenhouses come from Almería and from trade figures. Nobody measured a farm of the Roussillon.
 - Nitrate does not follow the greenhouses within 1 km of the measured points (the radius chosen beforehand). At 3 km it does, but such a circle holds a whole market-gardening district. We report both and claim nothing.
+- Our soil lets through 126 mm a year under olives, Météo-France's 73. We knew this bias from the zone maps, so the report gives both figures. No verdict changes.
 - The first version of one sentence said that the water reaching the shallow aquifer "changes little". The mean does, the range does not (from nothing at all to more than double), so the sentence was changed.
 - The checklist had said that no source existed on artificial recharge. The water plan, already on our disk, describes two tests. Searching our own documents first would have found it.
 

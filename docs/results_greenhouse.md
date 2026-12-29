@@ -10,7 +10,7 @@ vulnérabilité sociale des petits agriculteurs ?"* Rule: `docs/analysis_plan_v3
 - **Recharge: what decides is the water source and the roof.** Watered from a well, with its roof water led away, one hectare costs groundwater 4,300 to 11,600 m³ a year in every case. Watered by a canal, with the roof
   water let into the ground, it gives 4,000 to 7,500 m³ more than the grove did. The grove itself lets 86 to 159 mm of rain through, out of 555.
 - **Nitrates: this is the worst effect, and no water choice removes it.** A greenhouse washes down 172 to 614 kg of nitrogen per hectare and year, a grove 47 at most. Diluting that to the drinking-water limit takes the
-  recharge of 12 to 43 hectares of olive grove. Collecting and reusing the drainage cuts it by 85 %.
+  recharge of 12 to 43 hectares of olive grove, or 21 to 75 with Météo-France's lower recharge. Collecting and reusing the drainage cuts it by 85 %.
 - **It has already happened in the plain.** At Pia, BRGM measured 1,955 mg/L of nitrate in the water leaving a soilless greenhouse and traced the nitrate of the shallow aquifer there to it (BRGM/RP-52745-FR, 2003). Around Pia as a whole, wastewater was the main source.
 - **Small farmers: more output per hectare, but a price they can hardly pay, and a need for water that is restricted.** In the region's farm-size rule one hectare of greenhouse counts as 14 hectares of olives. Its bare structure costs 250,000 to 600,000 €,
   or 2.5 to 6 years of the whole output of a farm at the limit of a "small farm". Groundwater was under restriction all year in 2023, 2024 and 2025; a rain-fed grove does not feel it.
@@ -99,6 +99,8 @@ Part of the growth may be parcels that were not declared before.
 ## What it does not say
 
 - Not counted: energy, plastic waste, pesticides, landscape, markets, subsidies, water rights. The chemistry of the soil can remove part of the nitrate on its way down.
+- **Our recharge is probably too high** (added after the first results). At the same olive parcels Météo-France's own soil model lets 73 mm through where ours lets 126. With theirs, the rain lost under a roof is smaller and the hectares needed to dilute the nitrate are
+  1.7 times more. No verdict of the first table changes: it shifts every total by about 500 m³.
 - The water and nitrogen of the greenhouses come from Almería and from trade figures, not from farms of the Roussillon.
 - The balance is for one hectare. It says nothing about where in the plain a greenhouse would do most harm.
 

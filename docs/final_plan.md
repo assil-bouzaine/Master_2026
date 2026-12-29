@@ -70,7 +70,7 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 The gate asks for a checklist that links each sentence of the subject to its evidence. It is `docs/gate3_checklist.md`: no line is open.
 
 - **Decided by Assil:** the subject's own example (an olive grove that becomes an intensive greenhouse), drip irrigation and artificial recharge in a small version, in one rebuild of the graph; the AGROVOC gold set dropped; push and merge.
-- **The example, answered** (`docs/results_greenhouse.md`, rule in `docs/analysis_plan_v3.md` §9 item 23): with a well, one hectare costs groundwater 4,300 to 11,600 m³ a year; with a canal and the roof water kept, it gains 4,000 to 7,500. Nitrate is the worst effect: 172 to
+- **The example, answered** (`docs/results_greenhouse.md`, rule in `docs/analysis_plan_v3.md` §9 item 23): with a well and the roof water led away, one hectare costs groundwater 4,300 to 11,600 m³ a year; with a canal and the roof water kept, it gains 4,000 to 7,500. Nitrate is the worst effect: 172 to
   614 kg of nitrogen a year against 47 at most. The change itself is not seen in the plain.
 - **In the graph** (ontology 0.16.0, release of 2026-12-29 16:26 UTC, no violation): CQ19 to CQ21. The frozen model's links did not move: 78 tables compared with the release it was exported from, largest difference 4e-16.
 - **What stays a limit,** with its reason: agricultural drainage (no public map), pastoral conflicts (no document for the plain), artificial recharge as a cause (two tests, no volume), pollution at the measured points (the data cannot show a crop or a greenhouse as the cause).

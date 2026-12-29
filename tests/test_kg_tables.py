@@ -3,9 +3,9 @@
 Run the actual CLI in temporary folders. Read every printed number back, check
 class coverage and LaTeX structure, and compare two builds byte for byte. Small
 changed copies also check that new classes and stale inventory totals are visible.
-No graph is rebuilt and no model is fitted.
+No graph is rebuilt and no model is fitted. Both releases of the paper are checked: v4 and v5.
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python -m tests.test_kg_tables
+    PYTHONIOENCODING=utf-8 .venv/bin/python -m tests.test_kg_tables
 """
 from collections import Counter
 from contextlib import redirect_stderr
@@ -27,8 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 KG = ROOT / "data" / "processed" / "kg"
 SCRATCH = ROOT / "results" / "_agents" / "tmp" / "T18"
 FILES = ("kg_instances.tex", "kg_coverage.tex", "kg_numbers.tex")
-RELATIONS = ("pumping", "pumping_unattributed", "recharge", "recharge_unitwide", "river", "canal", "well_link")
-EXPECTED_GROUPS = (
+RELATIONS = {"v4": ("pumping", "pumping_unattributed", "recharge", "recharge_unitwide", "river", "canal", "well_link"),
+             "v5": ("pumping", "pumping_unattributed", "recharge", "recharge_unitwide", "recharge_leakage", "river", "canal", "well_link")}
+FIRST_GROUPS = (
     ("Hydrogeology", "HydrogeologicalUnit HydrogeologicalUnitGroup MultilayerAquiferSystem "
      "GroundwaterBody AlluvialAquifer KarstAquifer ConfiningUnit ElementaryPolygon StackLayer"),
     ("Monitoring", "Piezometer MonitoringStation ObservationSeries PressureStateSummary"),
@@ -43,6 +44,12 @@ EXPECTED_GROUPS = (
      "ConstraintDecision ExportPolicy Ontology"),
     ("Geometry, time and vocabularies", "Geometry Feature Instant ProperInterval ConceptScheme"),
 )
+ADDED = {"Monitoring": "WellPair HeadDifferenceSummary", "Weather and recharge": "LandCoverClass LandCoverIntersection",
+         "Land use and demand": "RegisteredParcel ParcelZoneOverlap SatelliteIndexObservation Observation"}
+NEW_THEMES = (("Communes and restrictions", "AdministrativeArea RestrictionOrder RestrictionPeriod"),
+              ("Zones, farms and crop changes", "MapSquare RainRechargeBalance AreaAbstractionMean FarmCensusRecord RegionalCropScenario RegionalCropResult "
+               "LandUseProfile LandUseConversion ConversionEffect GreenhouseCoverRecord IrrigationMethodShare ManagedRechargeTest"))
+EXPECTED_GROUPS = {"v4": FIRST_GROUPS, "v5": tuple((t, f"{n} {ADDED.get(t, '')}") for t, n in FIRST_GROUPS) + NEW_THEMES}
 
 
 def _json(name):
@@ -74,7 +81,7 @@ def _core_codes(nodes):
             if record.type == "well" and record.core == True}
 
 
-def _check_instances(text, facts, rules):
+def _check_instances(text, facts, rules, graph):
     classes = facts["instances_by_class"]
     seen, groups, current = [], {}, None
     expected_numbers = []
@@ -100,8 +107,8 @@ def _check_instances(text, facts, rules):
             assert _numbers(cells[2]) == [value]
             expected_numbers.append(value)
     assert Counter(seen) == Counter({name: 1 for name in classes}), Counter(seen)
-    assert list(groups) == [name for name, _ in EXPECTED_GROUPS]
-    for theme, names in EXPECTED_GROUPS:
+    assert list(groups) == [name for name, _ in EXPECTED_GROUPS[graph]]
+    for theme, names in EXPECTED_GROUPS[graph]:
         assert set(groups[theme]) == set(names.split()), theme
         assert groups[theme] == sorted(groups[theme], key=lambda name: (-classes[name], name)), theme
     assert last_rows == ["Facts graph triples", "Triples derived by the rules"]
@@ -111,12 +118,14 @@ def _check_instances(text, facts, rules):
           f"{len(expected_numbers)} numbers equal their JSON sources")
 
 
-def _check_coverage(text, edges_c, edges_d, nodes, inventory, stderr, manifest):
+def _check_coverage(text, edges_c, edges_d, nodes, inventory, stderr, manifest, graph):
     core = _core_codes(nodes)
     rows = _data_rows(text)
-    assert len(rows) == len(RELATIONS)
+    assert len(rows) == len(RELATIONS[graph])
+    toward_wells = set(edges_d.loc[~edges_d["src_type"].eq("aquifer_unit"), "relation"])
+    assert toward_wells == set(RELATIONS[graph]), toward_wells ^ set(RELATIONS[graph])
     expected_numbers, source_differences, checked = [], 0, 0
-    for relation, cells in zip(RELATIONS, rows):
+    for relation, cells in zip(RELATIONS[graph], rows):
         assert len(cells) == 9 and cells[0] == rf"\texttt{{{relation.replace('_', r'\_')}}}", cells
         d_rows = edges_d[edges_d["relation"] == relation]
         d = _edge_counts(d_rows, core)
@@ -161,7 +170,7 @@ def _check_coverage(text, edges_c, edges_d, nodes, inventory, stderr, manifest):
           "differences are printed, with unavailable inventory fields identified")
 
 
-def _check_macros(text, facts, rules, nodes, release):
+def _check_macros(text, facts, rules, nodes, release, edges_d, graph):
     classes = facts["instances_by_class"]
     derived = rules["derived"]
     mechanisms = derived["influences_by_mechanism"]
@@ -180,6 +189,10 @@ def _check_macros(text, facts, rules, nodes, release):
         "nWells": len({record.code for record in nodes.itertuples(index=False) if record.type == "well"}),
         "nCoreWells": len(_core_codes(nodes)),
     }
+    if graph == "v5":
+        relations = Counter(edges_d["relation"])
+        want |= {"nInflLeakage": mechanisms["VerticalLeakage"], "nKgRules": classes["DerivationRule"], "nDMonitorsLinks": relations["monitors"],
+                 "nDOverliesLinks": relations["overlies"]}
     commands = re.findall(r"^\\newcommand\{\\([A-Za-z]+)\}\{\\num\{(\d+)\}\} % (.+)$", text, re.MULTILINE)
     assert len(commands) == len(want) and {name: int(value) for name, value, _ in commands} == want
     assert _numbers(text) == [int(value) for _, value, _ in commands]
@@ -187,21 +200,21 @@ def _check_macros(text, facts, rules, nodes, release):
         path, key = source.split(":", 1)
         assert path in {p.relative_to(ROOT).as_posix() for p in tables.SOURCES.values()} and key
     date = release["released"].split("T")[0]
-    assert (rf"\newcommand{{\kgRelease}}{{{date}}} % data/processed/kg/lulcw_kg_v4_release.json:released (date part)") in text
+    assert (rf"\newcommand{{\kgRelease}}{{{date}}} % data/processed/kg/lulcw_kg_{graph}_release.json:released (date part)") in text
     assert len(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", text)) == len(want) + 1
     print(f"  3. macros: all {len(want)} numbers equal their sources, with source comments and letter-only names; "
           f"release date {date}")
 
 
-def _check_latex(documents, release):
+def _check_latex(documents, release, graph):
     for name, text in documents.items():
         first = text.splitlines()[0]
         assert first.startswith("% Generated by " + tables.COMMAND)
         assert "released: " + release["released"] in first
-        assert "lulcw_kg_v4_release.json" in first
+        assert f"lulcw_kg_{graph}_release.json" in first
         expected_sources = {"kg_instances.tex": ("facts", "rules", "release"),
                             "kg_coverage.tex": ("C", "D", "nodes", "inventory", "release"),
-                            "kg_numbers.tex": ("facts", "rules", "nodes", "release")}[name]
+                            "kg_numbers.tex": ("facts", "rules", "nodes", "release", *(("D",) if graph == "v5" else ()))}[name]
         for source in expected_sources:
             assert tables.SOURCES[source].relative_to(ROOT).as_posix() in first, (name, source)
         body = re.sub(r"(?<!\\)%[^\n]*", "", text)
@@ -228,14 +241,16 @@ def _check_latex(documents, release):
           "all provenance headers name the command, sources and release timestamp")
 
 
-def test_generated_tables():
+def test_generated_tables(graph):
     """Exercise --out in a new process and parse all numbers, not just chosen examples."""
+    print(f" graph {graph}")
+    tables.use(graph)
     started = time.perf_counter()
-    facts = _json("lulcw_kg_v4_summary.json")
-    rules = _json("lulcw_kg_v4_rules_summary.json")
-    release = _json("lulcw_kg_v4_release.json")
-    inventory = _json("inventory_v4_main.json")
-    export = KG / "export_v4_main"
+    facts = _json(f"lulcw_kg_{graph}_summary.json")
+    rules = _json(f"lulcw_kg_{graph}_rules_summary.json")
+    release = _json(f"lulcw_kg_{graph}_release.json")
+    inventory = _json(f"inventory_{graph}_main.json")
+    export = KG / f"export_{graph}_main"
     edges_c, edges_d, nodes = (pd.read_parquet(export / name)
                              for name in ("edges_C.parquet", "edges_D.parquet", "nodes.parquet"))
     SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -243,23 +258,24 @@ def test_generated_tables():
         outputs = []
         for folder in ("first", "second"):
             out = Path(temporary) / folder
-            result = subprocess.run([sys.executable, "paper/tools/kg_tables.py", "--out", str(out)],
+            result = subprocess.run([sys.executable, "paper/tools/kg_tables.py", "--graph", graph, "--out", str(out)],
                                     cwd=ROOT, capture_output=True, text=True)
             assert result.returncode == 0, result.stdout + result.stderr
             assert {p.name for p in out.iterdir()} == set(FILES)
             outputs.append({name: (out / name).read_bytes() for name in FILES})
         assert outputs[0] == outputs[1]
         documents = {name: content.decode("utf-8") for name, content in outputs[0].items()}
-        _check_instances(documents["kg_instances.tex"], facts, rules)
+        _check_instances(documents["kg_instances.tex"], facts, rules, graph)
         _check_coverage(documents["kg_coverage.tex"], edges_c, edges_d, nodes, inventory, result.stderr,
-                        json.loads((KG / "export_v4_main" / "manifest.json").read_text()))
-        _check_macros(documents["kg_numbers.tex"], facts, rules, nodes, release)
-        _check_latex(documents, release)
+                        json.loads((export / "manifest.json").read_text()), graph)
+        _check_macros(documents["kg_numbers.tex"], facts, rules, nodes, release, edges_d, graph)
+        _check_latex(documents, release, graph)
     print(f"  5. two CLI runs into different temporary folders produce identical bytes "
           f"({time.perf_counter() - started:.2f}s including source checks)")
 
 
 def test_class_changes():
+    tables.use("v4")
     facts = _json("lulcw_kg_v4_summary.json")
     rules = _json("lulcw_kg_v4_rules_summary.json")
     release = _json("lulcw_kg_v4_release.json")["released"]
@@ -309,7 +325,8 @@ def test_inventory_changes():
 
 def main():
     started = time.perf_counter()
-    test_generated_tables()
+    for graph in ("v4", "v5"):
+        test_generated_tables(graph)
     test_class_changes()
     test_inventory_changes()
     print(f"test_kg_tables: all checks passed ({time.perf_counter() - started:.2f}s)")

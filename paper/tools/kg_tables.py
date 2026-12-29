@@ -1,12 +1,13 @@
 """Write the paper's KG tables and number commands from the saved graph outputs.
 
 This supports the graph inventory in analysis plan section 14, items 14 and 15.
-Read the v4 facts summary, rules summary, release record, inventory JSON, and
+Read a release's facts summary, rules summary, release record, inventory JSON, and
 the exported arm C and D edges and nodes. Write kg_instances.tex,
 kg_coverage.tex and kg_numbers.tex. Numbers are never typed by hand: they come
 from those files. The release timestamp makes repeated builds identical.
+Two releases are known: v4 (first round) and v5 (final, read with dataset v5c).
 
-    PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/kg_tables.py [--out DIR]
+    PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/kg_tables.py --graph v5 [--out DIR]
 """
 import argparse
 from datetime import datetime
@@ -19,18 +20,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 KG = ROOT / "data" / "processed" / "kg"
 OUT = ROOT / "paper" / "tables"
-COMMAND = "PYTHONIOENCODING=utf-8 PFE_DATASET=v4 .venv/bin/python paper/tools/kg_tables.py"
-SOURCES = {
-    "facts": KG / "lulcw_kg_v4_summary.json",
-    "rules": KG / "lulcw_kg_v4_rules_summary.json",
-    "release": KG / "lulcw_kg_v4_release.json",
-    "inventory": KG / "inventory_v4_main.json",
-    "manifest": KG / "export_v4_main" / "manifest.json",
-    "C": KG / "export_v4_main" / "edges_C.parquet",
-    "D": KG / "export_v4_main" / "edges_D.parquet",
-    "nodes": KG / "export_v4_main" / "nodes.parquet",
-}
-GROUPS = (
+SOURCES = {}
+FIRST_GROUPS = (
     ("Hydrogeology", ("HydrogeologicalUnit", "HydrogeologicalUnitGroup", "MultilayerAquiferSystem",
                       "GroundwaterBody", "AlluvialAquifer", "KarstAquifer", "ConfiningUnit",
                       "ElementaryPolygon", "StackLayer")),
@@ -50,8 +41,35 @@ GROUPS = (
     ("Geometry, time and vocabularies", ("Geometry", "Feature", "Instant", "ProperInterval",
                                         "ConceptScheme")),
 )
-RELATIONS = ("pumping", "pumping_unattributed", "recharge", "recharge_unitwide", "river", "canal",
-             "well_link")
+# What the final graph (ontology 0.16.0) adds, by theme; the last two themes are new
+MORE = {"Monitoring": ("WellPair", "HeadDifferenceSummary"),
+        "Land use and demand": ("RegisteredParcel", "ParcelZoneOverlap", "SatelliteIndexObservation", "Observation"),
+        "Weather and recharge": ("LandCoverClass", "LandCoverIntersection"),
+        "Communes and restrictions": ("AdministrativeArea", "RestrictionOrder", "RestrictionPeriod"),
+        "Zones, farms and crop changes": ("MapSquare", "RainRechargeBalance", "AreaAbstractionMean", "FarmCensusRecord", "RegionalCropScenario",
+                                          "RegionalCropResult", "LandUseProfile", "LandUseConversion", "ConversionEffect", "GreenhouseCoverRecord",
+                                          "IrrigationMethodShare", "ManagedRechargeTest")}
+FIRST_RELATIONS = ("pumping", "pumping_unattributed", "recharge", "recharge_unitwide", "river", "canal", "well_link")
+STRUCTURE = ("monitors", "overlies")  # links to and between units, not from a source to a well: counted as numbers, not in the coverage table
+
+
+def use(graph):
+    """Point the tool at one release: its files, its classes by theme and its relations toward wells."""
+    global COMMAND, GROUPS, RELATIONS
+    COMMAND = f"PYTHONIOENCODING=utf-8 .venv/bin/python paper/tools/kg_tables.py --graph {graph}"
+    export = KG / f"export_{graph}_main"
+    SOURCES.update({"facts": KG / f"lulcw_kg_{graph}_summary.json", "rules": KG / f"lulcw_kg_{graph}_rules_summary.json",
+                    "release": KG / f"lulcw_kg_{graph}_release.json", "inventory": KG / f"inventory_{graph}_main.json",
+                    "manifest": export / "manifest.json", "C": export / "edges_C.parquet", "D": export / "edges_D.parquet",
+                    "nodes": export / "nodes.parquet"})
+    GROUPS, RELATIONS = FIRST_GROUPS, FIRST_RELATIONS
+    if graph != "v4":
+        known = [theme for theme, _ in FIRST_GROUPS]
+        GROUPS = tuple((theme, names + MORE.get(theme, ())) for theme, names in FIRST_GROUPS) + tuple((t, n) for t, n in MORE.items() if t not in known)
+        RELATIONS = FIRST_RELATIONS[:4] + ("recharge_leakage",) + FIRST_RELATIONS[4:]
+
+
+use("v5")
 
 
 def read_sources():
@@ -181,7 +199,7 @@ def instances_table(facts, rules, released):
 
 def coverage_table(counts_c, counts_d, released):
     """Keep eligible and actually constrained edges separate, including zero counts."""
-    unexpected = counts_d.keys() - set(RELATIONS)
+    unexpected = counts_d.keys() - set(RELATIONS) - set(STRUCTURE)
     if unexpected:
         raise ValueError("Arm D relations missing from the table order: " + ", ".join(sorted(unexpected)))
     lines = [header(released, ("C", "D", "nodes", "inventory", "release")).rstrip(),
@@ -207,7 +225,7 @@ def coverage_table(counts_c, counts_d, released):
     return "\n".join(lines) + "\n"
 
 
-def number_macros(facts, rules, nodes, released):
+def number_macros(facts, rules, nodes, released, edges=None):
     """Keep each command next to its exact source key so prose can reuse the same counts."""
     classes = facts["instances_by_class"]
     derived = rules["derived"]
@@ -241,7 +259,11 @@ def number_macros(facts, rules, nodes, released):
         ("nWells", len(wells), "nodes", "type=well: count(distinct code)"),
         ("nCoreWells", len(core), "nodes", "type=well, core=true: count(distinct code)"),
     ]
-    lines = [header(released, ("facts", "rules", "nodes", "release")).rstrip()]
+    if "VerticalLeakage" in mechanisms:
+        entries += [("nInflLeakage", mechanisms["VerticalLeakage"], "rules", "derived.influences_by_mechanism.VerticalLeakage"),
+                    ("nKgRules", classes["DerivationRule"], "facts", "instances_by_class.DerivationRule"),
+                    *((f"nD{name.capitalize()}Links", int(edges["relation"].eq(name).sum()), "D", f"relation={name}: row count") for name in STRUCTURE)]
+    lines = [header(released, ("facts", "rules", "nodes", *(("D",) if any(e[2] == "D" for e in entries) else ()), "release")).rstrip()]
     for name, value, source, key in entries:
         path = SOURCES[source].relative_to(ROOT).as_posix()
         lines.append(rf"\newcommand{{\{name}}}{{{num(value)}}} % {path}:{key}")
@@ -260,7 +282,7 @@ def generate(out=OUT):
     documents = {
         "kg_instances.tex": instances_table(data["facts"], data["rules"], released),
         "kg_coverage.tex": coverage_table(counts_c, counts_d, released),
-        "kg_numbers.tex": number_macros(data["facts"], data["rules"], data["nodes"], released),
+        "kg_numbers.tex": number_macros(data["facts"], data["rules"], data["nodes"], released, data["D"]),
     }
     dropped = data["manifest"].get("dropped_small_cells", {})
     if dropped:
@@ -279,7 +301,9 @@ def generate(out=OUT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=OUT, help="output folder (default: paper/tables)")
+    parser.add_argument("--graph", choices=("v4", "v5"), default="v5", help="v4: the first round; v5: the final release (default)")
     args = parser.parse_args(argv)
+    use(args.graph)
     generate(args.out)
 
 

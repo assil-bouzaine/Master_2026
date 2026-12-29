@@ -103,11 +103,15 @@ def pages(doc):
     return result
 
 
+# The documents of the extraction experiment (Track 2), fixed with its dev/eval split before any model output. The folder also holds
+# documents stored later for other parts of the project: they are not part of the experiment.
+DOCUMENTS = ("brgm-rp-71486-fr", "sierm-frdg243", "sierm-frdg351", "smnpr-fonctionnement-des-nappes")
+
+
 def build_passages():
-    """Return one deterministic passage dict per printed page across documents.json."""
-    index = json.loads((DOCS / "documents.json").read_text(encoding="utf-8"))
+    """Return one deterministic passage dict per printed page of the experiment's four documents."""
     passages = []
-    for doc in sorted(index):
+    for doc in DOCUMENTS:
         doc_pages = list(pages(doc))
         # pdftotext terminates the final PDF page with a form feed, leaving a trailing empty split.
         if doc_pages and doc_pages[-1] == ("?", ""):

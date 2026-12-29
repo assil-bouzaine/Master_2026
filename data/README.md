@@ -713,3 +713,15 @@ Pulled after the tag `final-model-frozen` (commit `e22c883`, tagged at 22:14 loc
   31 have the 4 weeks and one has 3. 78 % of the values (91 % in the last week) are not validated yet.
 - Météo-France revised the rain of 3 frozen weeks (2026-11-08 to 2026-11-22): at most 0.4 mm on average over the cells, 29.5 mm in one cell. The frozen values stay, by rule.
 
+
+### Communes, farm census and official protection zones (2026-12-29; final plan steps 7 and 11)
+
+| Date | Source | Endpoint / URL | Parameters | Output | Rows | Size |
+|---|---|---|---|---|---|---|
+| 2026-12-29 | IGN, ADMIN EXPRESS COG 2020, communes | `https://data.geopf.fr/wfs/ows` (layer `ADMINEXPRESS-COG.2020:commune`) | `python -m src.ingest.communes` | `raw/communes/communes_66_2020.parquet` + `.json` | 226 communes, 4,149 km² | 1.7 MB received |
+| 2026-12-29 | Agreste, RA 2020 by commune (Géoclip) | `https://stats.agriculture.gouv.fr/cartostat/` (`GC_refdata.php`, `GC_indic.php`) | `python -m src.ingest.ra2020_communes` | `raw/agreste/ra2020_communes_fr.json.gz`; `interim/ra2020_communes_66.parquet` | 34,968 communes × 10 indicators; 226 communes kept | 0.75 MB |
+| 2026-12-29 | DREAL and Agence de l'eau Rhône-Méditerranée-Corse, "zones de sauvegarde", 18 March 2024 | `https://www.rhone-mediterranee.eaufrance.fr/sites/sierm/files/content/2024-03/20240318-RMAJ-ZonessauvegardedeBassinRMed.zip` | `python -m src.ingest.protection_zones` | `raw/protection_zones/zones_de_sauvegarde_2024-03-18.zip`; `interim/protection_zones_roussillon.parquet` | 716 zones in the basin, 21 in the Roussillon | 1.3 MB |
+
+- Checks: every commune code of BNPE and VigiEau exists in the 2020 boundaries; the farms of the département add up to 3,227 (published: 3,230); the protection
+  zones cover 113.4 km² (official note: about 114).
+- RA 2020: a farm is counted where its main site is. `secret` = statistical secrecy, `undefined` = the figure does not exist (no farm). Neither means zero.

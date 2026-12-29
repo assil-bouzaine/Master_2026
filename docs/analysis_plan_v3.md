@@ -637,3 +637,29 @@ maps and the weather were read to write it; no head and no score of a land-cover
     - *Outcome of the final arms* (2026-12-27, `docs/results_final_arms_v5c.md`). All three refitted conclusions hold; every class stays
       "undecided". Drought: D vs C +0.010 [−0.143, +0.147] in R1 and +0.059 [+0.006, +0.224] on left-out wells (p 0.22; the interval is on arm C's
       side, the test over the 14 clusters does not confirm it), sign rules against none +0.003 [−0.005, +0.063].
+
+Written on 2026-12-29 (Claude), before any zone is computed. Read to write it: the groundwater plan of the plain (SAGE des nappes du
+Roussillon, PAGD of 13 February 2020), where the declared pumping points sit, and the list and total area of the official protection zones. No recharge
+per place and no pumping-to-recharge ratio had been computed:
+
+19. **Functional water-use zones** (step 7 of `docs/final_plan.md`; the subject's "zone de recharge prioritaire", "zone d'abstraction intensive",
+    "zone de drainage agricole"). Descriptive maps from ontology rules. No model reads them, and the frozen model is not touched.
+    - *Rain recharge.* A soil-water balance per place: the soil receives (1 − F) × rain and loses K(t) × ETP (weather of the SAFRAN cell, land cover as in item 18), with
+      the evaporation formula of the model's bucket; what exceeds the soil's capacity is recharge. No percolation parameter. Capacity 100 mm, and 50
+      and 150 mm as the two alternatives. Mean of the 20 years 2005 to 2024. It is only the rain that falls on the spot: rivers, canals, the karst and
+      the border hills also feed these aquifers, and the maps say so.
+    - *Priority recharge zone.* Squares of 1 km (Lambert-93) of the département inside the plain's box, at least half of which is outcrop of one of the
+      four aquifers (recent alluvium, ancient alluvium, Pliocene, Corbières karst; BD LISA, order 1). A square belongs to the aquifer with the most outcrop in it, and
+      land cover is measured on that outcrop. **A square is a priority zone of its aquifer if its rain recharge is in the upper third of that aquifer's squares.** Per
+      aquifer, because rain on the alluvium does not replace rain on the Pliocene. One third is a choice, the same as for high-demand zones, so the
+      number of zones means nothing; where they are does. An aquifer with fewer than 12 squares gets none.
+    - *Intensive abstraction zone.* By commune, not finer: most declared points sit at the centre of their commune. Communes with at least half of their
+      territory on the outcrop of the four aquifers. **A commune is an intensive abstraction zone if the groundwater declared there (yearly mean 2020 to
+      2024, every use, dataset v5c) exceeds the rain recharge of its own aquifer outcrop.** The plain meaning: more is pumped there than the rain puts back,
+      so the commune lives on water coming from elsewhere. Undeclared wells are not counted, so a commune that does not pass is "not shown", never "not
+      intensive".
+    - *Agricultural drainage zone.* Defined in the ontology and left empty, with the reason, unless a public map of drained fields is found in a short search.
+    - *Confidence.* Confident if the place passes with the three soils, probable if it passes with 100 mm and one other, possible with 100 mm only.
+    - *Outside check, not a validation.* The official protection zones ("zones de sauvegarde", file of 18 March 2024) are compared with the priority zones of the
+      same aquifers: share of the protected outcrop that lies in priority squares, against the share of all the outcrop. They were drawn for drinking water, around well fields and
+      along rivers, so agreement is not expected everywhere; the result is reported either way and changes no rule.

@@ -707,3 +707,10 @@ per commune, the declared pumping per management unit, and the published coeffic
     - *Found while preparing it.* Our graph gives the Pliocene 3.8 Mm³ of farm pumping in 2018; the registration campaign of that year counted 9.6, the gap being mostly in the Têt valley
       (1.1 against 4.2). The rule behind it was measured on recorded boreholes, few of them farm wells. Farm links were "possible" only and outside the main policy, so no result
       changes; but they must not be used for the Pliocene.
+    - *Outcome* (2026-12-29, `docs/results_crop_change.md`). Pliocene +0.9 to +1.5 Mm³ a year, Quaternary +0.4 to +2.3. Robust first choices: Thuir, Saint-Féliu-d'Avall, Saint-Féliu-d'Amont and Millas for
+      the Pliocene; Torreilles, Salses-le-Château, Saint-Féliu-d'Avall and Claira for the Quaternary. The water source decides: a field watered from a well leaves 3,800 to 6,700 m³ per hectare in its
+      aquifer, a canal-watered one little or nothing.
+    - *Added after the first results.* (1) Vines with the winter evaporation of the crop they replace, because FAO-56 (table 12, note 1) warns that its starting coefficients are too low for soils
+      often wetted by rain: the canal-watered field then costs the aquifer below water, the Quaternary total becomes −0.1 to +1.8 and Saint-Féliu-d'Avall is no longer robust there. The same
+      low winter values are in the land cover of item 18, so the recharge under crops is probably too high there as well (limit of the frozen model, not changed). (2) The gain per
+      hectare by commune divides by the larger of the two areas, because the census counts hectares at the farm's office.

@@ -58,6 +58,7 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 6 Freeze and test once | ✅ 2026-12-27: final model `p5_H_D_cover_r1` (arm D with land cover); the other arms refitted with land cover, conclusions unchanged (`docs/results_final_arms_v5c.md`); tag `final-model-frozen` on `e22c883` after the whole test suite; one test on 4 unseen weeks and 32 wells (`docs/results_post_freeze.md`) |
 | Gate 2 | ✅ passed on 2026-12-27 (section below): frozen and tested once. The test shows no gain of the final model over v4 or over the distance graph |
 | 7 Zone maps | 🔄 2026-12-29: rules, tables, map and report done (`docs/results_zones.md`, `docs/analysis_plan_v3.md` §9 item 19). Left: the same zones as ontology classes and rules in the graph, in one release with steps 8 and 11 |
+| 8 Less thirsty crops | ✅ 2026-12-29: `docs/results_crop_change.md`, `docs/analysis_plan_v3.md` §9 item 20. One tenth of the irrigated land changed gives the Pliocene 0.9 to 1.5 Mm³ a year and the Quaternary 0.4 to 2.3; what decides is whether the field was watered from a well. Left: the facts in the graph (CQ16), in the release of steps 7, 8 and 11 |
 | 10 Nitrates, small | ✅ 2026-12-27, brought forward during the last fits at Assil's request (no model reads it): `docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`. 229 points of the plain, 5 in poor state, one of them 120 m deep; by crop the data cannot answer |
 
 ## Gate 2 (2026-12-27)

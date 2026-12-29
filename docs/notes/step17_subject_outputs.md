@@ -1,5 +1,33 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## Where would less thirsty crops help most? (step 8, 2026-12-29)
+
+**What was done**
+- Official evidence first: the groundwater plan (farm pumping per management unit and aquifer in 2010), its management plan of 2019 (wells registered in 2018), the irrigation profile and the irrigated
+  hectares of the 2020 census. All stored with checksums (`src/ingest/documents.py`, `ra2020_irrigation.py`). The borders of the six units exist only as a drawing, so they were read from the map
+  (`src/ingest/management_units.py`): the areas come out within 7 % of the published ones.
+- The rule was committed before any effect was computed (`e435247`, plan v3 §9 item 20). Code `src/dataset/crop_change.py` (a water balance, nothing fitted) and
+  `src/explain/crop_change_heads.py` (the frozen model run forward), tests `tests/test_crop_change.py`, report `docs/results_crop_change.md`, figure `reports/figures/crop_change.png`.
+
+**What it shows**
+- **The water source decides, not the crop alone.** Turning a well-watered orchard into vines leaves about 5,600 m³ per hectare a year in the pumped aquifer. The same orchard watered by a canal gives the aquifer below little or
+  nothing, and may cost it a little, because part of the canal water leaked down.
+- The range is wide because pumping is badly known: farms declare 18 Mm³ a year, the official study estimates 33. Against the need of the crops that is 30 % and 54 % of the irrigation water; the census, which
+  counts hectares, says 31 % to 58 %.
+- The largest gains for the Pliocene are in the Têt valley, but the two units above their official farm share are Agly-Salanque and Aspres-Réart. "Where the most water is" and "where it is most
+  needed" are two different answers, and the report gives both.
+- The frozen model: +0.4 cm at the median well, more than 5 cm at 5 of 33, almost all from pumping less.
+
+**What to consider**
+- **Our graph must not be used to place farm wells.** It gives the Pliocene 3.8 Mm³ of farm pumping in 2018, the registration of that year 9.6. The rule behind it was measured on recorded boreholes, few of them farm
+  wells. The links were "possible" only, outside the main model, so no result changes. This is the first outside test of that part of the graph.
+- A first version said that a canal-watered field "changes almost nothing". It rested on vines evaporating very little in winter, a value FAO itself calls too low for soils often wetted by rain. A second calculation was added
+  and the sentence changed. The same low values are in the land cover of the frozen model: recharge under crops is probably too high there.
+- An official file (the DRAAF profile) gives twice the irrigated hectares of the census. Only its percentages are used.
+
+**In plain words.** Planting vines instead of fruit trees helps an aquifer only if the trees were drinking from it. In the Têt valley many do, so that is where the most water would be saved. We give a range, not one number, because
+about half of the estimated farm pumping is not declared.
+
 ## Zone maps, first half (step 7, 2026-12-29)
 
 **What was done**

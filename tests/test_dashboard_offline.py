@@ -67,7 +67,7 @@ class SnapshotParser(HTMLParser):
 
     def _current_section(self):
         for ident in reversed(self.section_stack):
-            if ident in ("explanations", "case-studies", "benchmark"):
+            if ident in ("explanations", "case-studies", "benchmark", "outputs"):
                 return ident
         return None
 
@@ -296,14 +296,15 @@ def test_console(parsed, store):
                    "periodStart": cq_cards.date_term(date(2023, 7, 1)),
                    "periodEnd": cq_cards.date_term(date(2023, 9, 30))}
         context.update({key: choices[key][code] for key in ("outcrop_zone", "reach_zone", "crop_zone")})
+        context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code])
         for card in cq_cards.CARDS:
             if card.active:
                 for spec in card.queries:
                     rows = cq.ask(store, spec.name, **spec.params(context))
                     same_table(parsed, f'console-{index}-{spec.name}', rows)
                     total += 1
-    assert total == 80
-    print("  3. all 80 frozen query answers and visible cells equal direct cq.ask calls")
+    assert total == 90
+    print("  3. all 90 frozen query answers and visible cells equal direct cq.ask calls")
 
 
 def test_explanations(parsed, store):
@@ -388,6 +389,15 @@ def test_benchmark(parsed):
           "and 2 exact base64 PNGs")
 
 
+def test_outputs(parsed):
+    images = parsed.section_images.get("outputs", [])
+    assert [base64.b64decode(uri.split(",", 1)[1]) for uri in images] == [figure.read_bytes() for _, figure in offline.OUTPUTS] and len(images) == 3
+    text = "".join(parsed.section_text.get("outputs", []))
+    for path, _ in offline.OUTPUTS:
+        assert next(line.lstrip("# ") for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("# ")) in text
+    print("  7. the zone, crop and farm reports are there, each with its exact figure")
+
+
 def main():
     started = perf_counter()
     assert DATASET == "v5", "set PFE_DATASET=v5"
@@ -445,6 +455,7 @@ def main():
             test_explanations(parsed, store)
             test_case_studies(parsed)
             test_benchmark(parsed)
+            test_outputs(parsed)
             print(f'     file: {built["bytes"]:,} bytes ({built["bytes"] / 1024**2:.2f} MiB); '
                   f'build {built["seconds"]:.2f} s; outcrop polygons {metadata["outcrops"]["polygons"]}')
     print(f'test_dashboard_offline: all checks passed in {perf_counter() - started:.1f} s')

@@ -196,15 +196,17 @@ def test_queries_on_fixture(full):
     print("  4. the five queries answer the made-up case, with their unknown and not-applicable answers")
 
 
-def test_released_graph():
+def test_released_graph(s=None):
     from src.analysis.farms_and_uses import competing, signs
     from src.dataset import functional_zones as FZ
     from src.kg import zones as Z
     sq, co, farms, crops, names = Z.tables()
     sq, co = FZ.classify(sq, co)
     co["competing"] = competing(co)
-    s = cq.kg_store()
+    s = s or cq.kg_store()
     got = {k: {} for k in KINDS}
+    for commune in list(names.index[:10]) + ["66021", "66108"]:
+        assert cq.one(s, "cq18_status", commune=iri("commune", commune))["status"] in ("supported", "partial", "unknown")
     for r in cq.ask(s, "cq17_zones"):
         got[next(k for k, v in KINDS.items() if str(v) == r["kind"])][cq.local(r["place"])] = cq.local(r["confidence"])
     for kind, table, key in (("priority", sq, "square"), ("intensive", co, "insee"), ("competing", co, "insee")):
@@ -221,6 +223,8 @@ def test_released_graph():
         assert rows["commune"].map(cq.local).tolist() == t["insee"].tolist() and np.allclose(rows[["lowM3Yr", "waterGainM3Yr", "highM3Yr"]], t[["low", "mean", "high"]], rtol=0, atol=0)
         assert rows["direction"].tolist() == t["class"].tolist() and rows["robustFirstChoice"].tolist() == t["robust"].tolist()
         print(f"     {name}: first choices {', '.join(rows.loc[rows['robustFirstChoice'], 'name'])}")
+    for kind in KINDS.values():
+        assert cq.one(s, "cq17_status", kind=kind)["status"] == "partial"
     d = cq.one(s, "cq17_status", kind=L.AgriculturalDrainage)
     assert d["status"] == "unknown" and "No public map" in d["reason"]
     print(f"  5. released graph = pandas: {', '.join(f'{len(v)} {k}' for k, v in got.items())}, {len(state)} farm signs, {len(crops)} crop results; drainage unknown")

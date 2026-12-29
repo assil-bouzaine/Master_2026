@@ -17,5 +17,8 @@ Open a page in a browser and print it: it fits one A4 page and needs no network.
 **What the forecast says.** 18 of the 31 wells with a recent measurement and a class are forecast low or very low in March 2027 (11 are low in December): all 5 of the Corbières karst, 8 of 20 in the Pliocene. S107 has
 not been measured since June 2025 and is left out of every count (the message of commit `4db3212` counted it: 19 of 32).
 
+**Two limits of the reliability figures** (79 % of the low months caught, 17 % of the warnings wrong). The past forecasts saw pumping volumes that were published only later; this one sees estimates for 2026, so it may do a
+little worse. And the months from 2020 to April 2022 also served to choose the version of the forecasting model, so they are not a fully independent test; on the months from May 2022 only, the figures are 82 % and 15 %.
+
 **The check, once, after 14 March 2027.** With a new pull whose levels reach that week: `python -m src.explain.warning_forecast check` (environment in its docstring). It gives the error against the benchmark, the share of
 levels inside the bars, and the low months caught, missed and wrongly announced. It was written and tested on made-up levels before the outcome was known.

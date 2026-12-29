@@ -1831,6 +1831,14 @@ def test_data_cq13(store):
     print(f"  20. data: CQ13 {len(got)} pair-window rows (17 pairs x 3 windows) = head_pairs_v5.parquet")
 
 
+def test_data_zones(store):
+    """CQ16 by commune, CQ17 and CQ18: the released graph against the pandas tables (the fixture and the reasoner are in tests/test_zones_kg.py)."""
+    if DATASET != "v5":
+        return
+    from tests.test_zones_kg import test_released_graph
+    test_released_graph(store)
+
+
 def main():
     s, u, g = fixture_store()
     test_cq1_fixture(s)
@@ -1861,6 +1869,7 @@ def main():
         test_data_cq15(store, facts)
         test_data_cq09(store)
         test_data_cq13(store)
+        test_data_zones(store)
     else:
         print("  12-17. skipped: run src.kg.build_kg and src.kg.apply_rules first")
     print("test_cq: all checks passed")

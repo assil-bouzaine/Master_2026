@@ -51,6 +51,8 @@ Follow `docs/final_plan.md` (status table current). Phase 3: steps 7 to 11 are d
 
 - **Graph:** release of 2026-12-29 (ontology 0.15.0), no violation. The frozen model's links did not move (75 tables compared with `data/processed/kg/archive_v5_release_2026-12-26/`, largest difference 3e-16). Logs in
   `results/_kg_rebuild_2026-12-29/`.
+- **Tests after the release (2026-12-29):** the 30 modules that read the graph, the ontology or the dashboards pass (`test_kg` needed one change: the graph now holds 96 communes, of which only the wells' 43 are covered by the
+  restriction history). The other modules were not run again since 2026-12-27; the full run is step 13.
 - **After a push:** run the pitfall scan (`python -m src.kg.oops_scan`). It sends the ontology to a public service, so it waits until version 0.15.0 is public. The last scan is of 2026-12-03.
 - **Warning sheets:** `docs/warning_sheet/README.md`. **After 14 March 2027:** new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file is never written again.
 - **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time; no fits on the laptop.

@@ -62,8 +62,18 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 9 Warning sheet | ✅ 2026-12-29: `docs/warning_sheet/` (FR and EN, two wells), `docs/analysis_plan_v3.md` §9 item 22. A real forecast to mid-March 2027, stored before the outcome; one sheet gives a cause, the other says that the model does not know; to be checked once after 2027-03-14 |
 | 11 Farms and uses, small | ✅ 2026-12-29: `docs/results_farms_and_uses.md`, `docs/analysis_plan_v3.md` §9 item 21. Groundwater restricted every year since 2016; 8 communes where drinking water and farming draw on the same short resource; no commune with both small farms and heavy irrigation; replacing fruit trees by vines costs about 8,700 € of output per hectare |
 | 12 AGROVOC score | ❌ dropped by Assil on 2026-12-29: the gold set stays empty, the stored answers stay unscored and are used nowhere. The matching measured on EuroCrops (`docs/alignment_hcat_v5.md`) is the reported result |
-| Gate 3 | 🔄 `docs/gate3_checklist.md`, decided by Assil on 2026-12-29: the olive grove that becomes a greenhouse, drip irrigation and artificial recharge in a small version (`docs/analysis_plan_v3.md` §9 item 23), then the gate closes |
+| Gate 3 | ✅ closed on 2026-12-29 (section below): decided by Assil, every sentence of the subject has its evidence or its reason in `docs/gate3_checklist.md` |
 | 10 Nitrates, small | ✅ 2026-12-27, brought forward during the last fits at Assil's request (no model reads it): `docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`. 229 points of the plain, 5 in poor state, one of them 120 m deep; by crop the data cannot answer |
+
+## Gate 3 (2026-12-29)
+
+The gate asks for a checklist that links each sentence of the subject to its evidence. It is `docs/gate3_checklist.md`: no line is open.
+
+- **Decided by Assil:** the subject's own example (an olive grove that becomes an intensive greenhouse), drip irrigation and artificial recharge in a small version, in one rebuild of the graph; the AGROVOC gold set dropped; push and merge.
+- **The example, answered** (`docs/results_greenhouse.md`, rule in `docs/analysis_plan_v3.md` §9 item 23): with a well, one hectare costs groundwater 4,300 to 11,600 m³ a year; with a canal and the roof water kept, it gains 4,000 to 7,500. Nitrate is the worst effect: 172 to
+  614 kg of nitrogen a year against 47 at most. The change itself is not seen in the plain.
+- **In the graph** (ontology 0.16.0, release of 2026-12-29 16:26 UTC, no violation): CQ19 to CQ21. The frozen model's links did not move: 78 tables compared with the release it was exported from, largest difference 4e-16.
+- **What stays a limit,** with its reason: agricultural drainage (no public map), pastoral conflicts (no document for the plain), artificial recharge as a cause (two tests, no volume), pollution at the measured points (the data cannot show a crop or a greenhouse as the cause).
 
 ## Gate 2 (2026-12-27)
 

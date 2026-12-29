@@ -7,8 +7,8 @@ right for the right reasons, and explain its answers in the words of the ontolog
 
 ## What we found
 
-- **Accuracy:** the knowledge does not make the simulation more accurate ([final comparison](docs/results_final_arms_v5c.md), [weeks nobody had seen](docs/results_post_freeze.md)).
-- **Reasons:** on synthetic aquifers where the truth is known, links from the graph recover the effect of pumping better than links by distance in 30 worlds of 30 ([twin](docs/results_twin_v5.md)). Rules on the direction of an effect cost no accuracy.
+- **Accuracy:** no comparison shows that the knowledge makes the simulation more accurate ([final comparison](docs/results_final_arms_v5c.md), [weeks nobody had seen](docs/results_post_freeze.md)).
+- **Reasons:** on synthetic aquifers where the truth is known, links from the graph recover the effect of pumping better than links by distance in 30 worlds of 30 ([twin](docs/results_twin_v5.md)). Rules on the direction of an effect cost no accuracy that we can measure; without them, the model often gets a direction wrong ([signs](docs/rq2_signs_v5.md)).
 - **Explanations:** they follow the model's own computation, and they exposed a shortcut where the ontology left a direction open ([benchmark](docs/xai_benchmark_v5.md), [case studies](docs/case_studies_v5/README.md)).
 - **Questions of the plain:** [zones](docs/results_zones.md), [less thirsty crops](docs/results_crop_change.md), [farms and competing uses](docs/results_farms_and_uses.md), [nitrates](docs/results_nitrates.md),
   [olive grove to greenhouse](docs/results_greenhouse.md), [a drought warning sheet](docs/warning_sheet/README.md).

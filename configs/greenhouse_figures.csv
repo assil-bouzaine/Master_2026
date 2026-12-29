@@ -1,0 +1,34 @@
+key,low,high,unit,document,page,quote,note
+olive_dose_base,20,30,kg N/ha/yr,occitanie-azote-2025-arboriculture,3,Olivier à partir de la 4ème 2 à 8 t/ha 20 à 30 10,base of the dose; 10 kg are added per tonne of olives
+olive_dose_per_tonne,10,10,kg N/t,occitanie-azote-2025-arboriculture,3,Olivier à partir de la 4ème 2 à 8 t/ha 20 à 30 10,last figure of the row
+olive_yield,1.7,1.7,t/ha,occitanie-azote-2025-rendements,5,Olive 18 16 19 17 18 19,"quintals per hectare, mean 2019 to 2023; columns Lot, Lozère, Hautes-Pyrénées, Pyrénées-Orientales, Tarn, Tarn-et-Garonne"
+tomato_shelter_dose_max,750,750,kg N/ha/crop,occitanie-azote-2025-maraichage,4,Tomate sous abri 750,regional maximum for one tomato crop under shelter
+crop_et,170,371,mm/crop,cajamar-orgaz-2005,1,which ranged from 170 to 371 mm,"evapotranspiration of melon, green beans, watermelon and pepper, unheated plastic greenhouse, lysimeters, Almería"
+soil_drainage,58,122,mm/crop,cajamar-ual-pepper-soil,2,"volumes from MMM and CM were, respectively, 58 and 122 mm","pepper in soil, low with careful management, high with usual practice"
+soil_drainage_tomato,126,126,mm/crop,cajamar-ual-tomato-soil,1,"se obtuvieron 50, 23 y 43 mm de drenaje","tomato in soil with its disinfection: 50 + 23 + 43 mm, then 10 mm to the end of the crop"
+soil_nitrogen_leached,86,203,kg N/ha/crop,cajamar-ual-pepper-soil,2,"respectively, 86 and 203 kg N ha-1","same crops as soil_drainage; the tomato sequence lost 45 + 24 + 38 + 25 = 132 kg, inside this range"
+soilless_tomato_applied,316,316,mm/crop,cajamar-ual-soilless-leaching,1,76 mm of drainage from 316 mm of irrigation,"tomato on rockwool, 6 March to 6 July 2005"
+soilless_tomato_drained,76,76,mm/crop,cajamar-ual-soilless-leaching,1,76 mm of drainage from 316 mm of irrigation,
+soilless_pepper_applied,526,526,mm/crop,cajamar-ual-soilless-leaching,1,"201 mm of drainage, from 526 mm of irrigation","pepper on perlite, 21 July 2004 to 6 January 2005, before the tomato"
+soilless_pepper_drained,201,201,mm/crop,cajamar-ual-soilless-leaching,1,"201 mm of drainage, from 526 mm of irrigation",
+soilless_nitrogen_tomato,162,162,kg N/ha/crop,cajamar-ual-soilless-leaching,1,Tomato grown in rockwool: 162 kg,nitrogen in the drainage
+soilless_nitrogen_pepper,452,452,kg N/ha/crop,cajamar-ual-soilless-leaching,1,Pepper grown in perlite: 452 kg,nitrogen in the drainage
+soilless_nitrogen_year_low,247,247,kg N/ha/yr,openalex-thompson-2013,1,"The amounts of N leached were 178, 69 and 145 kg N ha−1",spring crop of 2005 and autumn-winter crop of 2005: 178 + 69
+soilless_heated_applied,1000,1000,mm/yr,reussir-2024-serres-energies,1,Eau : 10 000 m³/ha en situation de recyclage de solution nutritive,"heated tomato crop that reuses its drainage, figure of the CTIFL"
+drainage_reused,0.85,0.85,share,reussir-2016-gestion-eau,1,celui-ci n’est plus que de 142 kg si 85 % du drainage est recyclé,"a supplier's figure: 945 kg of nitrogen a year without reuse, 142 with 85 % reused"
+lettuce_shelter_dose_max,110,110,kg N/ha/crop,occitanie-azote-2025-maraichage,4,Laitue plein champ 110 SICA CENTREX – CA66 et sous abri,"regional maximum for one lettuce crop, in the open or under shelter"
+soilless_nitrogen_applied_tomato,555,555,kg N/ha/crop,cajamar-ual-soilless-leaching,1,"lost in drainage, from 555 kg N applied ha-1",nitrogen given to the tomato crop
+soilless_nitrogen_applied_pepper,950,950,kg N/ha/crop,cajamar-ual-soilless-leaching,1,"lost in drainage, from 950 kg N applied ha-1",nitrogen given to the pepper crop
+size_weight_olive,3.5,3.5,equivalent ha,sdrea-occitanie-equivalences,1,"Vergers : Oliviers 3,5",official farm-size rule of the region
+size_weight_greenhouse,50,50,equivalent ha,sdrea-occitanie-equivalences,1,"abris hauts, champignons cultivés 50",vegetables in greenhouses and high tunnels
+structure_price,25,60,EUR/m2,reussir-2019-structures,1,"(25-30 €/m² contre 55-60 €/m² en serre verre, hors équipements)","bare structure: inflated double plastic, then glass; heating, irrigation and land are extra"
+greenhouse_farms,235,235,farms,draaf-occitanie-profil-irrigation-66-2024,8,235 exploitations produisent des légumes sous serres,"Pyrénées-Orientales, census 2020"
+heated_greenhouse_farms,62,62,farms,draaf-occitanie-profil-irrigation-66-2024,8,(dont 62 avec serres chauffées),among them
+pia_discharge_nitrate,1955,1955,mg NO3/L,brgm-rp-52745-fr,25,Outre les fortes teneurs en nitrate (1955 mg/l),water leaving a soilless greenhouse at Pia
+pia_shallow_aquifer,,,,brgm-rp-52745-fr,5,la nappe alluviale est fortement affectée par les rejets en nitrate d'origine minérale des serres,traced with nitrogen and boron isotopes; wastewater explains most of the nitrate of the area
+nitrate_under_greenhouses,,,,sage-nappes-roussillon-pagd-2020,53,la présence de pollution diffuse par les nitrates (en particulier pour les activités sous serres),official water plan
+no_return_with_drip,,,,sage-nappes-roussillon-pagd-2020,53,Ce retour ne semble pas exister dans le cas de l’irrigation avec les systèmes du goutte-à-goutte et de la micro-aspersion,official water plan
+recharge_test_boules,,,,sage-nappes-roussillon-pagd-2020,150,Le SMNPR* a mené une première expérimentation au cours de l’hiver 2016-2017 avec les lâchers d’eau du canal de Perpignan dans le Boulès,"result given as positive: levels rose, quality not degraded"
+recharge_test_bouleternere,,,,sage-nappes-roussillon-pagd-2020,150,"ont incité à lancer une seconde expérimentation plus en amont, au niveau de Bouleternère, fin 2018",no result in the plan of 2020
+recharge_practice,,,,sage-nappes-roussillon-pagd-2020,150,"sont utilisés de manière ponctuelle et empirique, sans indicateur d’efficacité",artificial recharge in the plain
+recharge_volumes_unknown,,,,pgre-nappes-pliocene-roussillon,81,aucune quantification ne peut être réalisée concernant les volumes en jeux,management plan of 2019

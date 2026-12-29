@@ -17,5 +17,5 @@ def make_session() -> requests.Session:
     )
     s = requests.Session()
     s.mount("https://", HTTPAdapter(max_retries=retry))
-    s.headers["User-Agent"] = "SAVE-Water-PFE/0.1 (research; ISAMM)"
+    s.headers["User-Agent"] = "research-client/1.0"
     return s

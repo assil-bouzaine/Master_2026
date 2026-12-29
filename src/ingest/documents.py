@@ -2,6 +2,7 @@
 final plan's steps 7 and 8 (official volumes and maps of the groundwater plan, irrigation methods), kept as dated local copies so that every curated statement points at the exact file it was read from.
 
     python -m src.ingest.documents      # downloads the missing ones; later runs only check them
+    python -m src.ingest.documents KEY ...   # only these
 
 Each document is stored once under data/raw/documents/<key>.<pdf|html> with its URL, retrieval date,
 size and md5 in documents.json. The statements taken from them live in configs/exchange_evidence.csv,
@@ -17,12 +18,14 @@ recorded with the date of that fetch and a note; a copy that differs from the so
 """
 import hashlib
 import json
+import sys
 from datetime import date
 
 from src.config import RAW
 from src.web import TIMEOUT, make_session
 
 OUT = RAW / "documents"
+DREAL = "https://www.occitanie.developpement-durable.gouv.fr/IMG/pdf"
 DOCS = {
     "brgm-rp-71486-fr": {
         "url": "https://infoterre.brgm.fr/rapports/RP-71486-FR.pdf",
@@ -66,6 +69,52 @@ DOCS = {
         "title": "DRAAF Occitanie (Sriset), Plan Agriculture Climat Méditerranée, Département des Pyrénées-Orientales, "
                  "contexte agricole, working document, August 2024. Its 2020 hectares are about twice the census's; only its "
                  "percentages are used."},
+    # plan v3 §9 item 23: greenhouses, nitrogen, artificial recharge (the figures and quotes read from them: configs/greenhouse_figures.csv)
+    "occitanie-azote-2025-arboriculture": {
+        "url": f"{DREAL}/10_occ_arbo_2025_vf.pdf",
+        "title": "Région Occitanie, arrêté du 21 mars 2025 établissant le référentiel régional de mise en œuvre de l'équilibre de la fertilisation azotée, annexe 10, Arboriculture."},
+    "occitanie-azote-2025-maraichage": {
+        "url": f"{DREAL}/11_occ_maraichage_2025_vf.pdf",
+        "title": "Région Occitanie, arrêté du 21 mars 2025 (référentiel régional azote), annexe 11, Maraîchage."},
+    "occitanie-azote-2025-rendements": {
+        "url": f"{DREAL}/g_rendements_2025_vf.pdf",
+        "title": "Région Occitanie, arrêté du 21 mars 2025 (référentiel régional azote), annexe G, Rendements de référence."},
+    "brgm-rp-52745-fr": {
+        "url": f"{DREAL}/6-5-crao_annexe3_expertise_brgm_origine_nitrates_rp-52745-fr-1-1.pdf",
+        "title": "Ladouche B., Duvail C., Marchal J.P., Le Strat P., Chéry L. (2003). Détermination de l'origine des nitrates dans l'aquifère du Roussillon par le traçage isotopique des sources d'azote "
+                 "(commune de Pia, Pyrénées-Orientales). BRGM/RP-52745-FR."},
+    "sdrea-occitanie-equivalences": {
+        "url": "https://tarn-et-garonne.gouv.fr/contenu/telechargement/33854/226224/file/ann_1_coeff_equivalence.pdf",
+        "title": "Région Occitanie, schéma directeur régional des exploitations agricoles, annexe 1, Tableau des équivalences par types de production."},
+    "cajamar-ual-soilless-leaching": {
+        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/nitrate-leaching-losses-from-a-recently.pdf",
+        "title": "Thompson R.B., Granados M.R., Gázquez J.C. et al. Nitrate leaching losses from a recently developed intensive horticultural system in a previously disadvantaged region. Poster, Universidad de "
+                 "Almería and Cajamar (crops of 2003 to 2005)."},
+    "cajamar-ual-pepper-soil": {
+        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/reducing-nitrate-leaching-with-a-simple.pdf",
+        "title": "Granados M.R., Thompson R.B., Fernández M.D. et al. Reducing nitrate leaching with a simple model for nitrogen and irrigation management of fertigated vegetable crops. Conference paper, Cajamar "
+                 "(crop of 2006-2007); journal version doi:10.1016/j.agwat.2012.12.014."},
+    "cajamar-ual-tomato-soil": {
+        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/perdida-de-nitratos-por-lixiviacion.pdf",
+        "title": "Granados García M.R., Thompson R.B., Fernández M.D., Gallardo M., Gázquez J.C. Pérdida de nitratos por lixiviación de un cultivo de tomate en suelo bajo condiciones de invernadero. Conference paper, "
+                 "Cajamar (crops of 2004-2005)."},
+    "reussir-2024-serres-energies": {
+        "url": "https://www.reussir.fr/fruits-legumes/tomate-peut-on-concevoir-des-serres-sans-energies-fossiles", "kind": "html",
+        "title": "Réussir Fruits et Légumes, 'Tomate : peut-on concevoir des serres sans énergies fossiles ?', 6 June 2024 (figures of the CTIFL)."},
+    "reussir-2016-gestion-eau": {
+        "url": "https://www.reussir.fr/fruits-legumes/pour-une-gestion-durable-de-leau", "kind": "html",
+        "title": "Réussir Fruits et Légumes, 'Pour une gestion durable de l'eau', 30 November 2016 (figures of a supplier of growing media)."},
+    "reussir-2019-structures": {
+        "url": "https://www.reussir.fr/fruits-legumes/dossier-serre-les-structures-evoluent", "kind": "html",
+        "title": "Réussir Fruits et Légumes, 'Dossier Serre : les structures évoluent', 31 May 2019."},
+    "cajamar-orgaz-2005": {
+        "url": "https://publicacionescajamar.es/series-tematicas/centros-experimentales-las-palmerillas/evapotranspiration-of-horticultural-crops-in-an-unheated-plastic-greenhouse/", "kind": "html",
+        "title": "Orgaz F., Fernández M.D., Bonachela S., Gallardo M., Fereres E. (2005). Evapotranspiration of horticultural crops in an unheated plastic greenhouse. Agricultural Water Management 72, "
+                 "doi:10.1016/j.agwat.2004.09.010 (abstract, publisher's page of the Cajamar station)."},
+    "openalex-thompson-2013": {
+        "url": "https://api.openalex.org/works/doi:10.1016/j.scienta.2012.11.018", "kind": "json",
+        "title": "Thompson R.B., Gallardo M., Rodríguez J.S., Sánchez J.A., Magán J.J. (2013). Effect of N uptake concentration on nitrate leaching from tomato grown in free-draining soilless culture under "
+                 "Mediterranean conditions. Scientia Horticulturae 150, doi:10.1016/j.scienta.2012.11.018 (abstract, OpenAlex record)."},
 }
 
 
@@ -74,6 +123,8 @@ def fetch(session, key, d, kind):
     r.raise_for_status()
     if kind == "pdf":
         assert r.content[:5] == b"%PDF-", f"{key}: not a PDF"
+    elif kind == "json":
+        assert r.json().get("abstract_inverted_index"), f"{key}: a record without an abstract"
     else:
         assert b"<html" in r.content[:2000].lower(), f"{key}: not an HTML page"
     return r.content
@@ -118,10 +169,10 @@ def main(out=OUT, docs=DOCS, session=None):
         if "md5" in log[key]:
             assert log[key]["md5"] == md5, f"{key}: the stored copy changed"
         log[key].update(bytes=f.stat().st_size, md5=md5)
+        save_index()                                   # at once: a later failure must not leave an entry without its checksum
         print(f"{key}: {f.stat().st_size:,} bytes, md5 {md5}")
-    save_index()
     return log
 
 
 if __name__ == "__main__":
-    main()
+    main(docs={k: DOCS[k] for k in sys.argv[1:]} or DOCS)

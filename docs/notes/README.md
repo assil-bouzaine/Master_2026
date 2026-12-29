@@ -38,7 +38,7 @@ explains the whole project with pictures (open it in a browser).
 | 14 | Phase 4: the arms on dataset v4 (378 fits), the black box on D's edges, the pre-specified report | done 2026-11-25 (`docs/results_arms_v4.md`; facts act like name tags, structure undecided, hard signs cost no accuracy); tag `phase4-v1-frozen` | [step14_phase4.md](step14_phase4.md) |
 | 15 | Phase 5 on v4: contributions as explanations, chains, statements, faithfulness | code and tests done; v5 explanations come in R5 | [step15_explanations.md](step15_explanations.md) |
 | 16 | v5: the Gemini Neon review (`docs/v5_plan.md`, R0–R7): dataset v5, ontology 1.0, Hybrid-GNN v2 | in progress (R0 done; R1 waits for Sentinel-2; bug audit of 2026-11-26 checked and fixed) | [step16_v5.md](step16_v5.md) |
-| 17 | The subject's missing outputs (Phase 3 of `docs/final_plan.md`) | started early: nitrates described, 2026-12-27 | [step17_subject_outputs.md](step17_subject_outputs.md) |
+| 17 | The subject's missing outputs (Phase 3 of `docs/final_plan.md`) | nitrates 2026-12-27; zone maps, less thirsty crops, farms and uses, warning sheet 2026-12-29; the AGROVOC score waits for the gold set | [step17_subject_outputs.md](step17_subject_outputs.md) |
 
 Steps 2–3 of the roadmap (reading/literature) are not part of this rebuild.
 

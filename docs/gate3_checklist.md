@@ -52,7 +52,7 @@ Written on 2026-12-29 for Gate 3 of `docs/final_plan.md` ("a checklist links eac
 
 ## What is still open
 
-1. **The olive grove that becomes a greenhouse.** It is the subject's own example, and an examiner will look for it. A small version is possible with what we have: greenhouses are mapped by the IGN (BD TOPO), the soil-water balance gives the recharge
+1. **The olive grove that becomes a greenhouse.** It is the subject's own example, and an examiner will look for it. A small version is possible with what we have: the IGN maps greenhouses one by one (BD TOPO: 1,554 in the box of the plain, counted on 2026-12-29), the soil-water balance gives the recharge
    lost under a roof, and the farm census gives output and work. Nitrogen would come from published fertiliser doses. It needs a class "intensive greenhouse" with the three properties the subject names.
 2. **Drip irrigation** (named in the subject): the irrigation methods of the census are already used in step 8; three concepts and their efficiencies would bring them into the graph.
 3. **AGROVOC:** Assil's gold set, then the scores.

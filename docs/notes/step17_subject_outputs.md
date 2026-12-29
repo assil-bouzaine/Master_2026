@@ -8,7 +8,7 @@
 
 **What it shows**
 - 18 of 31 wells are forecast low or very low in March 2027, against 11 in December.
-- **Bompas:** the level is 26 cm under the usual one. A large part is old (the usual level itself fell by 30 cm, then 32 cm); the dry autumn explains 6 cm in the model. No measure we can test closes the gap: +3 cm for 15 % less drinking water.
+- **Bompas:** the level is 26 cm under the usual one. Nearly half is old: against the years 2005 to 2019 it is 14 cm low (the usual December level fell by 30 cm, then by 32 cm). The model puts 6 cm down to the dry autumn. No measure we can test closes the gap: +3 cm for 15 % less drinking water.
 - **Millas:** the rule picked a well where the model is wrong by 70 cm today. The sheet says so and gives no cause.
 
 **What to consider**

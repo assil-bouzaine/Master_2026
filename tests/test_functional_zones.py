@@ -7,16 +7,20 @@
 3. the stored tables: no lagoon or marsh inside a square's outcrop, shares in range, every rule recomputed with plain Python
 4. the declared volumes against the annual sums of the raw weekly table, facility by facility
 """
-import math
+import os
 
-import geopandas as gpd
-import numpy as np
-import pandas as pd
-import shapely
+os.environ.setdefault("PFE_DATASET_DIR", "data/processed/dataset_v5c")          # the dataset of record; scripts/run_tests.py gives only PFE_DATASET
 
-from src.config import DATASET_DIR, RAW
-from src.dataset import functional_zones as FZ
-from src.dataset import land_cover as LC
+import math  # noqa: E402
+
+import geopandas as gpd  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import shapely  # noqa: E402
+
+from src.config import DATASET_DIR, RAW  # noqa: E402
+from src.dataset import functional_zones as FZ  # noqa: E402
+from src.dataset import land_cover as LC  # noqa: E402
 
 
 def test_soil():

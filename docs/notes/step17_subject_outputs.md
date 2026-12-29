@@ -1,5 +1,22 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## The zones, the farms and the crop results in the graph (steps 7, 8 and 11, 2026-12-29)
+
+**What was done.** Ontology 0.15.0: 56 new terms. The four zones are **defined** classes: "intensive abstraction zone" means "a place whose assessment has the role intensive abstraction". Facts: `src/kg/zones.py` (984 squares, 83 communes,
+their balances, declared volumes and census records, 156 crop results). Rules of orders 80 to 83 write the assessments; fifteen new shapes check them. Five queries: `cq16_where` (the subject's own dashboard question), `cq17_zones`, `cq17_status`,
+`cq18_farms`, `cq18_status`. Tests: `tests/test_zones_kg.py`.
+
+**Why OWL and rules together.** OWL can say what a zone *is*, but it cannot add volumes or compare them with a recharge. So the rules do the sums and write an assessment with its confidence and its evidence, and OWL concludes from the assessment that
+the place belongs to the class. We checked that a reasoner (HermiT) reaches the same members from the assessments alone.
+
+**What to consider**
+- The drainage class exists and is empty. The concept carries the reason, and a shape refuses any member that has no map as its source: nobody can fill it by guessing.
+- A missing census figure means "unknown". The rule leaves the answer out instead of writing "no".
+- These facts are for reading. The model does not see them, and its links did not move (compared with the archived release).
+- The crop results come from a water balance, not from the groundwater model. They have their own classes, so that nobody mixes them with a simulated level.
+
+**In plain words.** The map of step 7 was a picture. Now the computer can answer "why is Bompas a zone of intensive pumping?" with the numbers, the rule and the confidence behind it.
+
 ## The warning sheet (step 9, 2026-12-29)
 
 **What was done.** Rule first (`ce5e840`, plan v3 §9 item 22), then the forecast alone (`4db3212`), then the sheets. `src/explain/warning_forecast.py` runs the frozen Chronos-2 from the week of 2026-12-20 to 2027-03-14 for 33 wells;

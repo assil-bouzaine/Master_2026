@@ -10,13 +10,17 @@
 6. the official table adds up to the plan's printed totals; the units' areas are close to the published ones
 7. the model's land cover: no share changes nothing, and a whole conversion gives the coefficients of vines on the irrigated part
 """
-import itertools
-import math
+import os
 
-import numpy as np
-import pandas as pd
+os.environ.setdefault("PFE_DATASET_DIR", "data/processed/dataset_v5c")          # the dataset of record; scripts/run_tests.py gives only PFE_DATASET
 
-from src.dataset import crop_change as CC
+import itertools  # noqa: E402
+import math  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from src.dataset import crop_change as CC  # noqa: E402
 
 
 def weather(weeks=600, places=5, seed=1):

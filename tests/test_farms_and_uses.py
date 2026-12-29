@@ -8,13 +8,17 @@
 4. the cost per hectare and per cubic metre by hand, and the census sheet against its printed totals
 5. the stored table recomputed with plain Python
 """
-import math
+import os
 
-import geopandas as gpd
-import pandas as pd
+os.environ.setdefault("PFE_DATASET_DIR", "data/processed/dataset_v5c")          # the dataset of record; scripts/run_tests.py gives only PFE_DATASET
 
-from src.analysis import farms_and_uses as F
-from src.config import INTERIM
+import math  # noqa: E402
+
+import geopandas as gpd  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from src.analysis import farms_and_uses as F  # noqa: E402
+from src.config import INTERIM  # noqa: E402
 
 
 def test_days():

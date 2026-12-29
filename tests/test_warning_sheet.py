@@ -2,20 +2,25 @@
 
     PYTHONIOENCODING=utf-8 PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c_post_2026-12-27 PFE_RESULTS=results/_warning_v5c .venv/bin/python -m tests.test_warning_sheet
 """
-import copy
-import hashlib
-import json
-import re
-from collections import Counter
+import os
 
-import numpy as np
-import pandas as pd
+os.environ.setdefault("PFE_DATASET_DIR", "data/processed/dataset_v5c_post_2026-12-27")          # the dataset of record; scripts/run_tests.py gives only PFE_DATASET
+os.environ.setdefault("PFE_RESULTS", "results/_warning_v5c")
 
-from src.analysis import hydro_errors as HE
-from src.config import DATASET_DIR, INTERIM, RAW, ROOT
-from src.explain import warning_forecast as F
-from src.explain import warning_page as P
-from src.explain import warning_sheet as S
+import copy  # noqa: E402
+import hashlib  # noqa: E402
+import json  # noqa: E402
+import re  # noqa: E402
+from collections import Counter  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from src.analysis import hydro_errors as HE  # noqa: E402
+from src.config import DATASET_DIR, INTERIM, RAW, ROOT  # noqa: E402
+from src.explain import warning_forecast as F  # noqa: E402
+from src.explain import warning_page as P  # noqa: E402
+from src.explain import warning_sheet as S  # noqa: E402
 
 FROZEN = {"forecast": "1013a87c5e1d69a1c56113fe73b4721282a0370c2f72c88f54af34f5468765e4", "benchmark": "9ffcecd8cdebac653ec5"}
 SHEETS = {f.stem.removeprefix("facts_"): json.loads(f.read_text(encoding="utf-8")) for f in sorted(S.OUT.glob("facts_2026-12-20_*.json"))}

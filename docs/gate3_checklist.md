@@ -56,4 +56,13 @@ Written on 2026-12-29 for Gate 3 of `docs/final_plan.md` ("a checklist links eac
    lost under a roof, and the farm census gives output and work. Nitrogen would come from published fertiliser doses. It needs a class "intensive greenhouse" with the three properties the subject names.
 2. **Drip irrigation** (named in the subject): the irrigation methods of the census are already used in step 8; three concepts and their efficiencies would bring them into the graph.
 3. **AGROVOC:** Assil's gold set, then the scores.
-4. **Pastoral conflicts and artificial recharge:** no source found so far for the plain. To be written as a limit, unless Assil knows one.
+4. **Pastoral conflicts:** no document found for the plain. The water plan only says that pastures are growing in the south (SAGE 2020, p. 53). Written as a limit.
+5. **Artificial recharge:** *corrected on 2026-12-29.* This list said that no source had been found. That was wrong: the water plan describes two real tests (SAGE 2020, p. 150; PGRE 2019, p. 70), in a document we already had.
+
+## Assil's decisions (2026-12-29)
+
+| Point | Decision |
+|---|---|
+| Olive grove to greenhouse, drip irrigation, artificial recharge | **All three, in a small version,** in one new release of the graph. Rule written before any result: `docs/analysis_plan_v3.md` §9 item 23 |
+| Unpushed commits | **Pushed and merged** into `main` on 2026-12-29, 15:33 UTC (`692270c`). The forecast to mid-March 2027 (`4db3212`) is public since then |
+| AGROVOC gold set | **Dropped.** The matching measured on EuroCrops (best strict F1 0.39) is the reported result. The stored AGROVOC answers stay unscored and are not used as evidence |

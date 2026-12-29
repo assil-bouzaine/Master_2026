@@ -762,3 +762,36 @@ Written on 2026-12-29 (Claude), before the forecast below is run:
       December level fell by 30 cm between 1990–2004 and 2005–2019 and by 32 cm more since; against an average year the model credits 6 cm to the lack of rain this autumn; 15 % less drinking-water pumping gives +1 cm after 12 weeks and +3 cm
       once established, for a gap of about 45 cm. Millas C2-2: no cause given; every December since 2022 is lower than all those before, and the model does not see it. Past warnings at 12 weeks: 79 % of the low months caught, 17 % of the
       warnings wrong, 47 % since the recovery began. The comparator of the spring check (`benchmark_2026-12-20.csv`) and the scoring code were stored the same day.
+
+Written on 2026-12-29 (Claude), after Assil's Gate 3 decision of the same day and before the map of greenhouses is laid over anything or any balance is computed. Known when writing: the published
+figures below, the number of greenhouses in the département (2,270), and the results of items 19 to 21:
+
+23. **The olive grove that becomes an intensive greenhouse; irrigation methods; artificial recharge** (Gate 3 of `docs/final_plan.md`; the subject's first question: "Comment la conversion d'une oliveraie traditionnelle en
+    serre intensive … impacte-t-elle à la fois la recharge des nappes, la qualité chimique de l'eau (nitrates) et la vulnérabilité sociale des petits agriculteurs ?"; CQ19 to CQ21). Descriptive. Nothing is trained and the
+    frozen model is not touched. Every published figure is in `configs/greenhouse_figures.csv` with its document, page and a quote that a test finds again.
+    - *One hectare before.* A traditional olive grove: rain-fed. Soil balance of item 20 (three capacities, two evaporation formulas, 2005 to 2024) with the FAO-56 coefficients of olives, in the weather cells of the olive parcels
+      registered in 2024 in the 78 communes, weighted by their area. Nitrogen given: from none (assumption) to the regional dose, 30 + 10 × 1.7 t of olives = 47 kg a hectare (regional order of 21 March 2025, annexes 10 and G). What can
+      leach is at most what is given.
+    - *One hectare after,* counted in roof area. Two kinds, because the département has both (235 farms grow vegetables under glass or plastic, 62 of them heated):
+      - **soil-grown:** two crops a year. Each evaporates 170 to 371 mm (doi:10.1016/j.agwat.2004.09.010) and lets 58 to 126 mm drain (Granados et al. and the tomato sequence of Cajamar, Almería). Low: two crops at the lowest values. High: one crop at the
+        lowest evaporation and one at the highest, because two long crops do not fit in a year, both with the highest drainage. Nitrate leached: 86 to 203 kg of nitrogen per crop.
+      - **soilless:** low, a measured year (pepper then tomato in the same station, July 2004 to July 2005): 842 mm applied, 277 mm drained, 614 kg of nitrogen in the drainage. High, the CTIFL's figure for a heated tomato crop
+        that reuses its drainage: 10,000 m³. Nitrate: free drainage 247 (two tomato crops, doi:10.1016/j.scienta.2012.11.018) to 614 kg; with 85 % of the drainage reused, 15 % of that.
+    - *Water, three effects, always apart* (m³ a hectare a year). (1) **Rain:** the roof keeps it off the soil. At worst it is led away, at best all of it is kept (let into the ground beside the greenhouse, or stored and used instead of
+      pumped water). (2) **Pumping:** the water applied, if it comes from a well; nothing if it comes from a canal. (3) **Drainage** that leaks back to the aquifer at the surface: between none (collected) and all of it. "Loss" if even the highest total
+      is below 0, "gain" if even the lowest is above 0, otherwise "depends". Totals for four cases: well or canal, roof water lost or kept.
+    - *Nitrate.* Kilograms leached before and after, and how much clean water it takes to bring them to 50 mg/L (88.5 m³ per kg of nitrogen), also counted in hectares of olive grove whose recharge would be needed. Local evidence beside it, not mixed in: at
+      Pia, BRGM measured 1,955 mg/L in the water leaving a soilless greenhouse and traced the nitrate of the shallow aquifer there to it (BRGM/RP-52745-FR), while wastewater explains most of the nitrate of that area.
+    - *Small farmers:* facts side by side, never a score. The weight of one hectare in the region's official farm-size rule (olives 3.5, greenhouse vegetables 50); the price of the bare structure against the yearly output of a farm at the
+      census's limit of a small farm (100,000 €); the share of the registered olive land lying in communes of small farms (sign of item 21); the days of groundwater restriction, which a rain-fed grove does not feel. Jobs only if a figure exists for both.
+    - *Greenhouses that exist.* BD TOPO buildings of nature "Serre" in service, in the 78 communes: number, area, by commune, management unit and aquifer at the surface, and the rain recharge they take from it (the recharge of
+      item 19 for the 1 km square they stand in). The map does not say whether a greenhouse is cultivated, heated, soilless, covered with solar panels or abandoned, so each is a "greenhouse", never an "intensive greenhouse".
+      Has the conversion been seen? Olive parcels registered in any year from 2015 to 2025 that hold at least 500 m² of greenhouse are counted; the map gives no building date, so a count is not a history.
+    - *Nitrate near greenhouses.* The points and period of `docs/results_nitrates.md`: Spearman's rank correlation between the mean nitrate and the share of greenhouse area in a circle of 1 km (0.5 and 3 km as sensitivity), with the same
+      cluster-bootstrap interval. The alluvium is the reading, the Pliocene the contrast. An interval above 0 is worded "more nitrate where there are more greenhouses", never "greenhouses cause it": they stand among fields and towns.
+    - *In the graph* (ontology 0.16.0). `IntensiveGreenhouse` and `TraditionalOliveGrove` are classes with the three properties the subject names (high need of irrigation, use of nitrogen fertiliser, level of water use), given by rules from the figures above, not by hand.
+      Water-use level of a land use, against the crops usually irrigated in this plain, whose pumped water is 3,800 to 6,700 m³ a hectare (item 20): *none* if rain-fed; *low* if its highest figure is under theirs; *very high* if its
+      lowest figure is above the highest of theirs; otherwise *high*. The subject writes "TrèsElevée"; the rule decides.
+      Irrigation methods (drip, micro-sprinkler, sprinkler, gravity) with their efficiency, what they let return to the ground, and their share of the irrigated land in the census. Artificial recharge: the two tests of the plan
+      of 2020 (p. 150), with what is not known about them (volumes); the plan says that it is practised "de manière ponctuelle et empirique", so its absence can be named as a gap, never as a measured cause of a low level.
+    - *Not counted:* energy, plastic waste, pesticides, landscape, markets, subsidies, water rights. This is not advice to farmers.

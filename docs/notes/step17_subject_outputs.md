@@ -1,5 +1,32 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## Zone maps, first half (step 7, 2026-12-29)
+
+**What was done**
+- Three downloads, checked against published totals: commune boundaries, the farm census of 2020 by commune, the official drinking-water protection zones
+  (`src/ingest/communes.py`, `ra2020_communes.py`, `protection_zones.py`; `data/README.md`).
+- Rules committed before any zone was computed (`d22116c`, plan v3 §9 item 19). Code `src/dataset/functional_zones.py`, tests `tests/test_functional_zones.py`,
+  report `docs/results_zones.md`, map `reports/figures/functional_zones.png`.
+
+**Why these units.** Pumping is mapped by commune: 1,890 declared groundwater points of the plain sit at only 829 places, mostly commune centres. Recharge is mapped on
+1 km squares, because outcrops, crops and towns are known finely.
+
+**What it shows**
+- 12 of 71 communes pump more groundwater than the rain puts back on their own ground, 6 of them whatever the soil; 82 % of it is drinking water. 12 more pass with
+  Météo-France's lower recharge.
+- The recharge map is mostly a map of where the ground is not built over, then of crops.
+
+**What to consider**
+- Found on the way: the first map gave the coastal lagoons as priority recharge zones; they are now left out. Our soil lets through about twice what
+  Météo-France's does, so only the order of the squares is used, and the list of communes is the safe one. Both changes came after the first run and are dated in the plan.
+- The official protection zones hold 43 % of their Quaternary outcrop and 20 % of their Pliocene outcrop in our priority squares, against 33 % by construction. They were
+  drawn for well fields and rivers: neither a validation nor a refutation.
+- Agricultural drainage: no public map found in a short search, so the class stays empty with the answer "unknown".
+- The groundwater plan gives official maximum volumes for the Pliocene (46.3 Mm³ a year) and estimates farm pumping in 2010 at 33.1 Mm³ (11.6 Pliocene, 21.5
+  Quaternary). BNPE declares about 19 Mm³ of irrigation from groundwater. This gap gives step 8 its range.
+
+**Left for step 7:** the zones as ontology classes with SHACL-AF rules, in one graph release with steps 8 and 11 (the current release is behind the frozen model: archive it first).
+
 ## Nitrates, a small description (step 10, 2026-12-27)
 
 Brought forward while the last fits ran on Kaggle, at Assil's request. It uses water-quality data only and feeds no model, so it cannot

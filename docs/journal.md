@@ -497,3 +497,9 @@ wells), and only then the score. The result is honest and modest: the final mode
 least as good, with a lean in its favour that also appears on left-out wells. The gap sits at the deep Pliocene wells; we saw that after the fact, so it is a
 lead and not a finding. With four weeks and about 80 % of the values not validated, the test could only have caught a large failure. It found none in the
 replay, and a second check with more weeks is planned before the paper is submitted. The accuracy claim of the paper stays: no gain from the graph.
+
+**29 December: first maps of Phase 3.** The subject asks for functional zones. Two are mapped: where rain gets into each aquifer best, and where more groundwater is pumped
+than the rain puts back. The rules were committed first (`d22116c`). Twelve of 71 communes pump more than their own rain recharge, mostly for drinking water. Two errors were caught by
+checking the first map: lagoons shown as recharge zones (removed), and a soil that lets through twice as much water as Météo-France's (kept, because it only makes the list
+of communes safer, and said in the report). Choice: pumping is mapped by commune because most declared wells are placed at the centre of their commune. The third zone, farm
+drainage, stays empty: no public map was found.

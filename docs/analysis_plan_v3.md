@@ -663,3 +663,9 @@ per place and no pumping-to-recharge ratio had been computed:
     - *Outside check, not a validation.* The official protection zones ("zones de sauvegarde", file of 18 March 2024) are compared with the priority zones of the
       same aquifers: share of the protected outcrop that lies in priority squares, against the share of all the outcrop. They were drawn for drinking water, around well fields and
       along rivers, so agreement is not expected everywhere; the result is reported either way and changes no rule.
+    - *Two changes after the first run* (2026-12-29, the first maps had been seen). (1) **Lagoons, lakes and marshes are left out** of the outcrop (CORINE classes 4
+      and 5). The first map made the coastal lagoons priority recharge zones, which is wrong: rain on a lagoon does not enter the aquifer. (2) **The amounts are
+      too high.** This soil lets through 145 to 225 mm a year, Météo-France's own soil model (SIM2 drainage) 71 to 80 mm on the same squares, so the three soils do not cover
+      the real uncertainty. The rule stays as written. For the pumping zones the error is on the safe side: a commune that passes with too much recharge
+      also passes with less. The communes that pass only with Météo-France's drainage are listed beside, under their own name. For the recharge zones only the order of
+      the squares counts, and it follows towns and crops more than rain; the report says so.

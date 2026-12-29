@@ -37,7 +37,21 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-27)
+## ▶ START HERE (session of 2026-12-29)
+
+Follow `docs/final_plan.md` (status table current). Phase 3 has started. Nothing runs on Kaggle or on the laptop.
+
+- **Step 7, first half done:** rules (plan v3 §9 item 19), tables, tests, `docs/results_zones.md`, map. Run order: `src.ingest.communes`, `ra2020_communes`, `protection_zones`, then
+  `src.dataset.functional_zones`, then `src.analysis.functional_zones_report`, all with `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c`.
+- **Next: step 8** (where would less thirsty crops help aquifer X most). Write its rule first. Three effects per commune: less pumping, more rain recharge (lower K), less canal return flow (against,
+  alluvium only; a published return share is still to be found). Range for the groundwater share: BNPE's declared volumes against the groundwater plan's estimate of 2010 (33.1 Mm³ of farm pumping).
+- **Then step 11** (the farm census is downloaded; restriction days are in `data/interim/vigieau_communes_66.parquet`), **then one graph release** with the terms of steps 7, 8 and 11
+  (ontology 0.15.0). Archive the current release first: the frozen model's exports are bound to it.
+- **Still true from 2026-12-27:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time.
+- **Waiting for Assil:** a GPU; the offline dashboard; the AGROVOC gold set; the defence date.
+- **Git:** local commits since `4f08756` and the tag `final-model-frozen` are not pushed.
+
+## Session of 2026-12-27 (superseded)
 
 Follow `docs/final_plan.md` (its status table is current). Phase 2: **land cover is kept** (`docs/results_land_cover_v5c.md`); the final model is
 `p5_H_D_cover_r1`, whatever the next fits show.

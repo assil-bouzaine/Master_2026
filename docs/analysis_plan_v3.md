@@ -669,3 +669,41 @@ per place and no pumping-to-recharge ratio had been computed:
       the real uncertainty. The rule stays as written. For the pumping zones the error is on the safe side: a commune that passes with too much recharge
       also passes with less. The communes that pass only with Météo-France's drainage are listed beside, under their own name. For the recharge zones only the order of
       the squares counts, and it follows towns and crops more than rain; the report says so.
+
+Written on 2026-12-29 (Claude), before any effect of a crop change is computed. Read to write it: the plan's volumes and maps, the areas of irrigated crops
+per commune, the declared pumping per management unit, and the published coefficients below:
+
+20. **Where would less thirsty crops help each aquifer most?** (step 8 of `docs/final_plan.md`, the subject's own question; CQ16). Descriptive, under stated
+    assumptions. No model is trained, and the frozen model is only run forward.
+    - *The change.* In every commune, **one tenth of the irrigated land** goes from its present crops to **vines without irrigation**. Present crops: the classes that are usually
+      irrigated (orchards, citrus, vegetables, artichokes, maize), in the mix of the parcels registered in 2024. The census says 5 % of the vines are irrigated.
+      Everything is proportional, so the effect of another share follows.
+    - *Places and aquifers.* The 78 communes of the plan's six management units (`configs/management_units_communes.csv`, read from its map 9). Two aquifers, as in the plan:
+      the Pliocene (FRDG243) and the Quaternary (FRDG351, recent and ancient alluvium).
+    - *Three effects, always shown apart.*
+      1. **Less pumping.** One tenth of the farm pumping from the aquifer. Volumes per unit come from official estimates, never from our graph, whose attribution of farm wells is
+         not reliable (below). Pliocene: the 2010 study and the 2018 registration campaign. Quaternary: the 2010 study, and what is declared in 2020 to 2024 minus the 2018
+         registration. Inside a unit the volume is shared between communes in two ways: by their declared farm volume, or by their registered irrigated parcels lying where the aquifer exists.
+      2. **Less irrigation water leaking down.** Water applied = need / efficiency, with the FAO efficiencies (drip 0.90, sprinkler 0.75, gravity 0.60; Training
+         Manual 4, table 8) and the methods of the 2020 census (`configs/irrigation_methods.csv`). Low: only gravity leaks, one minus its efficiency (the plan says drip and
+         micro-sprinklers return nothing). High: every loss leaks, and gravity returns 0.53, measured in the Crau (doi:10.1016/j.apgeochem.2017.10.001).
+      3. **A different share of the rain.** What percolates under rain-fed vines, minus what the rain percolates under the irrigated crop.
+      Effects 2 and 3 go to the aquifer at the surface, on the share of the irrigated parcels lying on its outcrop.
+    - *Soil balance,* weekly, 2005 to 2024, land-cover coefficients of item 18. Capacity 100, 150 and 200 mm: fruit trees and vines root 1 to 2 m deep (FAO-56, tables 19 and
+      22). The irrigated crop evaporates K × ETP; from April to September irrigation brings the soil back to half its capacity when it would fall below (depletion
+      fraction 0.50, FAO-56 chapter 8). A rain-fed soil evaporates less in proportion once under half its capacity (FAO-56), or by the formula of the model's bucket, as
+      the alternative. Water above the capacity percolates.
+    - *Irrigated land:* the registered parcels, or the irrigated hectares of the 2020 census by farm site (a commune under secrecy takes its registered area times the ratio of its unit).
+    - *Range.* Every combination of these alternatives is computed; the lowest, the mean and the highest are reported. "Gain" if the lowest is above 0, "loss" if the highest is
+      below 0, otherwise "depends". **Where most:** communes ordered by the mean effect; a commune is a robust first choice if it is in the first ten for each of the four ways to
+      place the pumping.
+    - *What decides is the water source,* so one more table gives the effect of one converted hectare watered from the Pliocene, from the Quaternary, or by a canal, per crop, and the share of
+      groundwater above which the aquifer at the surface gains.
+    - *Vines irrigated by drip instead* are a second row: only the difference in need is saved.
+    - *The frozen model.* `p5_H_D_cover_r1` run forward with one tenth of the irrigated classes of every outcrop turned into vines and one tenth less farm pumping, from the start of the
+      record: mean change of the level over 2020 to 2024 at the 33 core wells, median and range of its 10 seeds, the two causes also apart. The model received the declared volumes only and
+      mostly without an aquifer, so this part is a simulation under assumptions, not evidence.
+    - *Not counted:* canal leaks (assumed unchanged), leakage from the Quaternary to the Pliocene, runoff, income, soils, markets and water rights. This is not advice to farmers.
+    - *Found while preparing it.* Our graph gives the Pliocene 3.8 Mm³ of farm pumping in 2018; the registration campaign of that year counted 9.6, the gap being mostly in the Têt valley
+      (1.1 against 4.2). The rule behind it was measured on recorded boreholes, few of them farm wells. Farm links were "possible" only and outside the main policy, so no result
+      changes; but they must not be used for the Pliocene.

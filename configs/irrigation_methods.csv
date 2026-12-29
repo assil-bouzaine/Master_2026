@@ -1,0 +1,4 @@
+crops,micro,sprinkler,gravity,reference
+fruit,0.93,0.02,0.05,"DRAAF Occitanie, profile of the Pyrénées-Orientales (August 2024), p. 3, from the farm census 2020: irrigable area of fruit farms"
+vegetables,0.68,0.13,0.19,"DRAAF Occitanie, profile of the Pyrénées-Orientales (August 2024), p. 3, from the farm census 2020: irrigable area of vegetable farms"
+other,0.79,0.18,0.03,"DRAAF Occitanie, profile of the Pyrénées-Orientales (August 2024), p. 3, from the farm census 2020: irrigable area of all farms"

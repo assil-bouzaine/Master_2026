@@ -1,5 +1,5 @@
-"""Documents cited as evidence in the knowledge graph (CQ5 river exchange, CQ6 canal return flow),
-kept as dated local copies so that every curated statement points at the exact file it was read from.
+"""Documents cited as evidence in the knowledge graph (CQ5 river exchange, CQ6 canal return flow) and in the
+final plan's steps 7 and 8 (official volumes and maps of the groundwater plan, irrigation methods), kept as dated local copies so that every curated statement points at the exact file it was read from.
 
     python -m src.ingest.documents      # downloads the missing ones; later runs only check them
 
@@ -45,6 +45,27 @@ DOCS = {
         "title": "Agence de l'eau Rhône Méditerranée Corse, fiche de caractérisation de la masse "
                  "d'eau souterraine FRDG243 'Multicouche pliocène du Roussillon', état des "
                  "connaissances 2021 (printed 01/12/2021)."},
+    # final plan steps 7 and 8: farm pumping per management unit, recharge zones, irrigation methods
+    "sage-nappes-roussillon-pagd-2020": {
+        "url": "https://www.pyrenees-orientales.gouv.fr/index.php/contenu/telechargement/28693/208170/file/"
+               "2020_02_13_PAGD_final_sage_nappes.pdf",
+        "title": "Commission locale de l'eau des nappes de la plaine du Roussillon, SAGE des nappes de la plaine du "
+                 "Roussillon, Plan d'aménagement et de gestion durable, 13 February 2020."},
+    "sage-nappes-roussillon-atlas-2020": {
+        "url": "https://www.pyrenees-orientales.gouv.fr/index.php/contenu/telechargement/28695/208178/file/"
+               "2020_02_13_atlas_cartographique_final_sage_nappes.pdf",
+        "title": "Commission locale de l'eau des nappes de la plaine du Roussillon, SAGE des nappes de la plaine du "
+                 "Roussillon, Atlas cartographique, 13 February 2020."},
+    "pgre-nappes-pliocene-roussillon": {
+        "url": "https://www.rhone-mediterranee.eaufrance.fr/sites/sierm/files/content/2020-02/"
+               "PGRE_valide_VF_nappesdiffusion_pref_2.pdf",
+        "title": "Syndicat mixte pour la protection et la gestion des nappes souterraines de la plaine du Roussillon "
+                 "(SMNPR), Plan de gestion de la ressource en eau des nappes Pliocène de la plaine du Roussillon, July 2019."},
+    "draaf-occitanie-profil-irrigation-66-2024": {
+        "url": "https://draaf.occitanie.agriculture.gouv.fr/IMG/pdf/pam_po.pdf",
+        "title": "DRAAF Occitanie (Sriset), Plan Agriculture Climat Méditerranée, Département des Pyrénées-Orientales, "
+                 "contexte agricole, working document, August 2024. Its 2020 hectares are about twice the census's; only its "
+                 "percentages are used."},
 }
 
 

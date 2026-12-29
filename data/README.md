@@ -724,4 +724,6 @@ Pulled after the tag `final-model-frozen` (commit `e22c883`, tagged at 22:14 loc
 
 - Checks: every commune code of BNPE and VigiEau exists in the 2020 boundaries; the farms of the département add up to 3,227 (published: 3,230); the protection
   zones cover 113.4 km² (official note: about 114).
+- Second batch (steps 7 and 8): `python -m src.ingest.management_units` reads the six management units from map 9 of the SAGE atlas (areas read against published: 152/153, 109/117, 185/185, 219/218, 125/133, 99/99 km²) into `configs/management_units_communes.csv`; `python -m src.ingest.ra2020_irrigation` stores the irrigated hectares by commune (DRAAF Occitanie, `irrigation_ra2020_occitanie.xls`, 2.8 MB, 214 communes, 13,066 ha known); `python -m src.ingest.documents` stores the SAGE plan and atlas (18.1 and 26.5 MB), the PGRE of July 2019 (6.4 MB) and the DRAAF irrigation profile of August 2024 (1.6 MB). `configs/farm_pumping_official.csv` and `configs/irrigation_methods.csv` are copied by hand from them.
+- The DRAAF profile gives 27,394 irrigated hectares in 2020, about twice the census file and the census typology sheet (13,066 and about 13,300): only its percentages are used.
 - RA 2020: a farm is counted where its main site is. `secret` = statistical secrecy, `undefined` = the figure does not exist (no farm). Neither means zero.

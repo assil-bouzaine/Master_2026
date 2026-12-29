@@ -25,7 +25,7 @@ FINAL = V5C | {"PFE_RESULTS": "results/v5c"}
 JOBS = {  # name: (settings, command, what it writes)
     "arms_v5": (V5, "src.analysis.arms_report", ["docs/results_arms_v5.md"]),
     "twin_v5": (V5, "src.analysis.twin_v2_report", ["docs/results_twin_v5.md"]),
-    "signs_v5": (V5, "src.analysis.rq2_signs", ["docs/rq2_signs_v5.md"]),
+    "signs_v5": (V5, "src.analysis.rq2_signs_v5", ["docs/rq2_signs_v5.md"]),
     "benchmark_v5": (V5, "src.explain.r5_xai report", ["docs/xai_benchmark_v5.md", "reports/figures/r5_deletion_v5.png", "reports/figures/r5_randomisation_v5.png"]),
     "river_v5": (V5, "src.analysis.r5_river_shortcut --allow-test-period", ["docs/r5_river_shortcut_v5.md"]),
     "forecast_v5": (V5, "src.analysis.forecast_report", ["docs/results_forecast_v5.md"]),

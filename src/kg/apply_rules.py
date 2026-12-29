@@ -143,6 +143,16 @@ def demand_threshold(facts):
     return float(np.quantile(v, 2 / 3)) if v else None
 
 
+def recharge_thresholds(facts):
+    """Per aquifer, the upper third (numpy, linear interpolation) of the recharge by rain of its map squares, for each assumed soil."""
+    q = (PRE + "SELECT ?g ?a ?b ?c WHERE { ?x a lulcw:RainRechargeBalance ; lulcw:balanceOf ?g ; lulcw:rechargeSoil50MmYr ?a ; "
+         "lulcw:rechargeSoil100MmYr ?b ; lulcw:rechargeSoil150MmYr ?c . }")
+    groups = {}
+    for g, *v in facts.query(q):
+        groups.setdefault(g, []).append([float(x) for x in v])
+    return {g: (len(v), *(float(x) for x in np.quantile(np.array(v), 2 / 3, axis=0))) for g, v in groups.items()}
+
+
 def rule_records(rules, version, facts=None):
     """The rules' data nodes (descriptions, parameters), versioned, the parameters computed from
     the facts (the high-demand threshold), and the execution record."""
@@ -155,6 +165,13 @@ def rule_records(rules, version, facts=None):
     threshold = demand_threshold(facts) if facts is not None else None
     if threshold is not None:
         g.add((HIGH_DEMAND, L.demandThresholdM3, Literal(round(threshold, 1), datatype=XSD.double)))
+    for group, (n, *limits) in (recharge_thresholds(facts) if facts is not None else {}).items():
+        t = URIRef(D + "recharge-threshold/" + str(group).rsplit("/", 1)[-1])
+        g.add((t, RDF.type, L.RechargeThreshold))
+        g.add((t, L.balanceOf, group))
+        g.add((t, L.rankedSquares, Literal(n, datatype=XSD.integer)))
+        for mm, limit in zip((50, 100, 150), limits):
+            g.add((t, L[f"rechargeSoil{mm}MmYr"], Literal(limit, datatype=XSD.double)))
     g.add((EXECUTION, RDF.type, L.RuleExecution))
     g.add((EXECUTION, RDFS.label, Literal(f"knowledge-graph rules, dataset {DATASET} (task 12.6)",
                                           lang="en")))

@@ -1,0 +1,27 @@
+# CQ17 · Which places have a functional role for water, with what confidence and on what figures?
+# (docs/competency_questions.md §4, CQ17; analysis plan v3 §9 items 19 and 21)
+#
+# Parameters  any subset of:
+#             ?kind        lulcw:PriorityRecharge, IntensiveAbstraction, AgriculturalDrainage or CompetingUses
+#             ?confidence  lulcw:Confident, Probable or Possible
+#             ?place       a lulcw:MapSquare or a lulcw:AdministrativeArea
+# Reads       the zone assessments of the SHACL-AF rules (orders 80 to 82) and the balances they cite; no OWL reasoning.
+# Returns     one row per (place, role): name, confidence, the aquifer of a map square, recharge by rain with the main soil (mm/yr and m³/yr), and for a
+#             commune the groundwater declared in an average year (m³/yr). A place that is not returned is not shown to have the role; this is
+#             never evidence that it has none (cq17_status gives the limits).
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?kind ?place ?name ?confidence ?aquifer ?rechargeMmYr ?rechargeM3Yr ?pumpedM3Yr ?rule
+WHERE {
+    ?as lulcw:zoneKind ?kind ; lulcw:assessedPlace ?place ; lulcw:confidence ?confidence ; lulcw:derivationRule ?rule ; prov:wasDerivedFrom ?b .
+    ?b lulcw:rechargeSoil100MmYr ?rechargeMmYr ; lulcw:balanceAreaM2 ?areaM2 .
+    ?place rdfs:label ?name .
+    OPTIONAL { ?b lulcw:balanceOf ?g . ?g rdfs:label ?aquifer . FILTER (LANG(?aquifer) = "en") }
+    OPTIONAL {
+        SELECT ?place (SUM(?v) AS ?pumpedM3Yr) WHERE { ?m lulcw:meanAnnualVolumeM3 ?v ; sosa:hasFeatureOfInterest ?place . } GROUP BY ?place
+    }
+    BIND (?rechargeMmYr * ?areaM2 / 1000 AS ?rechargeM3Yr)
+}
+ORDER BY ?kind ?aquifer ?name

@@ -78,7 +78,7 @@ from src.analysis.bdlisa_profile import GPKG, group_of
 from src.analysis.bnpe_profile import load as load_bnpe
 from src.analysis.piezo_profile import PLAIN_BBOX
 from src.config import CRS_L93, CRS_WGS84, DATASET, DATASET_DIR, INTERIM, PROCESSED, RAW, ROOT
-from src.kg import forcing, head_pairs, irrigation, landcover, landuse, pressure, restrictions, rivers
+from src.kg import forcing, head_pairs, irrigation, landcover, landuse, pressure, restrictions, rivers, zones
 from src.kg import pump_attribution as pa
 
 L = Namespace("https://w3id.org/lulcw#")
@@ -892,6 +892,7 @@ def main():
     irrig = irrigation.add(kg, rel, wells, versions) if DATASET == "v5" else None
     restr = restrictions.add(kg, rel, wells, versions) if DATASET == "v5" else None
     hpairs = head_pairs.add(kg, rel, wells, versions) if DATASET == "v5" else None
+    places = zones.add(kg, rel, versions) if DATASET == "v5" else None
 
     head = URIRef(D + f"kg-{DATASET}")
     kg.node(head, OWL.Ontology)
@@ -939,6 +940,7 @@ def main():
         summary["irrigation_s2"] = irrig
     if restr is not None:
         summary["restrictions"] = restr
+        summary["functional_zones"] = places
     if hpairs is not None:
         summary["head_pairs"] = hpairs
     (OUT / f"lulcw_kg_{DATASET}_summary.json").write_text(json.dumps(summary, indent=1,

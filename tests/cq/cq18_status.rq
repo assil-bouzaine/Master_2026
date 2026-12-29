@@ -1,0 +1,18 @@
+# CQ18 · Answer status for the farms of one commune (common answer contract, docs/competency_questions.md §2 and §4 CQ18)
+#
+# Parameters  ?commune  any IRI
+# Reads       census records and farm sign assessments; no OWL reasoning.
+# Returns     one row: ?status in {not_applicable, unknown, partial, supported}, ?farms, ?signsKnown (0 to 3) and ?reason.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?commune ?status ?farms ?signsKnown ?reason
+WHERE {
+    { SELECT ?commune (COUNT(DISTINCT ?x) AS ?isCommune) WHERE { #bind-parameters
+        OPTIONAL { ?commune a lulcw:AdministrativeArea . BIND (?commune AS ?x) } } GROUP BY ?commune }
+    { SELECT ?commune (SAMPLE(?n) AS ?farms) (COUNT(DISTINCT ?as) AS ?signs) (COUNT(DISTINCT ?done) AS ?signsKnown) WHERE { #bind-parameters
+        OPTIONAL { ?r lulcw:farmCount ?n ; sosa:hasFeatureOfInterest ?commune .
+                   OPTIONAL { ?as lulcw:farmSign ?s ; lulcw:assessedPlace ?commune . OPTIONAL { ?as lulcw:signPresent ?y . BIND (?as AS ?done) } } } } GROUP BY ?commune }
+    BIND (IF(?isCommune = 0, "not_applicable", IF(!BOUND(?farms) || ?signs = 0 || ?signsKnown = 0, "unknown", IF(?signsKnown < 3, "partial", "supported"))) AS ?status)
+    BIND (IF(?isCommune = 0, "not a commune", IF(!BOUND(?farms), "no census record", IF(?signs = 0, "too few farms to judge",
+          IF(?signsKnown < 3, "some census figures are under statistical secrecy", "census of 2020")))) AS ?reason)
+}

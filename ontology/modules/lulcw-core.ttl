@@ -7,12 +7,12 @@
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.14.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/core> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/core/0.14.0> ;
-    owl:versionInfo "0.14.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/core/0.15.0> ;
+    owl:versionInfo "0.15.0" ;
     dcterms:title "LULC-Water core module"@en , "Module noyau LULC-Water"@fr ;
     dcterms:description "Country-agnostic core vocabulary of the LULC-Water ontology network: provenance (data releases, source records, derivation rules), qualified assertions, shared answer-contract and evidence schemes, and generic register-code and measurement properties."@en ,
         "Vocabulaire noyau indépendant des pays du réseau d'ontologies LULC-Water : provenance (versions de jeux de données, enregistrements sources, règles de dérivation), assertions qualifiées, schémas partagés du contrat de réponse et des preuves, et propriétés génériques de code de registre et de mesure."@fr ;
@@ -525,7 +525,7 @@ lulcw:qualityPolicy a owl:DatatypeProperty ;
 lulcw:rank a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:integer ;
     rdfs:label "rank"@en , "rang"@fr ;
-    skos:definition "Rank of an attribution among the candidates for the same entity and role (1 = main candidate), or rank of a scenario result among results compared under the same ranking metric (1 = highest-ranked)."@en ;
+    skos:definition "Rank of an attribution among the candidates for the same entity and role (1 = main candidate), or rank of a scenario result among results compared under the same ranking metric (1 = highest-ranked); for a regional crop result, among the communes for the same groundwater body."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/core> .
 
 lulcw:registerCode a owl:DatatypeProperty ;

@@ -2238,3 +2238,137 @@ SELECT $this ?value WHERE {
     FILTER (?tot > 0)
     FILTER (NOT EXISTS { ?value lulcw:hasLandCoverShare ?ls . })
 }""" ] .
+
+#################################################################
+# Functional water-use zones, farm signs, regional crop results (plan v3 §9 items 19 to 21; CQ16 to CQ18)
+#################################################################
+
+lulcwsh:MapSquareShape a sh:NodeShape ;
+    sh:targetClass lulcw:MapSquare ;
+    sh:property [ sh:path geo:hasGeometry ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path [ sh:inversePath sosa:hasFeatureOfInterest ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:RainRechargeBalance ;
+          sh:message "a map square carries exactly one rain recharge balance" ] .
+
+lulcwsh:RainRechargeBalanceShape a sh:NodeShape ;
+    sh:targetClass lulcw:RainRechargeBalance ;
+    sh:property [ sh:path sosa:hasFeatureOfInterest ; sh:minCount 1 ; sh:maxCount 1 ; sh:or ( [ sh:class lulcw:MapSquare ] [ sh:class lulcw:AdministrativeArea ] ) ] ,
+        [ sh:path lulcw:balanceOf ; sh:maxCount 1 ; sh:class lulcw:HydrogeologicalUnitGroup ] ,
+        [ sh:path lulcw:balanceAreaM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minExclusive 0 ] ,
+        [ sh:path lulcw:rechargeSoil50MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:rechargeSoil100MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:rechargeSoil50MmYr ] ,
+        [ sh:path lulcw:rechargeSoil150MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:rechargeSoil100MmYr ;
+          sh:message "a deeper soil lets less water through" ] ,
+        [ sh:path lulcw:rechargeSim2MmYr ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:periodStart ; sh:minCount 1 ; sh:maxCount 1 ] , [ sh:path lulcw:periodEnd ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ] .
+
+lulcwsh:RechargeThresholdShape a sh:NodeShape ;
+    sh:targetClass lulcw:RechargeThreshold ;
+    sh:property [ sh:path lulcw:balanceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:HydrogeologicalUnitGroup ] ,
+        [ sh:path lulcw:rankedSquares ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ,
+        [ sh:path lulcw:rechargeSoil50MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:rechargeSoil100MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:rechargeSoil150MmYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] .
+
+lulcwsh:ZoneAssessmentShape a sh:NodeShape ;
+    sh:targetClass lulcw:ZoneAssessment ;
+    sh:property [ sh:path lulcw:assessedPlace ; sh:minCount 1 ; sh:maxCount 1 ; sh:or ( [ sh:class lulcw:MapSquare ] [ sh:class lulcw:AdministrativeArea ] ) ] ,
+        [ sh:path lulcw:zoneKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lulcw:PriorityRecharge lulcw:IntensiveAbstraction lulcw:AgriculturalDrainage lulcw:CompetingUses ) ] ,
+        [ sh:path lulcw:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lulcw:Confident lulcw:Probable lulcw:Possible ) ] ,
+        [ sh:path lulcw:derivationRule ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:DerivationRule ] ,
+        [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:message "a zone assessment names the estimates it read" ] ,
+        [ sh:path [ sh:inversePath lulcw:hasZoneAssessment ] ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# The class and the assessment say the same thing, in both directions.
+lulcwsh:PriorityRechargeZoneShape a sh:NodeShape ;
+    sh:targetClass lulcw:PriorityRechargeZone ;
+    sh:class lulcw:MapSquare ;
+    sh:property [ sh:path lulcw:hasZoneAssessment ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [ sh:property [ sh:path lulcw:zoneKind ; sh:hasValue lulcw:PriorityRecharge ] ] ;
+          sh:message "a priority recharge zone has its assessment" ] .
+lulcwsh:IntensiveAbstractionZoneShape a sh:NodeShape ;
+    sh:targetClass lulcw:IntensiveAbstractionZone ;
+    sh:class lulcw:AdministrativeArea ;
+    sh:property [ sh:path lulcw:hasZoneAssessment ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [ sh:property [ sh:path lulcw:zoneKind ; sh:hasValue lulcw:IntensiveAbstraction ] ] ;
+          sh:message "an intensive abstraction zone has its assessment" ] .
+lulcwsh:CompetingUseZoneShape a sh:NodeShape ;
+    sh:targetClass lulcw:CompetingUseZone ;
+    sh:class lulcw:AdministrativeArea ;
+    sh:property [ sh:path lulcw:hasZoneAssessment ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [ sh:property [ sh:path lulcw:zoneKind ; sh:hasValue lulcw:CompetingUses ] ] ;
+          sh:message "a competing-use zone has its assessment" ] .
+lulcwsh:AgriculturalDrainageZoneShape a sh:NodeShape ;
+    sh:targetClass lulcw:AgriculturalDrainageZone ;
+    sh:property [ sh:path lulcw:hasZoneAssessment ; sh:qualifiedMinCount 1 ;
+          sh:qualifiedValueShape [ sh:property [ sh:path lulcw:zoneKind ; sh:hasValue lulcw:AgriculturalDrainage ] , [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:class lulcw:DataRelease ] ] ;
+          sh:message "a drainage zone needs a map of drained fields as its source; none is known, so the class stays empty" ] .
+
+lulcwsh:AreaAbstractionMeanShape a sh:NodeShape ;
+    sh:targetClass lulcw:AreaAbstractionMean ;
+    sh:property [ sh:path sosa:hasFeatureOfInterest ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:waterUse ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:meanAnnualVolumeM3 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:periodStart ; sh:minCount 1 ; sh:maxCount 1 ] , [ sh:path lulcw:periodEnd ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ] .
+
+lulcwsh:FarmCensusRecordShape a sh:NodeShape ;
+    sh:targetClass lulcw:FarmCensusRecord ;
+    sh:property [ sh:path sosa:hasFeatureOfInterest ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:farmCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:outputPerFarmEur ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:irrigatedLandShare ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path lulcw:olderManagersShare ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path lulcw:inRelease ; sh:minCount 1 ] .
+
+lulcwsh:FarmSignAssessmentShape a sh:NodeShape ;
+    sh:targetClass lulcw:FarmSignAssessment ;
+    sh:property [ sh:path lulcw:assessedPlace ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:farmSign ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lulcw:SmallFarms lulcw:IrrigationDependence lulcw:AgeingManagers ) ] ,
+        [ sh:path lulcw:signPresent ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:class lulcw:FarmCensusRecord ] .
+
+lulcwsh:RegionalCropScenarioShape a sh:NodeShape ;
+    sh:targetClass lulcw:RegionalCropScenario ;
+    sh:property [ sh:path lulcw:alternativeCropClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:CropClass ] ,
+        [ sh:path lulcw:changedLandShare ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minExclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path rdfs:comment ; sh:minCount 1 ; sh:message "a regional scenario states its assumptions" ] .
+
+lulcwsh:RegionalCropResultShape a sh:NodeShape ;
+    sh:targetClass lulcw:RegionalCropResult ;
+    sh:property [ sh:path lulcw:regionalScenario ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:RegionalCropScenario ] ,
+        [ sh:path lulcw:resultArea ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:resultAquifer ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:GroundwaterBody ] ,
+        [ sh:path lulcw:waterGainLowM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:waterGainM3Yr ] ,
+        [ sh:path lulcw:waterGainM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:waterGainHighM3Yr ;
+          sh:message "a result lies inside its own range" ] ,
+        [ sh:path lulcw:waterGainHighM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:rank ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ,
+        [ sh:path lulcw:robustFirstChoice ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+# Whole-graph completeness: the rules were run on these facts.
+lulcwsh:IntensiveAbstractionCompleteShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/intensive-abstraction> ;
+    sh:sparql [
+        sh:message "a commune pumps more than its rain recharge but is not assessed as an intensive abstraction zone (rules not run on these facts)" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    ?b sosa:hasFeatureOfInterest ?value ; lulcw:rechargeSoil100MmYr ?r ; lulcw:balanceAreaM2 ?area .
+    ?a sosa:hasFeatureOfInterest ?value ; lulcw:meanAnnualVolumeM3 ?v .
+    FILTER (NOT EXISTS { ?value lulcw:hasZoneAssessment ?z . ?z lulcw:derivationRule $this . })
+}
+GROUP BY $this ?value ?r ?area
+HAVING (SUM(?v) > ?r * ?area / 1000)""" ] .
+
+lulcwsh:FarmSignsCompleteShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/farm-signs> ;
+    sh:sparql [
+        sh:message "a commune with enough farms does not have its three farm sign assessments" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    $this lulcw:minimumFarms ?least .
+    ?value lulcw:farmCount ?n .
+    FILTER (?n >= ?least)
+    OPTIONAL { ?s prov:wasDerivedFrom ?value ; lulcw:farmSign ?sign . }
+}
+GROUP BY $this ?value
+HAVING (COUNT(?s) != 3)""" ] .

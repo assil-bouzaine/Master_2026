@@ -36,6 +36,12 @@
 #             its sealed share (plan v3 section 9 item 18)
 #   order 70  probable-irrigation classifications per registered parcel and season, from summer
 #             Sentinel-2 NDVI, quality counts and cell-level summer soil wetness (CQ15)
+#   order 80  priority recharge zones: map squares in the upper third of their aquifer's recharge by
+#             rain (CQ17, plan v3 section 9 item 19)
+#   order 81  intensive abstraction zones: communes that pump more groundwater than their own rain
+#             puts back (CQ17)
+#   order 82  competing-use zones: drinking water and irrigation on the same short resource (CQ17)
+#   order 83  signs of farm fragility per commune, yes, no or unknown (CQ18, item 21)
 #   order 90  a well link or an influence is selected by a policy only if every unit
 #             attribution it derives from is (an unaccepted segment blocks the path); last, so
 #             that it sees every derived path (it ran at order 40 until the recharge influences)
@@ -1610,3 +1616,164 @@ WHERE {
     rdfs:label "land cover of an outcrop coverage"@en ;
     rdfs:seeAlso lulcwr:landCoverShare , lulcwr:outcropSealedShare ;
     rdfs:comment "For each outcrop coverage (a unit's mapped outcrop inside a reference extent and the weather cells) and each cover: the share of the covered area under it, from the land cover intersections of the unit's outcrop polygons; and the sealed share of the coverage, the sum of its shares times the sealed share of each cover (0 for crops). One fixed map: the registered crop parcels of 2019, and CORINE 2018 where none is registered. The shares say what covers the outcrop, not how much water infiltrates (analysis plan v3, section 9 item 18)."@en .
+
+#################################################################
+# Functional water-use zones and farm signs (plan v3 §9 items 19 and 21; CQ17, CQ18)
+#################################################################
+# Orders 80 to 83. Each rule reads yearly means that src/kg/zones.py stored, compares them, and writes an assessment (role, confidence,
+# evidence) with the class it implies. The same membership follows from the equivalence axioms of the ontology (tests/test_zones_kg.py).
+# The thresholds of order 80 are computed from the facts by src/kg/apply_rules.py (upper third per aquifer), as the demand threshold is.
+
+lulcwr:PriorityRechargeShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/priority-recharge> ;
+    sh:order 80 ;
+    sh:rule lulcwr:priorityRecharge .
+
+# Confident when the square passes with the three assumed soils, probable with the main one and one other, possible with the main one only.
+lulcwr:priorityRecharge a sh:SPARQLRule ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT {
+    ?place a lulcw:PriorityRechargeZone ; lulcw:hasZoneAssessment ?as .
+    ?as a lulcw:ZoneAssessment ; lulcw:assessedPlace ?place ; lulcw:zoneKind lulcw:PriorityRecharge ;
+        lulcw:confidence ?conf ; lulcw:evidenceKind lulcw:DerivedAssertion ; lulcw:derivationRule $this ;
+        prov:wasDerivedFrom ?b , ?t ; prov:wasGeneratedBy <execution/kg-rules> .
+}
+WHERE {
+    $this lulcw:minimumSquares ?least .
+    ?t lulcw:rankedSquares ?n ; lulcw:balanceOf ?g ; lulcw:rechargeSoil50MmYr ?t50 ; lulcw:rechargeSoil100MmYr ?t100 ; lulcw:rechargeSoil150MmYr ?t150 .
+    FILTER (?n >= ?least)
+    ?b lulcw:balanceOf ?g ; lulcw:balanceAreaM2 ?area ; sosa:hasFeatureOfInterest ?place ;
+       lulcw:rechargeSoil50MmYr ?r50 ; lulcw:rechargeSoil100MmYr ?r100 ; lulcw:rechargeSoil150MmYr ?r150 .
+    FILTER (?r100 >= ?t100)
+    BIND (IF(?r50 >= ?t50 && ?r150 >= ?t150, lulcw:Confident, IF(?r50 >= ?t50 || ?r150 >= ?t150, lulcw:Probable, lulcw:Possible)) AS ?conf)
+    BIND (IRI(CONCAT(STR(?b), "/priority-recharge")) AS ?as)
+}
+""" .
+
+lulcwr:IntensiveAbstractionShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/intensive-abstraction> ;
+    sh:order 81 ;
+    sh:rule lulcwr:intensiveAbstraction .
+
+# A balance without lulcw:balanceOf covers every aquifer outcrop of a commune. mm x m2 / 1000 = m3.
+lulcwr:intensiveAbstraction a sh:SPARQLRule ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT {
+    ?place a lulcw:IntensiveAbstractionZone ; lulcw:hasZoneAssessment ?as .
+    ?as a lulcw:ZoneAssessment ; lulcw:assessedPlace ?place ; lulcw:zoneKind lulcw:IntensiveAbstraction ;
+        lulcw:confidence ?conf ; lulcw:evidenceKind lulcw:DerivedAssertion ; lulcw:derivationRule $this ;
+        prov:wasDerivedFrom ?b , ?m ; prov:wasGeneratedBy <execution/kg-rules> .
+}
+WHERE {
+    { SELECT ?place (SUM(?v) AS ?pumped) WHERE { ?a lulcw:meanAnnualVolumeM3 ?v ; sosa:hasFeatureOfInterest ?place . } GROUP BY ?place }
+    ?b sosa:hasFeatureOfInterest ?place ; lulcw:balanceAreaM2 ?area ;
+       lulcw:rechargeSoil50MmYr ?r50 ; lulcw:rechargeSoil100MmYr ?r100 ; lulcw:rechargeSoil150MmYr ?r150 .
+    FILTER NOT EXISTS { ?b lulcw:balanceOf ?g . }
+    FILTER (?pumped > ?r100 * ?area / 1000)
+    BIND (?pumped > ?r50 * ?area / 1000 AS ?low)
+    BIND (?pumped > ?r150 * ?area / 1000 AS ?high)
+    BIND (IF(?low && ?high, lulcw:Confident, IF(?low || ?high, lulcw:Probable, lulcw:Possible)) AS ?conf)
+    ?m sosa:hasFeatureOfInterest ?place ; lulcw:meanAnnualVolumeM3 ?mv .
+    BIND (IRI(CONCAT(STR(?b), "/intensive-abstraction")) AS ?as)
+}
+""" .
+
+lulcwr:CompetingUsesShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/competing-uses> ;
+    sh:order 82 ;
+    sh:rule lulcwr:competingUses .
+
+# The confidence is that of the intensive abstraction zone; possible when the commune passes only with Météo-France's lower drainage.
+lulcwr:competingUses a sh:SPARQLRule ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT {
+    ?place a lulcw:CompetingUseZone ; lulcw:hasZoneAssessment ?as .
+    ?as a lulcw:ZoneAssessment ; lulcw:assessedPlace ?place ; lulcw:zoneKind lulcw:CompetingUses ;
+        lulcw:confidence ?conf ; lulcw:evidenceKind lulcw:DerivedAssertion ; lulcw:derivationRule $this ;
+        prov:wasDerivedFrom ?b , ?drink , ?farm ; prov:wasGeneratedBy <execution/kg-rules> .
+}
+WHERE {
+    $this lulcw:minimumUseShare ?least .
+    { SELECT ?place (SUM(?v) AS ?pumped) WHERE { ?a lulcw:meanAnnualVolumeM3 ?v ; sosa:hasFeatureOfInterest ?place . } GROUP BY ?place }
+    FILTER (?pumped > 0)
+    ?drink sosa:hasFeatureOfInterest ?place ; lulcw:meanAnnualVolumeM3 ?vd ; lulcw:waterUse ?ud .
+    FILTER (?ud = lulcw:DrinkingWaterUse && ?vd >= ?least * ?pumped)
+    ?farm sosa:hasFeatureOfInterest ?place ; lulcw:meanAnnualVolumeM3 ?vf ; lulcw:waterUse ?uf .
+    FILTER (?uf = lulcw:IrrigationUse && ?vf >= ?least * ?pumped)
+    ?b sosa:hasFeatureOfInterest ?place ; lulcw:rechargeSim2MmYr ?rs ; lulcw:balanceAreaM2 ?area .
+    OPTIONAL { ?z lulcw:assessedPlace ?place ; lulcw:zoneKind ?k ; lulcw:confidence ?c . FILTER (?k = lulcw:IntensiveAbstraction) }
+    FILTER (BOUND(?c) || ?pumped > ?rs * ?area / 1000)
+    BIND (COALESCE(?c, lulcw:Possible) AS ?conf)
+    BIND (IRI(CONCAT(STR(?b), "/competing-uses")) AS ?as)
+}
+""" .
+
+lulcwr:FarmSignsShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/farm-signs> ;
+    sh:order 83 ;
+    sh:rule lulcwr:farmSigns , lulcwr:farmSignValues .
+
+# One assessment per sign for every commune with enough farms, also when the census figure is secret: the answer is then unknown.
+lulcwr:farmSigns a sh:SPARQLRule ;
+    sh:order 1 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT {
+    ?as a lulcw:FarmSignAssessment ; lulcw:assessedPlace ?place ; lulcw:farmSign ?sign ;
+        lulcw:evidenceKind lulcw:DerivedAssertion ; lulcw:derivationRule $this ;
+        prov:wasDerivedFrom ?r ; prov:wasGeneratedBy <execution/kg-rules> .
+}
+WHERE {
+    $this lulcw:minimumFarms ?least .
+    ?r lulcw:farmCount ?n ; sosa:hasFeatureOfInterest ?place .
+    FILTER (?n >= ?least)
+    { BIND (lulcw:SmallFarms AS ?sign) } UNION { BIND (lulcw:IrrigationDependence AS ?sign) } UNION { BIND (lulcw:AgeingManagers AS ?sign) }
+    BIND (IRI(CONCAT(STR(?r), "/", REPLACE(STR(?sign), "^.*#", ""))) AS ?as)
+}
+""" .
+
+lulcwr:farmSignValues a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+CONSTRUCT { ?as lulcw:signPresent ?yes . }
+WHERE {
+    $this lulcw:smallFarmOutputEur ?small ; lulcw:irrigatedShareLimit ?watered ; lulcw:olderManagersLimit ?older .
+    ?as lulcw:farmSign ?sign ; prov:wasDerivedFrom ?r .
+    OPTIONAL { ?r lulcw:outputPerFarmEur ?output . }
+    OPTIONAL { ?r lulcw:irrigatedLandShare ?share . }
+    OPTIONAL { ?r lulcw:olderManagersShare ?old . }
+    BIND (IF(?sign = lulcw:SmallFarms, ?output < ?small, IF(?sign = lulcw:IrrigationDependence, ?share >= ?watered, ?old >= ?older)) AS ?yes)
+    FILTER (BOUND(?yes))
+}
+""" .
+
+<https://w3id.org/lulcw/data/rule/priority-recharge> a lulcw:DerivationRule ;
+    rdfs:label "priority recharge zones"@en ;
+    rdfs:seeAlso lulcwr:priorityRecharge ;
+    lulcw:minimumSquares 12 ;
+    rdfs:comment "A map square is a priority recharge zone of its aquifer when its mean yearly recharge by rain (2005 to 2024) is in the upper third of that aquifer's squares; confident with the three assumed soils, probable with the main one and one other, possible with the main one only; no zone for an aquifer with fewer squares than the minimum (plan v3 section 9 item 19)."@en .
+
+<https://w3id.org/lulcw/data/rule/intensive-abstraction> a lulcw:DerivationRule ;
+    rdfs:label "intensive abstraction zones"@en ;
+    rdfs:seeAlso lulcwr:intensiveAbstraction ;
+    rdfs:comment "A commune is an intensive abstraction zone when the groundwater declared there in an average year (every use, 2020 to 2024) exceeds the recharge by rain on its own aquifer outcrop; same confidence levels as the priority recharge zones. A commune that does not pass is not shown, never called not intensive: undeclared wells are not counted (plan v3 section 9 item 19)."@en .
+
+<https://w3id.org/lulcw/data/rule/competing-uses> a lulcw:DerivationRule ;
+    rdfs:label "competing uses"@en ;
+    rdfs:seeAlso lulcwr:competingUses ;
+    lulcw:minimumUseShare 2.0e-1 ;
+    rdfs:comment "A commune has competing uses when drinking water and irrigation each take at least the minimum share of its declared groundwater and more is pumped than its rain puts back: with the confidence of its intensive abstraction zone, or possible when it passes only with the lower drainage of Météo-France (plan v3 section 9 item 21)."@en .
+
+<https://w3id.org/lulcw/data/rule/farm-signs> a lulcw:DerivationRule ;
+    rdfs:label "signs of farm fragility"@en ;
+    rdfs:seeAlso lulcwr:farmSigns , lulcwr:farmSignValues ;
+    lulcw:minimumFarms 10 ; lulcw:smallFarmOutputEur 1.0e5 ; lulcw:irrigatedShareLimit 5.0e-1 ; lulcw:olderManagersLimit 5.0e-1 ;
+    rdfs:comment "Three signs per commune with enough farms, from the agricultural census of 2020, each yes, no or unknown (figure under statistical secrecy), never added into a score (plan v3 section 9 item 21)."@en .

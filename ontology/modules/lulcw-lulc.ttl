@@ -4,28 +4,58 @@
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix sosa:    <http://www.w3.org/ns/sosa/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.14.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/lulc> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/lulc/0.14.0> ;
-    owl:versionInfo "0.14.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/lulc/0.15.0> ;
+    owl:versionInfo "0.15.0" ;
     dcterms:title "LULC-Water land-use and crops module"@en , "Module occupation du sol et cultures LULC-Water"@fr ;
     dcterms:description "Country-agnostic land-use and agricultural water-demand vocabulary: crop codes, harmonised crop classes with FAO-56 parameters, crop demand zones, dated clipped crop areas, potential irrigation demand estimates, and irrigation demand categories."@en ,
         "Vocabulaire d'occupation du sol et de demande agricole en eau indépendant des pays : codes culture, classes de cultures harmonisées avec paramètres FAO-56, zones de demande, surfaces découpées datées, estimations de demande potentielle d'irrigation et catégories de demande."@fr ;
     dcterms:creator "Assil Bouzaine" ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:created "2026-11-26"^^xsd:date ;
-    owl:imports <https://w3id.org/lulcw/core> , <https://w3id.org/lulcw/hydro> , <https://w3id.org/lulcw/imports/geo> , <https://w3id.org/lulcw/imports/skos> , <https://w3id.org/lulcw/imports/sosa> .
+    owl:imports <https://w3id.org/lulcw/core> , <https://w3id.org/lulcw/hydro> , <https://w3id.org/lulcw/imports/geo> , <https://w3id.org/lulcw/imports/prov> , <https://w3id.org/lulcw/imports/skos> , <https://w3id.org/lulcw/imports/sosa> .
 
 dcterms:title a owl:AnnotationProperty .
 dcterms:description a owl:AnnotationProperty .
 dcterms:creator a owl:AnnotationProperty .
 dcterms:license a owl:AnnotationProperty .
 dcterms:created a owl:AnnotationProperty .
+
+lulcw:AgeingManagers a lulcw:FarmSign ;
+    skos:inScheme lulcw:FarmSignScheme ;
+    skos:topConceptOf lulcw:FarmSignScheme ;
+    skos:prefLabel "ageing managers"@en , "chefs d'exploitation âgés"@fr ;
+    rdfs:label "ageing managers"@en , "chefs d'exploitation âgés"@fr ;
+    skos:definition "At least the share of the farm managers stated by the rule are 55 or older."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:AgriculturalDrainage a lulcw:ZoneKind ;
+    skos:inScheme lulcw:ZoneKindScheme ;
+    skos:topConceptOf lulcw:ZoneKindScheme ;
+    skos:prefLabel "agricultural drainage"@en , "drainage agricole"@fr ;
+    rdfs:label "agricultural drainage"@en , "drainage agricole"@fr ;
+    skos:definition "The farmland of the place is artificially drained."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:AgriculturalDrainageZone a owl:Class ;
+    rdfs:subClassOf lulcw:FunctionalZone ;
+    rdfs:label "agricultural drainage zone"@en , "zone de drainage agricole"@fr ;
+    skos:definition "A place whose farmland is drained by buried pipes or ditches, so that part of the rain reaches a stream instead of an aquifer. No member can be derived without a map of drained fields; lulcw:unknownReason on lulcw:AgriculturalDrainage says what was searched."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty lulcw:hasZoneAssessment ; owl:someValuesFrom [ a owl:Restriction ; owl:hasValue lulcw:AgriculturalDrainage ; owl:onProperty lulcw:zoneKind ] ] .
+
+lulcw:AreaAbstractionMean a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "mean abstraction of an area"@en , "prélèvement moyen d'un territoire"@fr ;
+    skos:definition "Mean yearly groundwater volume declared in one administrative area for one water use over the stated period; values filled in for missing declarations are included."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:BelowHighIrrigationDemand a lulcw:DemandCategory ;
     skos:inScheme lulcw:DemandCategoryScheme ;
@@ -38,6 +68,21 @@ lulcw:BelowHighIrrigationDemand a lulcw:DemandCategory ;
 lulcw:ClippedCropArea a sosa:ObservableProperty ;
     rdfs:label "clipped crop area"@en , "surface cultivée découpée"@fr ;
     skos:definition "Area of declared parcels inside a zone, clipped at its boundary, in hectares."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:CompetingUseZone a owl:Class ;
+    rdfs:subClassOf lulcw:FunctionalZone ;
+    rdfs:label "competing-use zone"@en , "zone d'usages concurrents"@fr ;
+    skos:definition "A commune where more groundwater is pumped than its own rain puts back, and where drinking water and irrigation each take at least a stated share of it. Two uses draw on the same short resource; it does not say that people are in conflict."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty lulcw:hasZoneAssessment ; owl:someValuesFrom [ a owl:Restriction ; owl:hasValue lulcw:CompetingUses ; owl:onProperty lulcw:zoneKind ] ] .
+
+lulcw:CompetingUses a lulcw:ZoneKind ;
+    skos:inScheme lulcw:ZoneKindScheme ;
+    skos:topConceptOf lulcw:ZoneKindScheme ;
+    skos:prefLabel "competing uses"@en , "usages concurrents"@fr ;
+    rdfs:label "competing uses"@en , "usages concurrents"@fr ;
+    skos:definition "Drinking water and irrigation both draw a large share of a groundwater that is pumped faster than rain refills it."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:CropAreaObservation a owl:Class ;
@@ -87,6 +132,35 @@ lulcw:DemandCategoryScheme a skos:ConceptScheme ;
     skos:definition "Values of lulcw:DemandCategory."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:FarmCensusRecord a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "farm census record"@en , "données du recensement agricole"@fr ;
+    skos:definition "What the agricultural census publishes about the farms of one commune, as averages over them. A figure under statistical secrecy is absent, never zero. A farm is counted where its main site is."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:FarmSign a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "sign of farm fragility"@en , "signe de fragilité agricole"@fr ;
+    skos:definition "A published trait of the farms of a commune that can make them more fragile when water is short. Signs are read one by one and never added into a score."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:FarmSignAssessment a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "farm sign assessment"@en , "évaluation d'un signe agricole"@fr ;
+    skos:definition "Whether one sign holds for the farms of one commune, by a rule on its census record. Without lulcw:signPresent the answer is unknown (statistical secrecy), never no."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:FarmSignScheme a skos:ConceptScheme ;
+    rdfs:label "signs of farm fragility"@en , "signes de fragilité agricole"@fr ;
+    skos:definition "Values of lulcw:FarmSign."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:FunctionalZone a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "functional water-use zone"@en , "zone d'usage fonctionnel de l'eau"@fr ;
+    skos:definition "A place (a map square or a commune) to which a rule has given a functional role for water, from stated estimates. It is not an official zoning, and a place without a role is not shown: that is never evidence that it has none."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:HighIrrigationDemand a lulcw:DemandCategory ;
     skos:inScheme lulcw:DemandCategoryScheme ;
     skos:topConceptOf lulcw:DemandCategoryScheme ;
@@ -94,6 +168,21 @@ lulcw:HighIrrigationDemand a lulcw:DemandCategory ;
     rdfs:label "high irrigation demand"@en , "forte demande d'irrigation"@fr ;
     skos:definition "The zone's potential irrigation demand in the year reaches the threshold of the rule that assessed it (a potential requirement, not observed irrigation)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:IntensiveAbstraction a lulcw:ZoneKind ;
+    skos:inScheme lulcw:ZoneKindScheme ;
+    skos:topConceptOf lulcw:ZoneKindScheme ;
+    skos:prefLabel "intensive abstraction"@en , "abstraction intensive"@fr ;
+    rdfs:label "intensive abstraction"@en , "abstraction intensive"@fr ;
+    skos:definition "More groundwater is pumped in the place than its own rain puts back."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:IntensiveAbstractionZone a owl:Class ;
+    rdfs:subClassOf lulcw:FunctionalZone ;
+    rdfs:label "intensive abstraction zone"@en , "zone d'abstraction intensive"@fr ;
+    skos:definition "A commune where the groundwater declared as pumped in an average year exceeds the recharge by rain on its own aquifer outcrop, so that it lives on water coming from elsewhere. Undeclared wells are not counted."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty lulcw:hasZoneAssessment ; owl:someValuesFrom [ a owl:Restriction ; owl:hasValue lulcw:IntensiveAbstraction ; owl:onProperty lulcw:zoneKind ] ] .
 
 lulcw:IrrigationAssumption a owl:Class ;
     rdfs:subClassOf skos:Concept ;
@@ -112,6 +201,14 @@ lulcw:IrrigationDemandAssessment a owl:Class ;
     skos:definition "A dated categorical assessment of the potential irrigation demand of a crop demand zone in one calendar year, by a documented rule and threshold; it never gives a zone a timeless status."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:IrrigationDependence a lulcw:FarmSign ;
+    skos:inScheme lulcw:FarmSignScheme ;
+    skos:topConceptOf lulcw:FarmSignScheme ;
+    skos:prefLabel "dependence on irrigation"@en , "dépendance à l'irrigation"@fr ;
+    rdfs:label "dependence on irrigation"@en , "dépendance à l'irrigation"@fr ;
+    skos:definition "At least the share of the farmland stated by the rule is irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:LandCoverClass a owl:Class ;
     rdfs:subClassOf skos:Concept ;
     rdfs:label "land cover class"@en , "classe d'occupation du sol"@fr ;
@@ -126,6 +223,12 @@ lulcw:LandCoverIntersection a owl:Class ;
 lulcw:LandCoverShare a owl:Class ;
     rdfs:label "land cover share"@en , "part d'une occupation du sol"@fr ;
     skos:definition "The share, derived by a rule, of the covered area of an outcrop coverage that lies under one cover. The shares of a coverage sum to one."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:MapSquare a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "map square"@en , "carré de carte"@fr ;
+    skos:definition "A square of 1 km by 1 km of the Lambert-93 grid, used to map a quantity that varies inside a commune. A drawing unit, neither natural nor administrative."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:NotCropped a lulcw:IrrigationAssumption ;
@@ -159,6 +262,27 @@ lulcw:PotentialIrrigationDemandWide a sosa:ObservableProperty ;
     skos:definition "Potential irrigation demand of the crop classes usually or partly irrigated, over a calendar year, in cubic metres."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:PriorityRecharge a lulcw:ZoneKind ;
+    skos:inScheme lulcw:ZoneKindScheme ;
+    skos:topConceptOf lulcw:ZoneKindScheme ;
+    skos:prefLabel "priority recharge"@en , "recharge prioritaire"@fr ;
+    rdfs:label "priority recharge"@en , "recharge prioritaire"@fr ;
+    skos:definition "The place lets more rain through to its aquifer than most of the same outcrop."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:PriorityRechargeZone a owl:Class ;
+    rdfs:subClassOf lulcw:FunctionalZone ;
+    rdfs:label "priority recharge zone"@en , "zone de recharge prioritaire"@fr ;
+    skos:definition "A map square whose mean yearly recharge by rain is in the upper third of the squares lying on the outcrop of the same aquifer. One third is a choice, so the number of zones has no meaning; where they are does. Recharge by rivers, canals or other aquifers is not counted."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty lulcw:hasZoneAssessment ; owl:someValuesFrom [ a owl:Restriction ; owl:hasValue lulcw:PriorityRecharge ; owl:onProperty lulcw:zoneKind ] ] .
+
+lulcw:RainRechargeBalance a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "rain recharge balance"@en , "bilan de recharge par la pluie"@fr ;
+    skos:definition "Mean yearly recharge by rain of the aquifer outcrop of one place, from a weekly soil-water balance under three assumed soil capacities. Only the rain falling on the spot is counted; rivers, canals, the karst and the border hills are left out."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:Rainfed a lulcw:IrrigationAssumption ;
     skos:inScheme lulcw:IrrigationAssumptionScheme ;
     skos:topConceptOf lulcw:IrrigationAssumptionScheme ;
@@ -167,10 +291,24 @@ lulcw:Rainfed a lulcw:IrrigationAssumption ;
     skos:definition "The class is assumed not irrigated in the study area (e.g. winter cereals, pasture)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:RechargeThreshold a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "recharge threshold"@en , "seuil de recharge"@fr ;
+    skos:definition "For one aquifer, the mean yearly recharge by rain above which a map square belongs to the upper third of the squares of its outcrop, for each assumed soil capacity, with the number of squares ranked."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:RegisteredParcel a owl:Class ;
     rdfs:subClassOf geo:Feature ;
     rdfs:label "registered parcel"@en , "parcelle déclarée"@fr ;
     skos:definition "An agricultural parcel declared in one annual edition of a land-parcel register (in France the RPG parcelle graphique, whose identifier holds for one edition only), with its crop code and mapped area; parcel geometries stay outside the graph."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:SmallFarms a lulcw:FarmSign ;
+    skos:inScheme lulcw:FarmSignScheme ;
+    skos:topConceptOf lulcw:FarmSignScheme ;
+    skos:prefLabel "small farms"@en , "petites exploitations"@fr ;
+    rdfs:label "small farms"@en , "petites exploitations"@fr ;
+    skos:definition "The mean standard output per farm is under the limit stated by the rule."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:UsuallyIrrigated a lulcw:IrrigationAssumption ;
@@ -179,6 +317,44 @@ lulcw:UsuallyIrrigated a lulcw:IrrigationAssumption ;
     skos:prefLabel "usually irrigated"@en , "généralement irriguée"@fr ;
     rdfs:label "usually irrigated"@en , "généralement irriguée"@fr ;
     skos:definition "Most of the area of the class is irrigated in the département (e.g. orchards, vegetables); the classes of the main demand index."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:ZoneAssessment a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "zone assessment"@en , "évaluation de zone"@fr ;
+    skos:definition "The result of the rule that gave a place a functional role: the role, the confidence, the rule and the estimates it read."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:ZoneKind a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "functional role"@en , "rôle fonctionnel"@fr ;
+    skos:definition "The functional role for water that a zone assessment gives to a place."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:ZoneKindScheme a skos:ConceptScheme ;
+    rdfs:label "functional roles"@en , "rôles fonctionnels"@fr ;
+    skos:definition "Values of lulcw:ZoneKind."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:assessedPlace a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:ZoneAssessment lulcw:FarmSignAssessment ) ] ;
+    rdfs:range geo:Feature ;
+    rdfs:label "assessed place"@en , "lieu évalué"@fr ;
+    skos:definition "The place a zone assessment or a farm sign assessment is about."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:balanceAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RainRechargeBalance ;
+    rdfs:range xsd:double ;
+    rdfs:label "outcrop area of the balance (m²)"@en , "surface d'affleurement du bilan (m²)"@fr ;
+    skos:definition "Area of aquifer outcrop in the place, in square metres, over which the recharge by rain is averaged; lagoons, lakes and marshes are left out."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:balanceOf a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:RainRechargeBalance lulcw:RechargeThreshold ) ] ;
+    rdfs:range lulcw:HydrogeologicalUnitGroup ;
+    rdfs:label "aquifer of the balance"@en , "aquifère du bilan"@fr ;
+    skos:definition "The group of units whose outcrop a rain recharge balance or a recharge threshold is about; absent for a balance over every aquifer of a commune."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:coverAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -255,6 +431,20 @@ lulcw:evaporationCoefficientSepOct a owl:DatatypeProperty , owl:FunctionalProper
     skos:definition "Ratio of the evapotranspiration of a land cover class to the reference evapotranspiration, September and October, dimensionless, as published (Nistor 2018, Table 1)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:farmCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:FarmCensusRecord ;
+    rdfs:range xsd:integer ;
+    rdfs:label "number of farms"@en , "nombre d'exploitations"@fr ;
+    skos:definition "Number of farms whose main site is in the commune."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:farmSign a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:FarmSignAssessment ;
+    rdfs:range lulcw:FarmSign ;
+    rdfs:label "assessed sign"@en , "signe évalué"@fr ;
+    skos:definition "The sign a farm sign assessment is about."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:hasLandCoverShare a owl:ObjectProperty ;
     rdfs:domain lulcw:OutcropCoverage ;
     rdfs:range lulcw:LandCoverShare ;
@@ -262,11 +452,32 @@ lulcw:hasLandCoverShare a owl:ObjectProperty ;
     skos:definition "Links an outcrop coverage to the share of each cover on its covered area."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:hasZoneAssessment a owl:ObjectProperty ;
+    rdfs:domain geo:Feature ;
+    rdfs:range lulcw:ZoneAssessment ;
+    rdfs:label "has zone assessment"@en , "a pour évaluation de zone"@fr ;
+    skos:definition "A zone assessment about the place."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:initialStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:CropClass ;
     rdfs:range xsd:integer ;
     rdfs:label "initial stage length (days)"@en , "durée de la phase initiale (jours)"@fr ;
     skos:definition "Length in days of the FAO-56 initial growth stage."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:irrigatedLandShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:FarmCensusRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "irrigated share of the farmland"@en , "part irriguée de la surface agricole"@fr ;
+    skos:definition "Irrigated area divided by the farmland of the farms of the commune, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:irrigatedShareLimit a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:double ;
+    rdfs:label "irrigated share limit"@en , "seuil de part irriguée"@fr ;
+    skos:definition "Irrigated share of the farmland from which a commune is called dependent on irrigation, between 0 and 1."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:irrigationAssumption a owl:FunctionalProperty , owl:ObjectProperty ;
@@ -311,6 +522,13 @@ lulcw:lateSeasonStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Length in days of the FAO-56 late-season stage."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:meanAnnualVolumeM3 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:AreaAbstractionMean ;
+    rdfs:range xsd:double ;
+    rdfs:label "mean yearly volume (m³/yr)"@en , "volume annuel moyen (m³/an)"@fr ;
+    skos:definition "Mean yearly volume over the stated period, in cubic metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:midSeasonStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:CropClass ;
     rdfs:range xsd:integer ;
@@ -318,11 +536,53 @@ lulcw:midSeasonStageDays a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Length in days of the FAO-56 mid-season stage."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:minimumFarms a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:integer ;
+    rdfs:label "minimum number of farms"@en , "nombre minimal d'exploitations"@fr ;
+    skos:definition "Fewest farms a commune needs before its signs are assessed."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:minimumSquares a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:integer ;
+    rdfs:label "minimum number of squares"@en , "nombre minimal de carrés"@fr ;
+    skos:definition "Fewest map squares an aquifer needs before any of them is called a priority recharge zone."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:minimumUseShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:double ;
+    rdfs:label "minimum share of a use"@en , "part minimale d'un usage"@fr ;
+    skos:definition "Smallest share of the pumped groundwater each of two uses must take to be called competing, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:olderManagersLimit a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:double ;
+    rdfs:label "older managers limit"@en , "seuil de chefs âgés"@fr ;
+    skos:definition "Share of managers aged 55 or older from which the managers of a commune are called ageing, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:olderManagersShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:FarmCensusRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "share of managers aged 55 or older"@en , "part des chefs d'exploitation de 55 ans ou plus"@fr ;
+    skos:definition "Share of the farm managers aged 55 or older, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:outcropSealedShare a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:OutcropCoverage ;
     rdfs:range xsd:double ;
     rdfs:label "sealed share of the outcrop"@en , "part imperméable de l'affleurement"@fr ;
     skos:definition "Area-weighted share of impermeable ground on the covered area of an outcrop coverage, between 0 and 1: the sum over its covers of the land cover share times the cover's sealed share (0 for crops). Rain on that share is taken to run off without recharging the unit."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:outputPerFarmEur a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:FarmCensusRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "standard output per farm (EUR)"@en , "production brute standard par exploitation (EUR)"@fr ;
+    skos:definition "Mean standard output per farm, in euros a year: a potential production at average prices, not an income."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:overlapAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -374,9 +634,65 @@ lulcw:plantingMonth a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Month (1 to 12) whose first day starts the crop season in the demand computation."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:rankedSquares a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RechargeThreshold ;
+    rdfs:range xsd:integer ;
+    rdfs:label "ranked squares"@en , "carrés classés"@fr ;
+    skos:definition "Number of map squares behind a recharge threshold."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeSim2MmYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RainRechargeBalance ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge by rain, Météo-France drainage (mm/yr)"@en , "recharge par la pluie, drainage de Météo-France (mm/an)"@fr ;
+    skos:definition "Mean yearly drainage of Météo-France's soil model (SIM2) over the same outcrop, in millimetres: about half of the main case here, given beside it as the low estimate."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeSoil100MmYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:RainRechargeBalance lulcw:RechargeThreshold ) ] ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge by rain, 100 mm soil (mm/yr)"@en , "recharge par la pluie, sol de 100 mm (mm/an)"@fr ;
+    skos:definition "Mean yearly recharge by rain, in millimetres, when the soil is assumed to hold 100 mm of water (the main case); for a recharge threshold, the limit of the upper third."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeSoil150MmYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:RainRechargeBalance lulcw:RechargeThreshold ) ] ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge by rain, 150 mm soil (mm/yr)"@en , "recharge par la pluie, sol de 150 mm (mm/an)"@fr ;
+    skos:definition "Mean yearly recharge by rain, in millimetres, when the soil is assumed to hold 150 mm of water; for a recharge threshold, the limit of the upper third."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeSoil50MmYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:RainRechargeBalance lulcw:RechargeThreshold ) ] ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge by rain, 50 mm soil (mm/yr)"@en , "recharge par la pluie, sol de 50 mm (mm/an)"@fr ;
+    skos:definition "Mean yearly recharge by rain, in millimetres, when the soil is assumed to hold 50 mm of water; for a recharge threshold, the limit of the upper third."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:sealedShare a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:LandCoverClass ;
     rdfs:range xsd:double ;
     rdfs:label "sealed share"@en , "part imperméable"@fr ;
     skos:definition "Assumed share of impermeable ground in a land cover class, between 0 and 1: the middle of the range CORINE's definition gives for the urban fabric classes, an assumption for the other artificial classes, 0 elsewhere."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:signPresent a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:FarmSignAssessment ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "sign present"@en , "signe présent"@fr ;
+    skos:definition "Whether the sign holds; absent when the census figure is not published."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:smallFarmOutputEur a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:DerivationRule ;
+    rdfs:range xsd:double ;
+    rdfs:label "output limit of a small farm (EUR)"@en , "limite de production d'une petite exploitation (EUR)"@fr ;
+    skos:definition "Mean standard output per farm, in euros, under which the farms of a commune are called small (the census's own upper limit of a small farm)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:zoneKind a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:ZoneAssessment ;
+    rdfs:range lulcw:ZoneKind ;
+    rdfs:label "has functional role"@en , "a pour rôle fonctionnel"@fr ;
+    skos:definition "The functional role given by a zone assessment."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .

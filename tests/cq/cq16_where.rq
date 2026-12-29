@@ -1,0 +1,24 @@
+# CQ16 · Where would a change to less thirsty crops leave most water in groundwater body X? The question the subject gives for the dashboard:
+# "Montrez-moi les zones où une transition vers des cultures moins exigeantes en eau aurait l'impact le plus fort sur la recharge de la nappe X."
+# (docs/competency_questions.md §4, CQ16; analysis plan v3 §9 item 20)
+#
+# Parameters  any subset of:
+#             ?aquifer   a lulcw:GroundwaterBody (DG243 Pliocene, DG351 Quaternary)
+#             ?commune   a lulcw:AdministrativeArea
+# Reads       asserted results of a soil-water balance per commune; no groundwater model, no OWL reasoning.
+# Returns     one row per (groundwater body, commune), first place first: the water kept in an average year (m³/yr, mean over the combinations of
+#             assumptions), its lowest and highest values, ?direction ("gain" when even the lowest is above 0, "loss" when even the highest is below,
+#             otherwise "depends"), and whether the commune is a first choice under every way of placing the farm pumping.
+#             A description under the assumptions written on ?scenario, never advice.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?aquifer ?commune ?name ?rank ?waterGainM3Yr ?lowM3Yr ?highM3Yr ?direction ?robustFirstChoice ?scenario ?assumptions
+WHERE {
+    ?result lulcw:resultAquifer ?aquifer ; lulcw:resultArea ?commune ; lulcw:regionalScenario ?scenario ; lulcw:rank ?rank ;
+            lulcw:waterGainM3Yr ?waterGainM3Yr ; lulcw:waterGainLowM3Yr ?lowM3Yr ; lulcw:waterGainHighM3Yr ?highM3Yr ;
+            lulcw:robustFirstChoice ?robustFirstChoice .
+    ?scenario rdfs:comment ?assumptions .
+    ?commune rdfs:label ?name .
+    BIND (IF(?lowM3Yr > 0, "gain", IF(?highM3Yr < 0, "loss", "depends")) AS ?direction)
+}
+ORDER BY ?aquifer ?rank

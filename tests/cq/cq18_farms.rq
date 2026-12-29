@@ -1,0 +1,24 @@
+# CQ18 · Which published signs make the farms of a commune fragile when water is short, and do two uses compete there?
+# (docs/competency_questions.md §4, CQ18; analysis plan v3 §9 item 21)
+#
+# Parameters  ?commune  a lulcw:AdministrativeArea (optional)
+# Reads       the farm sign assessments of the SHACL-AF rule of order 83, the census records and the competing-use assessments; no OWL reasoning.
+# Returns     one row per (commune, sign): ?state in {yes, no, unknown}, the census figure behind it, the number of farms, and the confidence of competing
+#             uses when there are any. Signs are read one by one, never added. Averages of a commune: nothing here is about one farm.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?commune ?name ?farms ?sign ?state ?figure ?competingUses
+WHERE {
+    ?as lulcw:farmSign ?sign ; lulcw:assessedPlace ?commune ; prov:wasDerivedFrom ?r .
+    ?r lulcw:farmCount ?farms .
+    ?commune rdfs:label ?name .
+    OPTIONAL { ?as lulcw:signPresent ?yes . }
+    OPTIONAL { ?r lulcw:outputPerFarmEur ?output . }
+    OPTIONAL { ?r lulcw:irrigatedLandShare ?share . }
+    OPTIONAL { ?r lulcw:olderManagersShare ?old . }
+    OPTIONAL { ?z lulcw:assessedPlace ?commune ; lulcw:zoneKind ?k ; lulcw:confidence ?competingUses . FILTER (?k = lulcw:CompetingUses) }
+    BIND (IF(BOUND(?yes), IF(?yes, "yes", "no"), "unknown") AS ?state)
+    BIND (IF(?sign = lulcw:SmallFarms, ?output, IF(?sign = lulcw:IrrigationDependence, ?share, ?old)) AS ?figure)
+}
+ORDER BY ?name ?sign

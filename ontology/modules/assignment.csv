@@ -5,6 +5,9 @@ AcceptedStatement,individual,xai,3
 AcceptedStatus,individual,core,3
 AccountingResult,class,hydro,4
 AdministrativeArea,class,core,4
+AgeingManagers,individual,lulc,3
+AgriculturalDrainage,individual,lulc,3
+AgriculturalDrainageZone,class,lulc,4
 AlertLevel,individual,hydro,3
 AlluvialAquifer,class,hydro,4
 AlongRiverPosition,class,hydro,4
@@ -14,6 +17,7 @@ AnnualAbstractionRecord,class,hydro,4
 AnswerStatus,class,core,2
 AnswerStatusScheme,concept scheme,core,3
 AquiferToSurface,individual,med-causal,3
+AreaAbstractionMean,class,lulc,4
 AssessmentStatus,class,core,4
 AssessmentStatusScheme,concept scheme,core,3
 AssociationType,class,hydro,4
@@ -35,6 +39,8 @@ CandidateStatus,individual,core,3
 CellWeight,class,hydro,4
 ClimateCase,individual,xai,3
 ClippedCropArea,individual,lulc,4
+CompetingUseZone,class,lulc,4
+CompetingUses,individual,lulc,3
 ConfidenceLevel,class,core,4
 ConfidenceScheme,concept scheme,core,3
 Confident,individual,core,3
@@ -98,6 +104,11 @@ ExchangeStatement,class,med-causal,4
 ExpertHypothesis,individual,core,3
 ExplanationStatement,class,xai,4
 ExportPolicy,class,causal,4
+FarmCensusRecord,class,lulc,4
+FarmSign,class,lulc,4
+FarmSignAssessment,class,lulc,4
+FarmSignScheme,concept scheme,lulc,3
+FunctionalZone,class,lulc,4
 GaugePool,class,hydro,4
 GaugeZoneRelation,class,hydro,4
 GeochemicalTracing,individual,med-causal,3
@@ -128,11 +139,14 @@ IneligibleConstraint,individual,causal,3
 Influence,class,causal,4
 InsufficientSatelliteData,individual,eo,3
 Intake,class,hydro,4
+IntensiveAbstraction,individual,lulc,3
+IntensiveAbstractionZone,class,lulc,4
 IrrigationAssumption,class,lulc,4
 IrrigationAssumptionScheme,concept scheme,lulc,3
 IrrigationClassification,class,eo,4
 IrrigationDemandAssessment,class,lulc,4
 IrrigationDemandChange,individual,xai,3
+IrrigationDependence,individual,lulc,3
 IrrigationOutcome,class,eo,4
 IrrigationOutcomeScheme,concept scheme,eo,3
 IrrigationUse,individual,hydro,3
@@ -145,6 +159,7 @@ LeakageRechargeStress,individual,xai,3
 LocalRechargeStress,individual,xai,3
 LowLevel,individual,xai,3
 LoweredHead,individual,xai,3
+MapSquare,class,lulc,4
 Mechanism,class,causal,4
 MechanismScheme,concept scheme,causal,3
 ModelResult,individual,core,2
@@ -184,11 +199,14 @@ Possible,individual,core,3
 PotentialIrrigationDemandMain,individual,lulc,4
 PotentialIrrigationDemandWide,individual,lulc,4
 PressureStateSummary,class,hydro,4
+PriorityRecharge,individual,lulc,3
+PriorityRechargeZone,class,lulc,4
 Probable,individual,core,3
 ProbablyIrrigated,individual,eo,3
 ProbablyIrrigatedShare,individual,eo,4
 PumpingDrawdown,individual,causal,3
 QualifiedStatement,individual,xai,3
+RainRechargeBalance,class,lulc,4
 Rainfed,individual,lulc,3
 RaisedHead,individual,xai,3
 RankingMetric,class,xai,4
@@ -197,6 +215,7 @@ ReachPiece,class,hydro,4
 ReachSearchZone,class,hydro,4
 RechargeProxies,individual,causal,3
 RechargeStress,individual,xai,3
+RechargeThreshold,class,lulc,4
 ReconstructedRecord,individual,hydro,2
 ReconstructedWeeklyVolume,individual,causal,4
 RecordKind,class,hydro,4
@@ -204,6 +223,8 @@ RecordKindScheme,concept scheme,hydro,3
 ReferenceCondition,class,xai,4
 ReferenceConditionScheme,concept scheme,xai,3
 ReferenceWindow,individual,xai,3
+RegionalCropResult,class,xai,4
+RegionalCropScenario,class,xai,4
 RegionalRechargeStress,individual,xai,3
 RegisteredParcel,class,lulc,4
 ReinforcedAlertLevel,individual,hydro,3
@@ -244,6 +265,7 @@ SgiClass,class,xai,4
 SgiClassScheme,concept scheme,xai,3
 ShallowMinusDeepHeadDifference,individual,hydro,4
 SimulatedHead,class,xai,4
+SmallFarms,individual,lulc,3
 SoilDrainage,individual,causal,4
 SourceRecord,class,core,4
 StackLayer,class,hydro,4
@@ -299,6 +321,9 @@ WellPair,class,hydro,4
 WellZone,class,hydro,4
 WetSeason,individual,eo,3
 WithheldStatement,individual,xai,3
+ZoneAssessment,class,lulc,4
+ZoneKind,class,lulc,4
+ZoneKindScheme,concept scheme,lulc,3
 aboutGroundwaterBody,object property,med-causal,5
 aboutSection,object property,med-causal,5
 aboutUnit,object property,med-causal,5
@@ -320,6 +345,7 @@ alternativeCropClass,object property,xai,5
 applicableStatement,object property,med-causal,5
 applicableUse,object property,hydro,5
 appliesInExtent,object property,core,5
+assessedPlace,object property,lulc,5
 assessedSetting,object property,hydro,5
 assessmentReason,datatype property,core,5
 assessmentStatus,object property,core,5
@@ -331,6 +357,8 @@ assumptionKind,object property,xai,5
 assumptionUnit,datatype property,xai,5
 assumptionValue,datatype property,xai,5
 attributedEntity,object property,core,5
+balanceAreaM2,datatype property,lulc,5
+balanceOf,object property,lulc,5
 baselineCropClass,object property,xai,5
 bdCarthageCode,datatype property,profile/fr,1
 bdlisaCode,datatype property,profile/fr,1
@@ -348,6 +376,7 @@ cellWeight,datatype property,hydro,5
 chainageFromM,datatype property,core,5
 chainageM,datatype property,core,5
 chainageToM,datatype property,core,5
+changedLandShare,datatype property,xai,5
 citesContribution,object property,xai,5
 citesInfluence,object property,xai,5
 classifiedAreaM2,datatype property,eo,5
@@ -406,6 +435,8 @@ exchangeDirection,object property,med-causal,5
 excludedVolumeM3,datatype property,hydro,2
 explains,object property,xai,5
 facilityCount,datatype property,hydro,2
+farmCount,datatype property,lulc,5
+farmSign,object property,lulc,5
 fittingProtocol,datatype property,xai,5
 fluxM3s,datatype property,med-causal,5
 fluxUncertaintyM3s,datatype property,med-causal,5
@@ -425,6 +456,7 @@ hasMemberUnit,object property,hydro,5
 hasObservationSeries,object property,hydro,5
 hasStackLayer,object property,hydro,5
 hasVolumeSeries,object property,hydro,5
+hasZoneAssessment,object property,lulc,5
 headChangeHighM,datatype property,xai,5
 headChangeLowM,datatype property,xai,5
 headChangeM,datatype property,xai,5
@@ -446,6 +478,8 @@ intersectionAreaM2,datatype property,hydro,5
 interveningUnit,object property,hydro,5
 investigationDepthDifferenceM,datatype property,core,5
 investigationDepthM,datatype property,core,5
+irrigatedLandShare,datatype property,lulc,5
+irrigatedShareLimit,datatype property,lulc,5
 irrigationAssumption,object property,lulc,5
 irrigationOutcome,object property,eo,5
 kcEnd,datatype property,lulc,5
@@ -470,6 +504,7 @@ matchedWeatherCell,object property,eo,5
 matchedWeeks,datatype property,hydro,5
 maxSoilWetness,datatype property,eo,5
 md5,datatype property,core,5
+meanAnnualVolumeM3,datatype property,lulc,5
 meanClearAcquisitions,datatype property,eo,5
 measuredAt,object property,med-causal,5
 mechanism,object property,causal,5
@@ -478,11 +513,16 @@ midSeasonStageDays,datatype property,lulc,5
 minMatchedWeeks,datatype property,hydro,5
 minMeanClearAcquisitions,datatype property,eo,5
 minValidPixels,datatype property,eo,5
+minimumFarms,datatype property,lulc,5
+minimumSquares,datatype property,lulc,5
+minimumUseShare,datatype property,lulc,5
 monitors,object property,hydro,5
 ndviThreshold,datatype property,eo,5
 nearZeroToleranceM,datatype property,hydro,5
 observedTrainingWeeks,datatype property,hydro,5
 offsetFromStemM,datatype property,core,5
+olderManagersLimit,datatype property,lulc,5
+olderManagersShare,datatype property,lulc,5
 omitsPathway,object property,causal,5
 onMainNetwork,datatype property,hydro,5
 onMainStem,datatype property,hydro,5
@@ -491,6 +531,7 @@ orderNumber,datatype property,hydro,5
 orderStatus,datatype property,hydro,5
 outcropAreaM2,datatype property,hydro,5
 outcropSealedShare,datatype property,lulc,5
+outputPerFarmEur,datatype property,lulc,5
 overlapAreaM2,datatype property,lulc,5
 overlapParcel,object property,lulc,5
 overlapZone,object property,lulc,5
@@ -520,9 +561,14 @@ pumpsFrom,object property,hydro,5
 qualityPolicy,datatype property,core,5
 quote,datatype property,med-causal,5
 rank,datatype property,core,5
+rankedSquares,datatype property,lulc,5
 rankingMetric,object property,xai,5
 reachNature,datatype property,hydro,5
 reachOf,object property,hydro,5
+rechargeSim2MmYr,datatype property,lulc,5
+rechargeSoil100MmYr,datatype property,lulc,5
+rechargeSoil150MmYr,datatype property,lulc,5
+rechargeSoil50MmYr,datatype property,lulc,5
 recordKind,object property,hydro,5
 referenceCondition,object property,xai,5
 referenceEnd,datatype property,xai,5
@@ -530,6 +576,7 @@ referenceRangeHigh,datatype property,eo,5
 referenceRangeLow,datatype property,eo,5
 referenceStart,datatype property,xai,5
 regime,datatype property,xai,5
+regionalScenario,object property,xai,5
 registerCode,datatype property,core,5
 relatedGauge,object property,hydro,5
 relationKind,object property,hydro,5
@@ -540,7 +587,10 @@ responseSign,object property,causal,5
 restrictedArea,object property,hydro,5
 restrictedResource,object property,hydro,5
 restrictionLevel,object property,hydro,5
+resultAquifer,object property,xai,5
+resultArea,object property,xai,5
 retrievalDate,datatype property,core,5
+robustFirstChoice,datatype property,xai,5
 role,object property,core,5
 rpgEdition,datatype property,profile/fr,1
 rpgGroupCode,datatype property,profile/fr,1
@@ -574,9 +624,11 @@ shallowOnlyWeeks,datatype property,hydro,5
 shallowUnit,object property,hydro,5
 shallowWell,object property,hydro,5
 sharedUnit,object property,hydro,5
+signPresent,datatype property,lulc,5
 signedDate,datatype property,hydro,5
 simulatedAt,object property,xai,5
 simulatedHeadM,datatype property,xai,5
+smallFarmOutputEur,datatype property,lulc,5
 sourceIdentifier,datatype property,core,5
 sourceUrl,datatype property,core,5
 stackPosition,datatype property,hydro,5
@@ -608,6 +660,9 @@ validPixelCount,datatype property,eo,5
 verticalDatum,datatype property,core,5
 viaUnit,object property,causal,5
 vigieauOrderId,datatype property,profile/fr,5
+waterGainHighM3Yr,datatype property,xai,5
+waterGainLowM3Yr,datatype property,xai,5
+waterGainM3Yr,datatype property,xai,5
 waterSource,object property,hydro,5
 waterUse,object property,hydro,5
 weightCell,object property,hydro,5
@@ -617,5 +672,6 @@ wfdCode,datatype property,profile/eu,1
 withinExtent,object property,core,5
 withinReferenceRange,datatype property,eo,5
 witnessedBy,object property,hydro,5
+zoneKind,object property,lulc,5
 zoneOf,object property,hydro,5
 zoneRadiusM,datatype property,hydro,5

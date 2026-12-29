@@ -1,0 +1,22 @@
+# CQ17 · Answer status for one functional role (common answer contract, docs/competency_questions.md §2 and §4 CQ17)
+#
+# Parameters  ?kind  any IRI
+# Reads       zone assessments, rain recharge balances, and the reason stored on a role that cannot be assessed; no OWL reasoning.
+# Returns     one row: ?status in {not_applicable, unknown, partial}, ?placesExamined, ?zones and ?reason. Never "supported": undeclared wells and
+#             recharge by rivers and canals are not counted, so the list of zones is a lower bound for pumping and a ranking for recharge.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?kind ?status ?placesExamined ?zones ?reason
+WHERE {
+    { SELECT ?kind (COUNT(DISTINCT ?as) AS ?zones) WHERE { #bind-parameters
+        OPTIONAL { ?as lulcw:zoneKind ?kind . } } GROUP BY ?kind }
+    { SELECT (COUNT(DISTINCT ?s) AS ?squares) WHERE { ?s lulcw:balanceOf ?g ; lulcw:balanceAreaM2 ?a . } }
+    { SELECT (COUNT(DISTINCT ?c) AS ?communes) WHERE { ?c lulcw:rechargeSim2MmYr ?r . } }
+    OPTIONAL { ?kind lulcw:unknownReason ?why . }
+    BIND (?kind IN (lulcw:PriorityRecharge, lulcw:IntensiveAbstraction, lulcw:AgriculturalDrainage, lulcw:CompetingUses) AS ?known)
+    BIND (IF(BOUND(?why) || !?known, 0, IF(?kind = lulcw:PriorityRecharge, ?squares, ?communes)) AS ?placesExamined)
+    BIND (IF(!?known, "not_applicable", IF(BOUND(?why) || ?placesExamined = 0, "unknown", "partial")) AS ?status)
+    BIND (IF(!?known, "not a functional role", IF(BOUND(?why), ?why, IF(?placesExamined = 0, "no place was examined",
+          IF(?kind = lulcw:PriorityRecharge, "ranked by the rain falling on the spot; rivers, canals, the karst and the border hills are not counted",
+             "undeclared wells are not counted: a commune that is not returned is not shown, never cleared")))) AS ?reason)
+}

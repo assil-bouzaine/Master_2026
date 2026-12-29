@@ -7,12 +7,12 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.14.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/xai> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/xai/0.14.0> ;
-    owl:versionInfo "0.14.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/xai/0.15.0> ;
+    owl:versionInfo "0.15.0" ;
     dcterms:title "LULC-Water explainable AI module"@en , "Module IA explicable LULC-Water"@fr ;
     dcterms:description "Country-agnostic explainability module of the LULC-Water network (since 0.12.0): model runs, simulated heads and their SGI classes, driver contributions, explanation statements with their status (CQ10), and explicit crop-change scenarios with their assumptions, eligibility and results (CQ16)."@en ,
         "Module d'explicabilité indépendant des pays du réseau LULC-Water (depuis 0.12.0) : exécutions de modèles, niveaux simulés et leurs classes IPS, contributions des forçages, énoncés d'explication et leur statut (CQ10), et scénarios explicites de changement de culture avec leurs hypothèses, leur éligibilité et leurs résultats (CQ16)."@fr ;
@@ -287,6 +287,18 @@ lulcw:ReferenceWindow a lulcw:ReferenceCondition ;
     skos:definition "The mean of the contribution over an explicit earlier window (lulcw:referenceStart to lulcw:referenceEnd), e.g. the same months of the previous year."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
+lulcw:RegionalCropResult a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "regional crop result"@en , "résultat de scénario régional"@fr ;
+    skos:definition "The water one groundwater body would keep (or lose, when negative) in an average year if a regional crop scenario were applied in one commune, with its range over every combination of the stated assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:RegionalCropScenario a owl:Class ;
+    rdfs:subClassOf prov:Plan ;
+    rdfs:label "regional crop scenario"@en , "scénario de culture régional"@fr ;
+    skos:definition "The same share of the irrigated land of every commune of a region changed to one other crop, judged by a soil-water balance and stated estimates of farm pumping, without a groundwater model. A description under assumptions, never advice."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
 lulcw:RegionalRechargeStress a lulcw:ModelStress ;
     skos:inScheme lulcw:ModelStressScheme ;
     skos:prefLabel "regional recharge proxy"@en , "indicateur de recharge régionale"@fr ;
@@ -440,10 +452,10 @@ lulcw:WithheldStatement a lulcw:StatementStatus ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:alternativeCropClass a owl:FunctionalProperty , owl:ObjectProperty ;
-    rdfs:domain lulcw:CropChangeScenario ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:CropChangeScenario lulcw:RegionalCropScenario ) ] ;
     rdfs:range lulcw:CropClass ;
     rdfs:label "alternative crop class"@en , "classe de culture alternative"@fr ;
-    skos:definition "The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass)."@en ;
+    skos:definition "The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass) or in a regional crop scenario."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:assumptionKind a owl:FunctionalProperty , owl:ObjectProperty ;
@@ -472,6 +484,13 @@ lulcw:baselineCropClass a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:CropClass ;
     rdfs:label "baseline crop class"@en , "classe de culture de référence"@fr ;
     skos:definition "The existing crop class replaced in a crop-change scenario."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:changedLandShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RegionalCropScenario ;
+    rdfs:range xsd:double ;
+    rdfs:label "changed share of the irrigated land"@en , "part des terres irriguées changée"@fr ;
+    skos:definition "Share of the irrigated land of each commune that changes crop, between 0 and 1."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:citesContribution a owl:FunctionalProperty , owl:ObjectProperty ;
@@ -598,6 +617,34 @@ lulcw:regime a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:string ;
     rdfs:label "evaluation regime"@en , "régime d'évaluation"@fr ;
     skos:definition "Evaluation regime of a model run (e.g. R1, R2, R3_f25, R3_f50, refit)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:regionalScenario a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range lulcw:RegionalCropScenario ;
+    rdfs:label "result of the regional scenario"@en , "résultat du scénario régional"@fr ;
+    skos:definition "The regional crop scenario a result belongs to."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:resultAquifer a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range lulcw:GroundwaterBody ;
+    rdfs:label "groundwater body of the result"@en , "masse d'eau du résultat"@fr ;
+    skos:definition "The groundwater body whose water the result counts."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:resultArea a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "area of the result"@en , "territoire du résultat"@fr ;
+    skos:definition "The commune where the crop change is applied."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:robustFirstChoice a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "robust first choice"@en , "premier choix robuste"@fr ;
+    skos:definition "True when the commune is among the ten with the largest gain for the groundwater body under each way of placing the farm pumping."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:runIdentifier a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -738,4 +785,25 @@ lulcw:usesExportPolicy a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:ExportPolicy ;
     rdfs:label "uses export policy"@en , "utilise la politique d'export"@fr ;
     skos:definition "The knowledge-graph export policy whose selected influences and graph structure a model run was built from."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:waterGainHighM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range xsd:double ;
+    rdfs:label "water kept, highest (m³/yr)"@en , "eau conservée, maximum (m³/an)"@fr ;
+    skos:definition "Highest value of lulcw:waterGainM3Yr over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:waterGainLowM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range xsd:double ;
+    rdfs:label "water kept, lowest (m³/yr)"@en , "eau conservée, minimum (m³/an)"@fr ;
+    skos:definition "Lowest value of lulcw:waterGainM3Yr over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:waterGainM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:RegionalCropResult ;
+    rdfs:range xsd:double ;
+    rdfs:label "water kept (m³/yr)"@en , "eau conservée (m³/an)"@fr ;
+    skos:definition "Mean over the combinations of assumptions of the water the groundwater body keeps, in cubic metres a year; negative when it loses water."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .

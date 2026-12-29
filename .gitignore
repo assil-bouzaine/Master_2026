@@ -3,6 +3,7 @@
 !.gitignore
 !.gitattributes
 !.gitkeep
+!docs/w3id/lulcw/.htaccess
 
 # Data never goes into git -- only the data log does
 data/*

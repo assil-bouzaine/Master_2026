@@ -1,0 +1,43 @@
+# w3id.org/lulcw: the LULC-Water network of ontologies (SAVE Water, PRIMA), Master's thesis.
+# Maintainer: https://github.com/assil-bouzaine
+# Every IRI of ontology/catalog-v001.xml is redirected to its file in the public repository. Written by scripts/w3id_redirects.py.
+Options +FollowSymLinks
+RewriteEngine on
+
+# the bridging module: hash IRIs such as https://w3id.org/lulcw#Piezometer land on the first line
+RewriteRule ^$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/lulcw.ttl [R=302,L]
+RewriteRule ^meta$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/lulcw-meta.ttl [R=302,L]
+RewriteRule ^modular$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/lulcw-modular.ttl [R=302,L]
+RewriteRule ^core$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-core.ttl [R=302,L]
+RewriteRule ^hydro$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-hydro.ttl [R=302,L]
+RewriteRule ^lulc$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-lulc.ttl [R=302,L]
+RewriteRule ^eo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-eo.ttl [R=302,L]
+RewriteRule ^causal$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-causal.ttl [R=302,L]
+RewriteRule ^med-causal$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-med-causal.ttl [R=302,L]
+RewriteRule ^xai$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/modules/lulcw-xai.ttl [R=302,L]
+RewriteRule ^profile/eu$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/profiles/lulcw-eu-profile.ttl [R=302,L]
+RewriteRule ^profile/fr$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/profiles/lulcw-fr-profile.ttl [R=302,L]
+RewriteRule ^profile/tn$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/profiles/lulcw-tn-profile.ttl [R=302,L]
+RewriteRule ^alignments/gwml2-hyfo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-gwml2-hyfo.ttl [R=302,L]
+RewriteRule ^alignments/sweet$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-sweet.ttl [R=302,L]
+RewriteRule ^alignments/hyf$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-hyf.ttl [R=302,L]
+RewriteRule ^alignments/inspire$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-inspire.ttl [R=302,L]
+RewriteRule ^alignments/saref$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-saref.ttl [R=302,L]
+RewriteRule ^alignments/envo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-envo.ttl [R=302,L]
+RewriteRule ^alignments/gemet$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-gemet.ttl [R=302,L]
+RewriteRule ^alignments/agrovoc$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/alignments/lulcw-agrovoc.ttl [R=302,L]
+RewriteRule ^imports/gwml2-hyfo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/gwml2_hyfo_terms.ttl [R=302,L]
+RewriteRule ^imports/sweet$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/sweet_terms.ttl [R=302,L]
+RewriteRule ^imports/hyf$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/hyf_terms.ttl [R=302,L]
+RewriteRule ^imports/inspire$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/inspire_terms.ttl [R=302,L]
+RewriteRule ^imports/saref$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/saref_terms.ttl [R=302,L]
+RewriteRule ^imports/envo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/envo_terms.ttl [R=302,L]
+RewriteRule ^imports/gemet$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/gemet_terms.ttl [R=302,L]
+RewriteRule ^imports/agrovoc$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/agrovoc_terms.ttl [R=302,L]
+RewriteRule ^imports/sosa$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/sosa_terms.ttl [R=302,L]
+RewriteRule ^imports/prov$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/prov_terms.ttl [R=302,L]
+RewriteRule ^imports/time$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/time_terms.ttl [R=302,L]
+RewriteRule ^imports/skos$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/skos_terms.ttl [R=302,L]
+RewriteRule ^imports/geo$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/imports/geo_terms.ttl [R=302,L]
+RewriteRule ^shapes$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/shapes/lulcw-shapes.ttl [R=302,L]
+RewriteRule ^rules$ https://raw.githubusercontent.com/assil-bouzaine/Master_2026/main/ontology/rules/lulcw-rules.ttl [R=302,L]

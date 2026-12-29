@@ -14,9 +14,10 @@ is a free service that redirects permanent addresses to wherever the files live;
 request to its GitHub repository. Only you can open it (it is your GitHub account and your name as
 maintainer).
 
-**What is ready.** `docs/w3id/lulcw/.htaccess` (17 redirects: the 15 addresses of
-`ontology/catalog-v001.xml`, the shapes and the rules, each to its file in this public repository,
-checked 2026-11-16: every target exists and GitHub serves it) and `docs/w3id/lulcw/README.md` (what the
+**What is ready.** `docs/w3id/lulcw/.htaccess` (36 redirects: the 34 addresses of
+`ontology/catalog-v001.xml`, the shapes and the rules, each to its file in this public repository;
+written by `scripts/w3id_redirects.py` and checked by `tests/test_ontology.py`. The targets are on the
+`main` branch, so push and merge before the request) and `docs/w3id/lulcw/README.md` (what the
 addresses are, the maintainer).
 
 ## Steps

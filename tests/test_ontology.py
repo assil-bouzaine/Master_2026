@@ -23,6 +23,7 @@
    such row is in its module); a "rejected" correspondence is in no file; an "upstream" statement is
    in its import, as the source states it; HermiT infers every "required" subsumption and none of the
    "forbidden" ones (a close match must not hide a subclass path).
+9. The redirects prepared for w3id.org (docs/w3id/lulcw/.htaccess) cover every address of the catalog, the shapes and the rules.
 The OOPS! pitfall scan is a web service and is run separately (docs/notes/step12_ontology.md).
 """
 import csv
@@ -240,6 +241,14 @@ def test_ledger():
     print(f"  8b. HermiT: the {n_req} required subsumptions hold, none of the {n_forb} forbidden ones")
 
 
+def test_redirects(cat):
+    from scripts import w3id_redirects as w
+    assert w.OUT.read_text(encoding="utf-8") == w.text(), "stale: run scripts/w3id_redirects.py"
+    targets = {f"{w.BASE}/{path}".rstrip("/"): ROOT / "ontology" / f for path, f in w.redirects()}
+    assert {iri: targets.get(iri) for iri in cat} == {iri: f for iri, f in cat.items()} and len(targets) == len(cat) + 2
+    print(f"  9. w3id redirects: {len(targets)}, one for every address of the catalog, the shapes and the rules")
+
+
 def main():
     cat = catalog()
     core = rdflib.Graph().parse(cat["https://w3id.org/lulcw"])
@@ -247,6 +256,7 @@ def main():
     test_metadata(cat)
     test_labels_and_definitions(core)
     test_declarations(core, cat)
+    test_redirects(cat)
     if not (ROBOT.exists() and shutil.which("java")):
         print("  5-7 skipped: Java or tools/robot.jar missing (docs/notes/step12_ontology.md)")
         test_ledger()

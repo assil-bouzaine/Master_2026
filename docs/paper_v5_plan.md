@@ -1,66 +1,52 @@
-# Paper: moving the draft from v4 to v5 (plan, drafted 2026-12-18 by Claude; for Assil's review)
+# Paper: moving the draft to the final results (plan of 2026-12-18, brought up to date on 2026-12-29)
 
-The manuscript in `paper/` (title, research questions and venue: CLAUDE.md §1a) was last edited on 2026-11-22. It describes
-the v4 round (Phase 4 v1, tag `analysis-plan-v2`): sections 1–5 and 6.1–6.2 are drafted on v4; 6.3–6.6, the discussion,
-the conclusions and the abstract are empty. Since then the v5 round (`docs/v5_plan.md`, adopted 2026-11-25) replaced the
-dataset (v5), the ontology (`lulcw` 0.13.0, modules and profiles), the main model (Hybrid-GNN v2), the twin (v2), and added
-the black box, the explanations and their benchmark (R5), the dashboard (R6) and the post-freeze check (R7.1). Every paper
-tool in `paper/tools/` still reads v4.
+The manuscript in `paper/` was last edited on 2026-11-22 (one false sentence was removed on 2026-12-29). It describes the first round (dataset v4, tag `analysis-plan-v2`): sections 1 to 5, 6.1 and 6.2 are drafted on v4; 6.3 to 6.6, the
+discussion, the conclusions and the abstract are empty. Every paper tool in `paper/tools/` still reads v4. This file says what changes. It decides nothing by itself: the points that need Assil are in §5.
 
-This file plans the move. It changes no decision of CLAUDE.md §3; the points that need Assil are in §5.
+## 1. What the paper must say about how the work was done
 
-## 1. The honest-reporting constraint
+| Round | What | Known when it was designed | Status of its scores |
+|---|---|---|---|
+| 1 (v4, `phase4-v1-frozen`) | first hybrid model, 378 fits | nothing about the test weeks beyond the baselines' error diagnosis | the pre-specified result, reported as it is |
+| 2 (v5, `analysis-plan-v3`) | new dataset, new model (Hybrid-GNN v2), black box, explanations | round 1's drought scores | drought scores exploratory |
+| 3 (v5c, `final-model-frozen`, 2026-12-27) | three faults in the data corrected, land cover inside the recharge, final model `p5_H_D_cover_r1` | round 2's scores too | exploratory; the last round, no model after it |
 
-v5 was designed after reading v4's drought-period (test) scores (`docs/v5_plan.md` §2; `docs/analysis_plan_v3.md` says so in
-its first paragraph). So the paper reports **two rounds**: v4, pre-registered, reported as it is; and v5, whose confirmatory
-evidence is the twin (known truth), leave-wells-out, model selection on validation only, and the post-freeze weeks (R7.1).
-v5's drought-period numbers are exploratory, and the v4 → v5 comparison is descriptive.
+Independent evidence is limited to what `docs/analysis_plan_v3.md` §0 lists: the twin (known truth), the wells left out of the training, choices made on validation weeks only, and the weeks after the freeze (4 weeks scored once on 2026-12-27; a second test in
+spring 2027). The three rounds are not compared as if they were a race: datasets and machines differ.
 
-## 2. The story the evidence supports (as of 2026-12-18)
+## 2. The story the evidence supports
 
-**Right for the right reasons where the ontology constrains, not more accurate.** Sources: step 16 note (R4 and R5
-readings), `docs/results_arms_v5.md`, `docs/rq2_signs_v5.md`, `docs/results_twin_v5.md`, `docs/xai_benchmark_v5.md`,
-`docs/r5_river_shortcut_v5.md`.
-- *Accuracy (RQ1, exploratory on v5, pre-registered on v4):* no gain from the knowledge, in either round. As facts (B vs A)
-  v5's B is about 10 % worse in R1 (interval excludes 0, undecided by the Holm rule). As structure (D vs C) no detectable
-  difference (+0.03 [−0.11, 0.09]); on left-out wells D is worse (+0.15 [0.01, 0.27]). D does not beat rewired, random or
-  complete graphs. The graph arms (drought NSE D 0.12, C 0.16) sit inside the baselines' range (LSTM 0.22, Pastas
-  reference −0.35).
-- *Reasons (RQ2, RQ3):* hard sign rules from the ontology cost no detectable accuracy, while an unconstrained model of the
-  same accuracy gives wrong-signed responses at 18–39 % (recharge) and 18–53 % (pumping) of well × seed pairs; the soft
-  penalty leaves 9–34 %. In the twin (Gate R3), the knowledge graph's links recover the true pumping contribution better than
-  distance links in **30 of 30** worlds (p = 9.3 × 10⁻¹⁰), though accuracy hardly differs (log RMSE D/C −0.035, interval
-  across 0): accuracy cannot tell right reasons from wrong ones.
-- *Explanations (RQ4):* contributions per driver group, stated in ontology terms (CQ10 graphs: 0 SHACL violations), are
-  faithful by construction (fidelity exact to 5 × 10⁻⁷ m; deletion better than chance at 31 of 33 wells; the randomisation
-  check passes). They exposed a **shortcut where the ontology leaves the sign open**: the 2023 local rises of the deep
-  Pliocene are credited to negative river responses (the Agly almost dried up) rather than to the drinking-water cut. A
-  post-hoc structural sign rule removes it at no accuracy cost (+0.008), but the credit does not move to pumping.
-  **Softened on 2026-12-24** after the refit on v5c (`docs/data_audit_2026-12-22.md` §5): at the wells that rose in 2023, the
-  declared yearly volumes do not let the model credit the pumping cut, even after correction. Elsewhere, reporting gaps read
-  as zeros had hidden pumping: once corrected, the learned response is 8.5 and 6.6 times larger at PD5 and PONT.
-- *Pending:* the black box on the same graph (item 14, running 2026-12-18), its half of the benchmark (R5.3), the
-  post-freeze weeks (R7.1).
+**Knowledge from the ontology does not make the simulation more accurate. It makes the reasons right where it constrains them, and it shows where they are wrong.** Final numbers (v5c with land cover unless said otherwise; median over the 33 core wells of the drought
+log RMSE ratio, below 0 favours the first arm):
+
+- **Accuracy (RQ1).** Knowledge graph against distance graph: +0.010 [−0.143, +0.147] at known wells, +0.059 [+0.006, +0.224] at left-out wells (the distance graph leans ahead; undecided by our rule, p 0.22). Knowledge as facts leans the same way: B vs A
+  +0.145 [+0.065, +0.316], also undecided, Holm p 0.125 (without land cover). Drought NSE: D 0.13, C 0.06, LSTM 0.20, LightGBM 0.00, Pastas −0.78. The unseen weeks show no gain either: +0.078 [−0.118, +0.470] against the distance graph.
+- **Reasons (RQ2, RQ3).** In the twin the knowledge graph recovers the true pumping effect better than the distance graph in **30 of 30** worlds (error 0.23 against 0.34; the oracle 0.22), while the accuracy hardly differs (−0.035 [−0.093, +0.037]). Accuracy cannot tell a right reason
+  from a wrong one. On real data the sign rules cost nothing (+0.003 [−0.005, +0.063]); without them 21 % of the well × seed pairs answer more pumping with a higher level (50 % for the pumping that no link explains).
+- **Explanations (RQ4).** They follow the computation exactly (5 × 10⁻⁷ m), beat chance at 31 of 33 wells and pass the randomisation check. They also **exposed a shortcut where the ontology leaves the sign open**: the rise of deep wells in 2023 was credited to rivers.
+- **Data (new since the first version of this plan).** Reporting gaps read as "no pumping" had hidden real pumping effects: once corrected, the learned response is 8.5 and 6.6 times larger at two wells. The conclusions did not move. The sentence "the data do not let the model see pumping" is
+  kept only for the wells that rose in 2023.
+- **Land use (new).** Land cover inside the recharge changes nothing in accuracy (+0.002 on validation weeks), and the wells' own land cover does no better than shuffled land cover. It is kept because it lets the model answer land-use questions. Reported as it is.
+- **The black box** on the same two graphs: no gain from the knowledge graph either; the distance graph leans ahead (+0.101 [+0.049, +0.206], undecided, p 0.13). It stays on dataset v5 until a GPU is found.
 
 ## 3. Proposed structure (title unchanged)
 
-| § | Now (v4) | Move to v5 | Sources | Status |
-|---|---|---|---|---|
-| 1 Introduction | drafted | contributions list: two rounds; twin v2; explanations as a shortcut detector | CLAUDE.md §1a; this file §2 | text after §2–6 |
-| 2 Study area and data | drafted, v4 numbers | dataset v5 (forcing from 1990, heads refreshed 2026-11-25, canal intakes by basin, CQ15's satellite share as a sensitivity), same splits; the post-freeze window | `docs/dataset_v5_audit.md`, step 16 note (R1) | data final |
-| 3 Knowledge graph | drafted, ontology 0.7.1 (CQ14 of 0.8.0 not yet in the text) | 0.13.0: seven modules and three profiles (core share), two-channel recharge (overlying leakage), basin canals, CQ9/10/13/15/16, alignments (SAREF4WATR, ENVO, SWEET, GEMET, SAREF4AGRI, CLC, HILUCS) and the HCAT experiment (AGROVOC when labelled), OOPS!, timings, reuse in a Tunisian profile | step 16 note (R2), `docs/alignment_hcat_v5.md`, `docs/ontology_reuse_tn.md`, `docs/cq_timing_v5.md` | final except the AGROVOC scores |
-| 4 Models | drafted, Hybrid v1 + ladder v4 | Hybrid-GNN v2 (centred contributions, gains in sd units, soil bucket, fast + slow kernels, three recharge channels, basin canals, the graph encoder, stages A/B, flat imputed pumping), the 7-rung ladder, hard and soft signs, the black box Hetero-STGNN, the v5 baselines | `docs/analysis_plan_v3.md` §3–6 | final |
-| 5 Design | drafted (twin v1, B1–B8) | twin v2 (30 worlds, criterion, slices), the lean R4 matrix (M1–M6, K_ref, ladder), metrics and statistics (unchanged rules + the replay tolerances), case-study and benchmark rules fixed before results, the post-freeze check | plan v3 §7, §9 items 4, 7, 9–14 | final |
-| 6.1 Twin | v1 map | twin v2: 30/30, slices (π 0.1, 0.5, independent timing; G the stated limit) | `docs/results_twin_v5.md` | final |
-| 6.2 Baselines | v4 | v5 baselines; the forecasting reference (Chronos-2) | `docs/results_baselines_v5.md` | final once the black-box rows land |
-| 6.3 Knowledge as facts and structure | empty | M1, M2, M3 controls, regimes, reconstructions; the ladder as a descriptive row | `docs/results_arms_v5.md`, `reports/figures/phase5_contrasts_v5.png`, `phase5_controls_v5.png` | final |
-| 6.4 Sign rules | empty | accuracy (M4) and wrong-sign rates | `docs/rq2_signs_v5.md` | final |
-| 6.5 The black box | — | item 14: D vs C on the black box; hybrid vs black box | `arms_report` after `r4bbf` | pending |
-| 6.6 Explanations | empty | the benchmark (both halves), the case studies, the river shortcut and the post-hoc sensitivity | `docs/xai_benchmark_v5.md`, `docs/case_studies_v5/`, `docs/r5_river_shortcut_v5.md` | black-box half pending |
-| 6.7 Post-freeze weeks | — | v5 D vs v4 D and D vs C on unseen weeks (descriptive) | `docs/post_freeze_v5.md` (R7.1) | pending |
-| 6.8 The first round | — | v4's pre-registered results in brief, and v4 → v5 (descriptive) | `docs/results_arms_v4.md`, `docs/results_v4_v5.md`, step 14 note | final |
-| 7 Discussion | empty | ontology vs knowledge (the equivalence test: plain tables give the same edges); identifiability of pumping (deficit-shaped weekly spread, three reconstructions, the 2023 case); limits (one aquifer, hindcast, recovery period short, irrigation 0 % in the main pump policy); transfer (profiles, reuse numbers, the Manouba recipe) | this file §2; CLAUDE.md §3 | after §6 |
-| 8 Conclusions, abstract | empty | the umbrella question answered | — | last |
+| § | Now | To do | Sources |
+|---|---|---|---|
+| 1 Introduction | v4 text | contributions list: three rounds; twin; explanations as a shortcut detector | §1 and §2 above |
+| 2 Study area and data | v4 numbers | v5c: weather from 1990, levels to 2026-11-22, canals by river basin, the data audit and its automatic checks | `docs/data_audit_2026-12-22.md`, `docs/dataset_v5_audit.md` |
+| 3 Knowledge graph | ontology 0.7.1 | 0.16.0: seven modules and three profiles, what covers each outcrop, 21 questions, alignments and their tests, the size of the reuse for a Tunisian profile | `docs/ontology_design.md`, `docs/ontology_term_usage.md`, `docs/ontology_reuse_tn.md`, `docs/alignment_hcat_v5.md` |
+| 4 Models | first hybrid | Hybrid-GNN v2 with land cover in the recharge, hard and soft signs, the black box, the baselines | `docs/analysis_plan_v3.md` §3 to §6 and §9 item 18 |
+| 5 Design | first twin | the three rounds, the twin's criterion, metrics and statistics, rules fixed before results, the test after the freeze | `docs/analysis_plan_v3.md` §0, §7, §9 |
+| 6.1 Twin | first twin's map | 30 of 30, the slices, the stated limit | `docs/results_twin_v5.md` |
+| 6.2 Baselines | v4 | v5c for LightGBM, Pastas and LSTM; v5 for the GPU models, labelled; Chronos-2 as the forecasting reference | `docs/results_baselines_v5c.md`, `docs/results_baselines_v5.md`, `docs/results_forecast_v5.md` |
+| 6.3 Knowledge as facts and as structure | empty | final arms, left-out wells, control graphs (v5), black box | `docs/results_final_arms_v5c.md`, `docs/results_arms_v5.md` |
+| 6.4 Sign rules | empty | accuracy and wrong signs | `docs/results_final_arms_v5c.md`, `docs/rq2_signs_v5.md` |
+| 6.5 Explanations | empty | benchmark, one canal well, the river shortcut | `docs/xai_benchmark_v5.md`, `docs/case_studies_v5/`, `docs/r5_river_shortcut_v5.md` |
+| 6.6 Land use | not planned | land cover: kept, no gain; one paragraph on "less thirsty crops" if §5 point 2 says so | `docs/results_land_cover_v5c.md`, `docs/results_crop_change.md` |
+| 6.7 Unseen weeks, first round | empty | the 4 weeks; round 1's results in brief | `docs/results_post_freeze.md`, `docs/results_arms_v4.md`, `docs/results_v4_v5.md` |
+| 7 Discussion | empty | the ontology against plain tables (same links by test); what pumping data can and cannot show; one aquifer, short recovery, no farm pumping in the main links; reuse elsewhere | this file |
+| 8 Conclusions, abstract | empty | last | — |
 
 ## 4. Generators (every table and figure from a script, CLAUDE.md §6 rule 10)
 
@@ -77,27 +63,21 @@ readings), `docs/results_arms_v5.md`, `docs/rq2_signs_v5.md`, `docs/results_twin
 | post-freeze table | new, from `post_freeze`'s outputs | after R7.1 |
 | study area, periods, influence figures | existing | rerun on v5 (periods: v5's dates) |
 
-The ports and new generators are mechanical once §5's points are decided: worker tasks, each with a test that the macro
-values equal the source tables.
+The switch asked for in this table is now `--dataset v5c` (v5 for the GPU models), and the arms, land-cover and post-freeze tables read `docs/results_final_arms_v5c.md`'s saved outputs. Claude does this work alone, each tool with a
+test that its numbers equal the source tables.
 
 ## 5. Points for Assil (to decide before the text is written)
 
-1. **How the two rounds appear.** Recommendation: v5 is the paper's model and design; the introduction and §5 say plainly
-   that a first, pre-registered round (v4) came first and that its test results informed v5; §6.8 reports v4's pre-registered
-   results briefly (they agree with v5 on the main findings: no accuracy gain, sign rules at no cost); v5's confirmatory
-   evidence is the twin, leave-wells-out and the post-freeze weeks. Alternative: v4 as the main result and v5 as a revision
-   (closer to pre-registration, but it presents the weaker model and the older ontology).
-2. **What stays in the thesis only.** Recommendation: the alignment experiments (SO1), the text extraction (Track 1/2), the
-   dashboard (SO5) and the full CQ catalogue go to the thesis; the paper keeps one paragraph each where they support a claim
-   (the KG's reuse, the explanations' CQ10).
-3. **Length and format.** The venue (Environmental Modelling & Software, CLAUDE.md §1a) and its Guide for Authors are to be
-   checked on the journal's page before the text is cut to length; nothing about its limits is assumed here.
-4. **Front matter.** The supervisors' names and affiliations, the corresponding author, and the SAVE Water / PRIMA grant
-   number (`paper/main.tex` TODOs).
+1. **How the three rounds appear.** Recommendation: the final model is the paper's model. The introduction and §5 say plainly that a first, pre-specified round came before and that its test scores informed the rest; §6.7 gives its results in brief (they agree on the main
+   findings: no gain in accuracy, sign rules at no cost). Alternative: round 1 as the main result and the rest as a revision. It is closer to a pre-registered study, but it presents an older model on data we know to be faulty.
+2. **What stays in the thesis only.** Recommendation: the matching of crop names, the text extraction, the dashboard, the warning sheets, the zone maps, the farms, the nitrates and the greenhouse go to the thesis. The paper keeps one paragraph on what the graph can answer beyond the model.
+   Alternative: "where would less thirsty crops help" gets its own results section, which brings the paper closer to the subject and makes it longer.
+3. **The journal's rules.** Its page refuses scripts (tried on 2026-12-29). Assil opens the Guide for Authors of *Environmental Modelling & Software* in the browser and gives the limits on length, abstract and highlights. Nothing is assumed here.
+4. **Front matter.** The supervisors' names and affiliations, the corresponding author, and the SAVE Water / PRIMA grant number (`paper/main.tex`, marked TODO).
 
 ## 6. Order
 
-1. Assil's answers to §5.
-2. Generator ports and new generators (workers), each checked against its source table.
-3. Text of §2–5 and §6.1–6.4, 6.8 (final evidence); §6.5–6.7 as R5.3 and R7.1 land; §7, §8 and the abstract last.
-4. After `thesis-technical-freeze` (R7.2): every number regenerated from the tagged state, then the full read-through.
+1. Assil's answers to §5 points 1 and 2.
+2. The tools of §4, each checked against its source table.
+3. Text of §2 to §6; then §1, §7, §8 and the abstract.
+4. A full read-through against the tagged version, every number from a script.

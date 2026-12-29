@@ -1839,6 +1839,14 @@ def test_data_zones(store):
     test_released_graph(store)
 
 
+def test_data_greenhouse(store):
+    """CQ19 to CQ21: the released graph against the pandas tables (the fixture and the reasoner are in tests/test_greenhouse_kg.py)."""
+    if DATASET != "v5":
+        return
+    from tests.test_greenhouse_kg import test_released_graph
+    test_released_graph(store)
+
+
 def main():
     s, u, g = fixture_store()
     test_cq1_fixture(s)
@@ -1870,6 +1878,7 @@ def main():
         test_data_cq09(store)
         test_data_cq13(store)
         test_data_zones(store)
+        test_data_greenhouse(store)
     else:
         print("  12-17. skipped: run src.kg.build_kg and src.kg.apply_rules first")
     print("test_cq: all checks passed")

@@ -37,23 +37,26 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (second session of 2026-12-29: Gate 3 decided, the greenhouse example done, Phase 4 begun)
+## ▶ START HERE (second session of 2026-12-29, stopped at Assil's request: "stop here, update everything uve done so far and push the commits")
 
 Follow `docs/final_plan.md` (status table current).
 
 - **Decided by Assil (Gate 3):** the olive grove that becomes a greenhouse, drip irrigation and artificial recharge, all three small; push and merge; the AGROVOC gold set dropped. Record: `docs/gate3_checklist.md`.
 - **Done:** `docs/results_greenhouse.md` (rule `e087702`, computation `9812c1e`), ontology 0.16.0 with CQ19 to CQ21 (`2e65b19`), a hand-made AGROVOC alignment of 13 farm terms, README, redirects for w3id written from the catalog.
 - **Graph release with 0.16.0:** 2026-12-29 16:26 UTC, no violation, frozen model's links unchanged (78 tables, largest difference 4e-16). Logs in `results/_kg_rebuild_2026-12-29b/` (`steps.log`, `steps_after.log`).
-- **Phase 4, step 13:** (1) every final report and figure made again on 2026-12-29 with `scripts/regenerate_reports.py`: 23 reports, all identical to the committed ones (two of them list the graph's terms and were renewed with the release). (2) Every test on a clean copy:
-  `bash scripts/clean_copy_tests.sh FOLDER`, two lanes, about 45 minutes, records in `results/_tests/` (the file names carry the commit), totals in `clean_graph.log` and `clean_other.log` there. The first run (`f7804c1`, 2026-12-29 18:01) found that five functions followed linked
-  folders when naming files; corrected in `0df92d8`. (3) The tag `thesis-technical-freeze` goes on a commit whose tests all pass, not before.
+- **Phase 4, step 13, half done.** Every final report and figure was made again with `scripts/regenerate_reports.py`: 23 reports, all identical to the committed ones. **The full test run is NOT done:** it was stopped by the system for lack of memory after 11 of 137 modules (10 passed;
+  `test_align_match` failed because five functions followed linked folders when naming files, corrected in `0df92d8`, and it passes since). Passed on the day, alone: both dashboard tests, the greenhouse facts, the extraction tests, the paper tools, the crop-calendar pumping. **Run only in part since their code changed:** `test_ontology` (new redirect check), `test_kaggle_runner` (new bundle check), `test_routing` and `test_hybrid_gnn` (not at all since `36894cd`). The other modules have not run since the graph was rebuilt.
+- **First thing next time:** the full run, **one lane, not two**. Two heavy tests at once (`test_cq` and `test_blackbox_explain`) do not fit beside a browser and Steam. Either close them and use `bash scripts/clean_copy_tests.sh FOLDER`, or run `scripts/run_tests.py --jobs 1` in a clean
+  copy (about 90 minutes). Then the tag `thesis-technical-freeze`, only on a commit whose tests all pass.
 - **Step 14, the paper:** plan with the final numbers in `docs/paper_v5_plan.md`. The tables of the data and of the graph, the periods and study-area figures now read the final data; two new figures exist (`paper/tools/fig_twin_v2.py`, `fig_contrasts.py`). The text still describes the
   first round. It moves after Assil's answers to §5 points 1 to 3.
 - **After the next push:** run the pitfall scan (`python -m src.kg.oops_scan`): it sends the ontology to a public service, so version 0.16.0 must be public first.
 - **Warning sheets:** `docs/warning_sheet/README.md`. After 14 March 2027: new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file is never written again.
 - **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time; no fits on the laptop.
-- **Waiting for Assil:** the three questions on the paper (`docs/paper_v5_plan.md` §5, points 1 to 3) and the journal's page of rules (it refuses scripts); a licence for the code (the ontology has one); the review of the new AGROVOC rows in `ontology/alignments/ledger.csv`; a GPU; the defence date; opening `reports/dashboard_offline/index.html` with the network off.
-- **Git:** pushed and merged on his word up to `692270c` (2026-12-29, 15:33 UTC). Later commits are local.
+- **Waiting for Assil:** (1) which model the paper presents (recommended: the final one, the first round reported briefly); (2) what stays in the thesis only (recommended: greenhouse, farms, nitrates, zones, warning sheets, dashboard); (3) two more fits of the final model on Kaggle,
+  about an hour and a half, so that the case studies explain the final model and not the previous one (his rule was "no more models"). All in `docs/paper_v5_plan.md` §5. Asked twice on 2026-12-29, **not answered yet**: do not start any of them. Also: the journal's page of rules (it refuses
+  scripts), a licence for the code, the review of the 13 AGROVOC rows in `ontology/alignments/ledger.csv`, a GPU, the defence date.
+- **Git:** the branch `master_2026_fixes` was pushed on 2026-12-29 on his word. He did not ask for a merge this time, so `main` stays at `692270c`.
 
 ## First session of 2026-12-29 (superseded)
 

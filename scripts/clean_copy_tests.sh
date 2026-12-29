@@ -4,6 +4,7 @@
 # A git worktree holds the committed files only; the ignored folders that hold data, results and tools are linked in. A file that the code
 # needs and nobody committed is therefore missing here. Two lanes, never more: the modules that load the graph run one after the other in the
 # first, all the others in the second (three lanes ran the laptop out of memory on 2026-12-27). Records: results/_tests/, as run_tests.py writes them.
+# On 2026-12-29 two lanes were stopped by the system: they need about 7 GB, so close the browser and Steam first, or run scripts/run_tests.py --jobs 1 instead.
 set -euo pipefail
 FOLDER=${1:?an empty place for the copy}
 COMMIT=${2:-HEAD}

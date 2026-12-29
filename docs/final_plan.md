@@ -63,6 +63,8 @@ Goal: every point of `sujet.docx` gets a real result, a small measured version, 
 | 11 Farms and uses, small | ✅ 2026-12-29: `docs/results_farms_and_uses.md`, `docs/analysis_plan_v3.md` §9 item 21. Groundwater restricted every year since 2016; 8 communes where drinking water and farming draw on the same short resource; no commune with both small farms and heavy irrigation; replacing fruit trees by vines costs about 8,700 € of output per hectare |
 | 12 AGROVOC score | ❌ dropped by Assil on 2026-12-29: the gold set stays empty, the stored answers stay unscored and are used nowhere. The matching measured on EuroCrops (`docs/alignment_hcat_v5.md`) is the reported result |
 | Gate 3 | ✅ closed on 2026-12-29 (section below): decided by Assil, every sentence of the subject has its evidence or its reason in `docs/gate3_checklist.md` |
+| 13 Tests, tag, numbers | 🔄 2026-12-29: all 23 final reports and their figures made again, identical to the committed ones. The full test run on a clean copy was stopped for lack of memory after 11 of 137 modules; no tag before it passes |
+| 14 Paper, then thesis | 🔄 2026-12-29: plan with the final numbers (`docs/paper_v5_plan.md`), tables and two main figures made from the final data; the text waits for Assil's three answers (§5 there) |
 | 10 Nitrates, small | ✅ 2026-12-27, brought forward during the last fits at Assil's request (no model reads it): `docs/results_nitrates.md`, `docs/notes/step17_subject_outputs.md`. 229 points of the plain, 5 in poor state, one of them 120 m deep; by crop the data cannot answer |
 
 ## Gate 3 (2026-12-29)

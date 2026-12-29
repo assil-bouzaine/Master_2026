@@ -47,3 +47,8 @@ paper/*.pdf
 
 # Generated defence backup of the dashboard (src/dashboard/offline.py; ~16 MB, rebuilt on demand)
 reports/dashboard_offline/
+# the same folders when they are links, as in the clean copy of scripts/clean_copy_tests.sh
+/Articles
+/results
+/tools
+/reports/dashboard_offline

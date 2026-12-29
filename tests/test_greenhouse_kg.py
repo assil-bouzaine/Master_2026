@@ -147,20 +147,27 @@ def test_reasoner():
 def test_queries_on_fixture(full):
     s = ox.Store()
     with tempfile.TemporaryDirectory() as d:
-        g = full + rdflib.Graph().parse("ontology/lulcw.ttl")
-        write_turtle(g, Path(d) / "f.ttl")
+        write_turtle(full, Path(d) / "f.ttl")          # facts and rule outputs only, like the released store: no label of an ontology term
         s.bulk_load(path=str(Path(d) / "f.ttl"), format=ox.RdfFormat.TURTLE)
-    rows = {(cq.local(r["affects"]), r["mechanism"], None if r["waterSource"] is None else cq.local(r["waterSource"]), r["roofWaterKept"], r["drainageReused"]): r["direction"] for r in cq.ask(s, "cq19_conversion", conversion=iri("land-use-conversion", "x"))}
-    assert rows == {("GroundwaterQuantity", "diffuse recharge", None, False, None): "less", ("GroundwaterQuantity", None, "GroundwaterSource", False, None): "less", ("GroundwaterQuantity", None, "SurfaceWaterSource", True, None): "more",
-                    ("GroundwaterQuality", "nitrate leaching", None, None, True): "depends", ("FarmLivelihood", None, None, None, None): "more"}, rows
+    rows = {(cq.local(r["affects"]), None if r["mechanism"] is None else cq.local(r["mechanism"]), None if r["waterSource"] is None else cq.local(r["waterSource"]), r["roofWaterKept"], r["drainageReused"]): r["direction"] for r in cq.ask(s, "cq19_conversion", conversion=iri("land-use-conversion", "x"))}
+    assert rows == {("GroundwaterQuantity", "DiffuseRecharge", None, False, None): "less", ("GroundwaterQuantity", None, "GroundwaterSource", False, None): "less", ("GroundwaterQuantity", None, "SurfaceWaterSource", True, None): "more",
+                    ("GroundwaterQuality", "NitrateLeaching", None, None, True): "depends", ("FarmLivelihood", None, None, None, None): "more"}, rows
     assert len(cq.ask(s, "cq19_conversion", affects=L.GroundwaterQuality)) == 1
-    uses = {r["name"]: (r["level"], r["highNeed"], r["fertiliser"]) for r in cq.ask(s, "cq19_land_uses")}
-    assert uses["soilless"] == ("very high water use", True, "yes") and uses["grove"] == ("no irrigation water", False, "depends") and uses["just-below"] == ("low water use", False, "no")
-    assert uses["thirsty"] == ("high water use", True, "not known") and len(uses) == 8
+    uses = {r["name"]: (cq.local(r["level"]), r["highNeed"], r["fertiliser"]) for r in cq.ask(s, "cq19_land_uses")}
+    assert uses["soilless"] == ("VeryHighWaterUse", True, "yes") and uses["grove"] == ("NoIrrigationWater", False, "depends") and uses["just-below"] == ("LowWaterUse", False, "no")
+    assert uses["thirsty"] == ("HighWaterUse", True, "not known") and len(uses) == 8
     assert [(r["name"], r["greenhouses"], r["takenM3Yr"]) for r in cq.ask(s, "cq19_greenhouses")] == [("Alpha", 3, 80.0)]
     assert [cq.one(s, "cq19_status", conversion=x)["status"] for x in (iri("land-use-conversion", "x"), iri("commune", "a"))] == ["partial", "not_applicable"]
     m = cq.ask(s, "cq20_methods")
-    assert [(r["name"], r["share"], r["returnHigh"]) for r in m] == [("localised irrigation", 0.7, 0.1), ("gravity irrigation", 0.3, 0.53)] and set(m[0]["countedTogether"].split(", ")) == {"drip irrigation", "micro-sprinkler irrigation"}
+    assert [(cq.local(r["method"]), r["share"], r["returnHigh"]) for r in m] == [("LocalisedIrrigation", 0.7, 0.1), ("GravityIrrigation", 0.3, 0.53)] and m[1]["countedTogether"] is None
+    # the kinds the query carries are those of the ontology, for every method that has any
+    onto = rdflib.Graph().parse("ontology/lulcw.ttl")
+    english = lambda x: next(str(o) for o in onto.objects(x, RDFS.label) if o.language == "en")  # noqa: E731
+    kinds = {}
+    for k, m2 in onto.subject_objects(rdflib.SKOS.broader):
+        if (m2, RDF.type, L.IrrigationMethod) in onto:
+            kinds.setdefault(END(m2), set()).add(english(k))
+    assert kinds == {"LocalisedIrrigation": set(m[0]["countedTogether"].split(", "))}, kinds
     t = cq.ask(s, "cq21_recharge_tests")
     assert [(r["place"], r["outcome"]) for r in t] == [("Alpha", "levels rose"), ("Alpha", None)] and t[0]["quote"] == "une première expérimentation"
     st = cq.one(s, "cq21_status")
@@ -188,8 +195,8 @@ def test_released_graph(s=None):
             got = ours["GroundwaterSource" if r.water == "well" else "SurfaceWaterSource", r.roof == "kept"]
             assert np.allclose(got[:3], (r.low, r.mean, r.high), rtol=1e-12) and got[3] == {"loss": "less", "gain": "more", "depends": "depends"}[r.direction]
         assert cq.one(s, "cq19_status", conversion=iri("land-use-conversion", f"olive-grove-to-{K.KEY[kind]}"))["status"] == "partial"
-    level = {"none": "no irrigation water"} | {k: f"{k} water use" for k in ("low", "high", "very high")}
-    got = {cq.local(r["landUse"]): (r["level"], r["highNeed"], r["fertiliser"], r["waterLowM3"], r["waterHighM3"]) for r in cq.ask(s, "cq19_land_uses")}
+    level = {"none": "NoIrrigationWater", "low": "LowWaterUse", "high": "HighWaterUse", "very high": "VeryHighWaterUse"}
+    got = {cq.local(r["landUse"]): (cq.local(r["level"]), r["highNeed"], r["fertiliser"], r["waterLowM3"], r["waterHighM3"]) for r in cq.ask(s, "cq19_land_uses")}
     name = {"olive grove": "TraditionalOliveGrove", "soil-grown": "SoilGrownGreenhouse", "soilless": "SoillessGreenhouse"}
     assert got == {name.get(r["land use"], r["land use"]): (level[r["water_level"]], bool(r["high_need"]), r["fertiliser"] or "not known", r["water_low"], r["water_high"]) for r in u.to_dict("records")}, got
     rows = {cq.local(r["commune"]): r for r in cq.ask(s, "cq19_greenhouses")}

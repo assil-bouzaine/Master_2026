@@ -13,9 +13,8 @@ PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX sosa: <http://www.w3.org/ns/sosa/>
 SELECT ?landUse ?name ?waterLowM3 ?waterHighM3 ?level ?highNeed ?fertiliser ?leachedLowKg ?leachedHighKg
 WHERE {
-    ?p lulcw:profileOf ?landUse ; lulcw:waterAppliedLowM3HaYr ?waterLowM3 ; lulcw:waterAppliedHighM3HaYr ?waterHighM3 ; lulcw:hasHighIrrigationNeed ?highNeed ; lulcw:waterUseLevel ?l ; rdfs:label ?name .
-    ?l rdfs:label ?level .
-    FILTER (LANG(?name) = "en" && LANG(?level) = "en")
+    ?p lulcw:profileOf ?landUse ; lulcw:waterAppliedLowM3HaYr ?waterLowM3 ; lulcw:waterAppliedHighM3HaYr ?waterHighM3 ; lulcw:hasHighIrrigationNeed ?highNeed ; lulcw:waterUseLevel ?level ; rdfs:label ?name .
+    FILTER (LANG(?name) = "en")
     OPTIONAL { ?p lulcw:usesNitrogenFertiliser ?uses . }
     OPTIONAL { ?p lulcw:nitrogenGivenHighKgHaYr ?given . }
     OPTIONAL { ?p lulcw:nitrogenLeachedLowKgHaYr ?leachedLowKg ; lulcw:nitrogenLeachedHighKgHaYr ?leachedHighKg . }

@@ -12,12 +12,12 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX sosa: <http://www.w3.org/ns/sosa/>
-SELECT ?farmGroup ?method ?name ?share ?efficiency ?returnLow ?returnHigh (GROUP_CONCAT(DISTINCT ?kind ; SEPARATOR = ", ") AS ?countedTogether)
+SELECT ?farmGroup ?method ?share ?efficiency ?returnLow ?returnHigh ?countedTogether
 WHERE {
     ?s lulcw:irrigationMethod ?method ; lulcw:farmGroup ?farmGroup ; lulcw:methodShare ?share .
-    ?method rdfs:label ?name ; lulcw:applicationEfficiency ?efficiency ; lulcw:returnShareLow ?returnLow ; lulcw:returnShareHigh ?returnHigh .
-    FILTER (LANG(?name) = "en")
-    OPTIONAL { ?k skos:broader ?method ; rdfs:label ?kind . FILTER (LANG(?kind) = "en") }
+    ?method lulcw:applicationEfficiency ?efficiency ; lulcw:returnShareLow ?returnLow ; lulcw:returnShareHigh ?returnHigh .
+    # The graph store holds the facts and the rule outputs only, never statements about ontology terms, so the query carries the kinds of the
+    # ontology itself (as cq09_restrictions.rq does with its codes); tests/test_greenhouse_kg.py checks that they equal its skos:broader links.
+    OPTIONAL { VALUES (?method ?countedTogether) { (lulcw:LocalisedIrrigation "drip irrigation, micro-sprinkler irrigation") } }
 }
-GROUP BY ?farmGroup ?method ?name ?share ?efficiency ?returnLow ?returnHigh
 ORDER BY ?farmGroup DESC(?share)

@@ -20,7 +20,7 @@ SELECT ?conversion ?name ?affects ?mechanism ?waterSource ?roofWaterKept ?draina
 WHERE {
     ?effect lulcw:effectOfConversion ?conversion ; lulcw:affects ?affects ; lulcw:effectLow ?low ; lulcw:effectMean ?mean ; lulcw:effectHigh ?high ; lulcw:effectUnit ?unit .
     ?conversion rdfs:label ?name . FILTER (LANG(?name) = "en")
-    OPTIONAL { ?effect lulcw:throughMechanism ?m . ?m rdfs:label ?mechanism . FILTER (LANG(?mechanism) = "en") }
+    OPTIONAL { ?effect lulcw:throughMechanism ?mechanism . }
     OPTIONAL { ?effect lulcw:waterSource ?waterSource . }
     OPTIONAL { ?effect lulcw:roofWaterKept ?roofWaterKept . }
     OPTIONAL { ?effect lulcw:drainageReused ?drainageReused . }

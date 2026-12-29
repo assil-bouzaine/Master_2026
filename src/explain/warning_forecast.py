@@ -9,7 +9,15 @@ Chronos-2 fine-tuned on the training years (results/v5/chronos2_ft, frozen) read
 The interval comes from the well's own past errors at 4 and 12 weeks since 2020. Classes: the monthly SGI against the well's months up to 2019.
 
 Output: docs/warning_sheet/forecast_<issue week>.csv (one row per core well and week) and bulletin_<issue week>.csv (classes of December and of March), both committed.
+A stored forecast is never written again. With `benchmark`, the persistence of the last anomaly over the same weeks (benchmark_<issue week>.csv), stored before the outcome is known.
+
+The check in spring, once, with a dataset whose heads reach the last forecast week:
+
+    … PFE_DATASET_DIR=<the folder of the new pull> … -m src.explain.warning_forecast check
 """
+import json
+import sys
+
 import numpy as np
 import pandas as pd
 import torch
@@ -24,6 +32,8 @@ RUN = ROOT / "results" / "v5" / "chronos2_ft"          # frozen, read only
 OUT = ROOT / "docs" / "warning_sheet"
 STEPS = max(C2.HORIZONS)
 QUANTILES = (0.10, 0.90)
+MAX_AGE = 26                             # weeks since the last measurement, as src.models.naive: beyond, a row is not a 12-week forecast and is not counted
+MIN_WEEKS = 8                            # observed weeks a well needs, of the 12, to be scored in spring
 
 
 def forecast(panel, wells):
@@ -83,6 +93,7 @@ def main():
     mu_sd = panel.drop_duplicates("code_bss").set_index("code_bss")["sd"]
     b["below_limit_sd"] = (b["low_limit_march"] - b["level_march"]) / mu_sd.reindex(b.index)
     tag = f"{issue:%Y-%m-%d}"
+    assert not (OUT / f"forecast_{tag}.csv").exists(), f"the forecast of {tag} is stored: it is not written again"
     OUT.mkdir(parents=True, exist_ok=True)
     fc.round(3).to_csv(OUT / f"forecast_{tag}.csv", index=False)
     b.sort_values("sgi_march").round(3).to_csv(OUT / f"bulletin_{tag}.csv")
@@ -92,5 +103,70 @@ def main():
         ["nom_commune", "group", "level_now", "now", "level_march", "march", "sgi_march", "below_limit_sd"]].round(2).to_string())
 
 
+def stored(tag=None):
+    """The stored forecast, its benchmark (if any) and its bulletin: (issue tag, forecast, benchmark, bulletin)."""
+    tag = tag or sorted(OUT.glob("forecast_*.csv"))[-1].stem.removeprefix("forecast_")
+    fc = pd.read_csv(OUT / f"forecast_{tag}.csv", parse_dates=["week", "issue"])
+    bench = OUT / f"benchmark_{tag}.csv"
+    return tag, fc, pd.read_csv(bench, parse_dates=["week"]) if bench.exists() else None, pd.read_csv(OUT / f"bulletin_{tag}.csv", index_col=0)
+
+
+def benchmark():
+    """Persistence of the last anomaly over the weeks of the stored forecast: the usual level of the week plus the last deviation from it."""
+    from src.models.naive import climatology
+    tag, fc, bench, _ = stored()
+    assert bench is None, f"the benchmark of {tag} is stored: it is not written again"
+    splits = json.loads((DATASET_DIR / "splits.json").read_text())
+    heads = HE.masked_heads(pd.read_parquet(DATASET_DIR / "heads_weekly.parquet"))
+    heads = heads[(heads["week"] >= splits["model_start"]) & (heads["week"] <= tag)]
+    clim = climatology(heads, splits["train"][1])
+    usual = lambda codes, weeks: np.array([clim.loc[c, min(w.isocalendar().week, 52)] for c, w in zip(codes, weeks)])  # noqa: E731
+    seen = heads.dropna(subset=["head"]).sort_values("week").groupby("code_bss").tail(1).set_index("code_bss")
+    seen = seen[seen["week"] >= pd.Timestamp(tag) - pd.Timedelta(weeks=MAX_AGE)]
+    old = sorted(set(fc["code_bss"]) - set(seen.index))
+    seen, out = seen.loc[seen.index.isin(fc["code_bss"])], fc[~fc["code_bss"].isin(old)]
+    anomaly = pd.Series(seen["head"].to_numpy() - usual(seen.index, seen["week"]), index=seen.index)
+    out = out[["code_bss", "week", "horizon"]].assign(level=usual(out["code_bss"], out["week"]) + out["code_bss"].map(anomaly))
+    out.round(3).to_csv(OUT / f"benchmark_{tag}.csv", index=False)
+    print(f"benchmark_{tag}.csv: {out['code_bss'].nunique()} wells, {len(out)} rows; left out, no measurement for {MAX_AGE} weeks: {', '.join(old) or 'none'}")
+
+
+def score(fc, bench, heads, refs):
+    """The stored forecast and its benchmark against the measured levels. One row per well of the benchmark; the same weeks for both."""
+    d = fc.merge(bench[["code_bss", "week", "level"]].rename(columns={"level": "persistence"}), on=["code_bss", "week"]).merge(heads[["code_bss", "week", "head"]], on=["code_bss", "week"]).dropna(subset=["head"])
+    last, rows = fc["week"].max(), []
+    for code, g in d.groupby("code_bss"):
+        if len(g) < MIN_WEEKS:
+            continue
+        end = g[g["week"].dt.to_period("M") == last.to_period("M")]
+        sgi = lambda col: HE.to_sgi(code, [last.month], [end[col].mean()], refs)[0] if len(end) else np.nan  # noqa: E731,B023
+        bars = g.dropna(subset=["low"])
+        rows.append({"code_bss": code, "weeks": len(g), "rmse": float(np.sqrt(((g["level"] - g["head"]) ** 2).mean())), "rmse_persistence": float(np.sqrt(((g["persistence"] - g["head"]) ** 2).mean())),
+                     "bias": float((g["level"] - g["head"]).mean()), "in_bars": int(((bars["head"] >= bars["low"]) & (bars["head"] <= bars["high"])).sum()), "bars": len(bars),
+                     "sgi": sgi("head"), "sgi_forecast": sgi("level"), "sgi_persistence": sgi("persistence")})
+    return pd.DataFrame(rows, columns=["code_bss", "weeks", "rmse", "rmse_persistence", "bias", "in_bars", "bars", "sgi", "sgi_forecast", "sgi_persistence"]).set_index("code_bss")
+
+
+def summary(s):
+    """What the check reports: errors, bars, and the low months caught, missed and wrongly announced."""
+    out = {"wells": len(s), "median_rmse": float(s["rmse"].median()), "median_rmse_persistence": float(s["rmse_persistence"].median()),
+           "median_log_ratio": float(np.log(s["rmse"] / s["rmse_persistence"]).median()), "wells_better": int((s["rmse"] < s["rmse_persistence"]).sum()), "in_bars": int(s["in_bars"].sum()), "bars": int(s["bars"].sum())}
+    m = s.dropna(subset=["sgi"])
+    for name in ("forecast", "persistence"):
+        low, said = m["sgi"] < HE.LOW, m[f"sgi_{name}"] < HE.LOW
+        out[f"low_{name}"] = {"caught": int((low & said).sum()), "missed": int((low & ~said).sum()), "wrong": int((~low & said).sum()), "wells": len(m)}
+    return out
+
+
+def check():
+    tag, fc, bench, _ = stored()
+    heads = HE.masked_heads(pd.read_parquet(DATASET_DIR / "heads_weekly.parquet"))
+    assert heads["week"].max() >= fc["week"].max(), f"the measured levels stop on {heads['week'].max():%Y-%m-%d}: the check waits for {fc['week'].max():%Y-%m-%d}"
+    s = score(fc, bench, heads, HE.references(heads))
+    assert len(s), f"no well has {MIN_WEEKS} measured weeks of the {STEPS}"
+    s.round(3).to_csv(OUT / f"check_{tag}.csv")
+    print(json.dumps(summary(s), indent=1))
+
+
 if __name__ == "__main__":
-    main()
+    {"": main, "benchmark": benchmark, "check": check}[sys.argv[1] if len(sys.argv) > 1 else ""]()

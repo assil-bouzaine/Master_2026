@@ -503,3 +503,10 @@ than the rain puts back. The rules were committed first (`d22116c`). Twelve of 7
 checking the first map: lagoons shown as recharge zones (removed), and a soil that lets through twice as much water as Météo-France's (kept, because it only makes the list
 of communes safer, and said in the report). Choice: pumping is mapped by commune because most declared wells are placed at the centre of their commune. The third zone, farm
 drainage, stays empty: no public map was found.
+
+**29 December, continued: crops, farms, and a first real warning.** *Less thirsty crops (step 8):* what counts is where the water comes from. A field watered from a well leaves 3,800 to 6,700 m³ per hectare in its aquifer when it turns to
+rain-fed vines; a field watered by a canal leaves little or nothing, because its losses were feeding the ground. So the answer to "where?" is a short list of communes, not "everywhere". This step also gave the graph its first outside test, and the graph
+failed part of it: its links from farm wells to the deep aquifer miss most of the pumping that the official register shows. Those links were already marked "possible" and kept out of the main policy; now we know why that mattered.
+*Farms and restrictions (step 11):* groundwater has been restricted every year since 2016. Small farms and irrigated land are not in the same communes, and replacing fruit trees by vines costs about 8,700 € of output per hectare.
+*The warning sheet (step 9):* the choice was to forecast the real future, not the past. The forecast to mid-March 2027 was committed alone before anything was written about it. The rule then picked a well where our model is wrong today. We could have changed the
+rule; we kept the well and wrote "the model does not know" on its sheet, and added a second well where it does. The spring check was coded and tested before the outcome.

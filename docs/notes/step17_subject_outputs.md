@@ -1,5 +1,24 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## The warning sheet (step 9, 2026-12-29)
+
+**What was done.** Rule first (`ce5e840`, plan v3 §9 item 22), then the forecast alone (`4db3212`), then the sheets. `src/explain/warning_forecast.py` runs the frozen Chronos-2 from the week of 2026-12-20 to 2027-03-14 for 33 wells;
+`src/explain/warning_sheet.py` replays the frozen model on the newest weeks (largest difference with the stored run: 0.03 mm), asks it why and what if, and collects the facts; `src/explain/warning_page.py` turns the facts into a page. Tests:
+`tests/test_warning_sheet.py` (8).
+
+**What it shows**
+- 18 of 31 wells are forecast low or very low in March 2027, against 11 in December.
+- **Bompas:** the level is 26 cm under the usual one. A large part is old (the usual level itself fell by 30 cm, then 32 cm); the dry autumn explains 6 cm in the model. No measure we can test closes the gap: +3 cm for 15 % less drinking water.
+- **Millas:** the rule picked a well where the model is wrong by 70 cm today. The sheet says so and gives no cause.
+
+**What to consider**
+- Our test of "the model explains this well" (validation NSE at least 0) was too weak. The second test (does it also find today's level low?) was added after the first explanation was seen, and is labelled so.
+- The stored restriction history said "none" for Bompas. The official state of the day said vigilance. Anything "in force" must be read on the day.
+- S107 has had no measurement for 80 weeks; the forecast still gave it a number. The 26-week rule of the benchmark now removes such wells.
+- 11 core wells are low in December and the model also finds 4 of them low. At the other 7, a sheet could not give a cause.
+
+**In plain words.** We made a real prediction about the future, locked it, and wrote on the page when to trust it and when not to. In March we will see if it was right.
+
 ## Restrictions, farms and competing uses (step 11, 2026-12-29)
 
 **What was done.** Rule committed first (`5e8a712`, plan v3 §9 item 21). `src/analysis/farms_and_uses.py` → `docs/results_farms_and_uses.md`, `reports/figures/farms_and_uses.png`; tests

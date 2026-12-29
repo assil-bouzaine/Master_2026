@@ -751,3 +751,12 @@ Written on 2026-12-29 (Claude), before the forecast below is run:
       unit and its official farm share, the restrictions in force. Not advice: the sheet says what the model answers.
     - *Checked in spring,* once: after the week of 2027-03-14, the forecast of the 33 wells against the observed levels (error, against the persistence of the last anomaly; low levels caught and missed). The forecast file is committed now
       (`docs/warning_sheet/`), so it cannot change.
+    - *Amendment of 2026-12-29,* written after the forecast (`4db3212`) and the first explanation were seen, before any page was written. (1) The rule picks Millas C2-2, and there the final model simulates an average December
+      where a very low one was measured: validation NSE ≥ 0 was too weak a test of "explains". The sheet of that well is kept and says that the model gives no cause. A second sheet is made for the next well down the same list whose low
+      level in the month of issue the model also simulates (Bompas F2N3). (2) The chance of a low level is added: the share of the well's own past 12-week errors that would still end under its low limit. (3) The crop
+      change is given only once established: crops do not change in 12 weeks. (4) Restrictions are read from VigiEau on the day the sheet is written, because the stored history stops on 2026-11-26 and a new order dates
+      from 2026-12-04. (5) The usual level of the month in three periods (up to 2004, 2005–2019, since 2020) is shown: the model starts in 2005 and cannot explain an older decline.
+    - *Outcome* (2026-12-29, `docs/warning_sheet/`). 18 of 31 wells forecast low or very low in March 2027 (S107, not measured since June 2025, is not counted: beyond 26 weeks a row is not a 12-week forecast). Bompas F2N3: the usual
+      December level fell by 30 cm between 1990–2004 and 2005–2019 and by 32 cm more since; against an average year the model credits 6 cm to the lack of rain this autumn; 15 % less drinking-water pumping gives +1 cm after 12 weeks and +3 cm
+      once established, for a gap of about 45 cm. Millas C2-2: no cause given; every December since 2022 is lower than all those before, and the model does not see it. Past warnings at 12 weeks: 79 % of the low months caught, 17 % of the
+      warnings wrong, 47 % since the recovery began. The comparator of the spring check (`benchmark_2026-12-20.csv`) and the scoring code were stored the same day.

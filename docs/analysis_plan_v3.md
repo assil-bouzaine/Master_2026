@@ -714,3 +714,19 @@ per commune, the declared pumping per management unit, and the published coeffic
       often wetted by rain: the canal-watered field then costs the aquifer below water, the Quaternary total becomes −0.1 to +1.8 and Saint-Féliu-d'Avall is no longer robust there. The same
       low winter values are in the land cover of item 18, so the recharge under crops is probably too high there as well (limit of the frozen model, not changed). (2) The gain per
       hectare by commune divides by the larger of the two areas, because the census counts hectares at the farm's office.
+
+Written on 2026-12-29 (Claude), before the communes are classified. Seen before: the shares of drinking water and farming in the communes flagged by item 19, the
+quartiles of the census indicators over the plain, and the restriction days per year:
+
+21. **Restrictions, farms and competing uses, by commune** (step 11 of `docs/final_plan.md`; the subject's "vulnérabilité sociale des petits agriculteurs" and "conflits d'usage"). A small
+    description. No model reads it, and restriction orders stay out of every model input.
+    - *Restriction days.* VigiEau's history by commune and day, 2012 to 2026-11-26: days per year at alert or above and at crisis, for surface water and for groundwater; the median and the range
+      of the 78 communes of the plan. They differ little inside the plain, so a timeline is shown, not a map.
+    - *Signs of fragile farming,* from the census of 2020, for communes with at least 10 farms. Three yes-or-no signs, never added into a score: **small** (mean standard output under 100,000 € per farm, the
+      census's upper limit of a small farm), **dependent on irrigation** (at least half of the farmland irrigated), **ageing** (at least half of the managers are 55 or older). A figure under statistical secrecy makes the
+      sign "unknown", never "no".
+    - *Competing uses.* Drinking water and farming each take at least one fifth of the groundwater declared in the commune (mean 2020 to 2024), and the commune is an intensive abstraction zone of item 19
+      (confident or probable; "possible" if only with Météo-France's recharge). It says that two uses draw on the same short resource, not that people are in conflict.
+    - *What the change of item 20 would cost farmers.* Standard output and jobs per hectare of irrigating farms specialised in fruit, in vegetables and in vines (`configs/farm_types_2020.csv`): the
+      difference per hectare, per cubic metre saved, and for one tenth of the irrigated land. Standard output is a potential production at average prices, not an income.
+    - *About places, not people:* communes, no farm singled out, no ranking of farmers.

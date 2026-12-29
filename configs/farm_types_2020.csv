@@ -1,0 +1,4 @@
+farm_type,farms,farmland_ha,irrigated_ha,standard_output_keur,jobs_fte,reference
+fruit,403,6715,5268,99420,1629,"DRAAF Occitanie, Essentiel 2024 no 12 (January 2024), key figures p. 3: irrigating farms of the Pyrénées-Orientales specialised in fruit, census 2020"
+vegetables,227,1113,932,39414,945,"DRAAF Occitanie, Essentiel 2024 no 12 (January 2024), key figures p. 3: irrigating farms of the Pyrénées-Orientales specialised in vegetables, census 2020"
+vines,91,3107,839,19019,306,"DRAAF Occitanie, Essentiel 2024 no 12 (January 2024), key figures p. 3: irrigating farms of the Pyrénées-Orientales specialised in vines, census 2020"

@@ -7,6 +7,7 @@ Missing runs stay pending while remote jobs finish.
     PFE_DATASET=v5 python -m src.analysis.v4_v5_table
     -> docs/results_v4_v5.md
 """
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -16,7 +17,7 @@ from src.config import RESULTS_DIR, ROOT
 
 def _shown(path):
     """A path as written in the report: relative to the repository when inside it (no home folder in a public doc)."""
-    path = Path(path).resolve()
+    path = Path(os.path.abspath(path))      # absolute, without following links: the data may be linked from another disk
     return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
 EXPLORATORY = "exploratory: design informed by v4's test scores"

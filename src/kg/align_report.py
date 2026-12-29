@@ -9,6 +9,7 @@ files and gold are read; nothing is fitted and no network connection is needed.
 import argparse
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
@@ -60,7 +61,7 @@ def evaluate(runs=None, *, directory=RUNS, gold_path=None):
     """Read provenance and use the same gold and scoring functions for every run."""
     gold = {split: sorted(E.load_gold("hcat", split, gold_path), key=lambda row: row["code"])
             for split in SPLITS}
-    paths = discover_runs(directory) if runs is None else sorted({Path(path).resolve() for path in runs})
+    paths = discover_runs(directory) if runs is None else sorted({Path(os.path.abspath(path)) for path in runs})
     records = []
     for path in paths:
         run_path = path / "run.json"
@@ -90,7 +91,7 @@ def _cell(value):
 
 
 def _path(path):
-    path = Path(path).resolve()
+    path = Path(os.path.abspath(path))      # absolute, without following links: the data may be linked from another disk
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 

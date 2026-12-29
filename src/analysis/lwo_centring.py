@@ -23,7 +23,7 @@ KEYS = ["code_bss", "week"]
 
 def frozen_panel():
     """Read the existing panel; rebuilding it would write inside frozen v4."""
-    if DATASET != "v4" or evaluate.RESULTS.resolve() != ROOT / "results" / "v4":
+    if DATASET != "v4" or evaluate.RESULTS.resolve() != (ROOT / "results" / "v4").resolve():
         raise ValueError("Run with PFE_DATASET=v4 and without a PFE_RESULTS override")
     if not CACHE.is_file():
         raise FileNotFoundError(f"Frozen panel is missing: {CACHE}; no cache was created")

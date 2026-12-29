@@ -21,6 +21,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -50,7 +51,7 @@ def _json(value):
 
 
 def _path_name(path):
-    path = Path(path).resolve()
+    path = Path(os.path.abspath(path))      # absolute, without following links: the data may be linked from another disk
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 

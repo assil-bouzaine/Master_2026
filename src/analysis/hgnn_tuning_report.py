@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 from statistics import mean, median, pstdev
 
@@ -140,7 +141,7 @@ def settings_rows(record):
 
 def shown(path):
     """A path relative to the repository when it is inside it (the docs are public)."""
-    path = Path(path).resolve()
+    path = Path(os.path.abspath(path))      # absolute, without following links: the data may be linked from another disk
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else path.name
 
 

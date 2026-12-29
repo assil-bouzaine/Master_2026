@@ -85,12 +85,29 @@ def well_id(code):
     return "well-" + code.encode("utf-8").hex()
 
 
+def readable(value):
+    """A decimal number as a person reads it: thousands marked from 10,000 up, no decimals from 100 up, two from 1 up, three figures below. Integers, codes and words stay as they are."""
+    if isinstance(value, bool) or not isinstance(value, float):
+        return str(value)
+    if value.is_integer() and abs(value) < 1e15:  # also a year in a column with gaps, which pandas stores as 2024.0
+        return f"{value:,.0f}" if abs(value) >= 10_000 else f"{value + 0.0:.0f}"      # + 0.0 turns -0.0 into 0
+    size = abs(value)
+    text = f"{value:,.0f}" if size >= 9999.5 else f"{value:.0f}" if size >= 99.995 else f"{value:.2f}" if size >= 1 else f"{value:.3g}"
+    return text.rstrip("0").rstrip(".") if "." in text and "e" not in text else text
+
+
 def html_table(ident, rows):
-    """Display every row at full numeric precision, with raw answers for audit.
+    """Display every row, decimal numbers rounded for reading: the exact value is in the cell's tooltip and in the embedded answer.
 
     IRIs are text, never network links. Shortening follows the live dashboard.
     The embedded original rows let checks distinguish IRIs from resources.
     """
+    def cell(value):
+        if not pd.notna(value):
+            return "<td>—</td>"
+        text = readable(value)
+        return f'<td title="{escape(str(value))}">{escape(text)}</td>' if text != str(value) else f"<td>{escape(text)}</td>"
+
     table = rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(rows)
     raw = table.to_dict("records") if isinstance(rows, pd.DataFrame) else rows
     parts = [json_block(ident + "-rows", "table", raw)]
@@ -101,8 +118,7 @@ def html_table(ident, rows):
     parts.extend(f'<th scope="col">{escape(str(column))}</th>' for column in shown.columns)
     parts.append("</tr></thead><tbody>")
     for row in shown.itertuples(index=False, name=None):
-        parts.append("<tr>" + "".join(
-            f'<td>{escape(str(value)) if pd.notna(value) else "—"}</td>' for value in row) + "</tr>")
+        parts.append("<tr>" + "".join(map(cell, row)) + "</tr>")
     parts.append("</tbody></table></div>")
     return "".join(parts)
 
@@ -256,10 +272,15 @@ def render_markdown(text, *, base_dir=None):
     return md.render(text)
 
 
+def short(term):
+    """A query parameter in words: the end of an IRI, the value of a literal."""
+    return term.value if isinstance(term, ox.Literal) else cq.local(term.value) if isinstance(term, ox.NamedNode) else cq.local(str(term)) if str(term).startswith("http") else readable(term)
+
+
 def console_html(store, choices, code, index):
     context = default_context(store, choices, code)
     parts = [f'<section id="console-{index}"><h3>{escape(code)}</h3>',
-             f'<p>{label("parameters")}: {escape(str({k: str(v) for k, v in context.items()}))}</p>']
+             f'<p>{label("parameters")}: {escape(", ".join(f"{k} = {short(v)}" for k, v in context.items()))}</p>']
     for card in cq_cards.CARDS:
         if not card.active:
             continue
@@ -487,7 +508,7 @@ def benchmark_html(benchmark_md=BENCHMARK_MD):
 
 def outputs_html(outputs=OUTPUTS):
     """The zone, crop and farm reports, as they are in docs/, each under its figure."""
-    parts = ['<section id="outputs"><h2>' + bilingual("Zones, crops and farms", "Zones, cultures et exploitations") + '</h2>',
+    parts = ['<section id="outputs"><h2>' + bilingual("Zones, crops, farms and greenhouses", "Zones, cultures, exploitations et serres") + '</h2>',
              '<p data-lang="fr">' + escape("Les trois rapports ci-dessous sont rendus tels quels depuis docs/ (en anglais).") + '</p>']
     for path, figure in outputs:
         text = path.read_text(encoding="utf-8")
@@ -523,8 +544,8 @@ header,main,footer{max-width:1150px;margin:auto;padding:24px}header{border-botto
 h1,h2,h3{line-height:1.25}section{background:white;padding:22px;margin:24px 0;border-radius:8px}
 a{color:#135c86}nav{display:flex;flex-wrap:wrap;gap:18px}button,select{font:inherit;padding:6px}
 details{border-top:1px solid #d9e0e4;padding:12px 0}summary{cursor:pointer;font-weight:600}
-.table-scroll{overflow:auto;max-height:520px}table{border-collapse:collapse;font-size:13px;width:100%}
-th,td{border:1px solid #d9e0e4;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.table-scroll{overflow:auto;max-height:520px}table{border-collapse:collapse;font-size:13px;min-width:100%}
+th,td{border:1px solid #d9e0e4;padding:6px;text-align:left;vertical-align:top;max-width:360px;overflow-wrap:break-word}
 th{background:#edf2f4;position:sticky;top:0}.badge{display:inline-block;border:2px solid;padding:2px 8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}.notice{background:#fff0cd;padding:12px}
 .plot{height:350px}.legend{display:flex;flex-wrap:wrap;gap:14px}
@@ -602,7 +623,7 @@ def build_offline(out=DEFAULT_OUT, store=None, built_at=None):
              + bilingual("Frozen explanations", "Explications figées") + '</a><a href="#case-studies">'
              + bilingual("Case studies (R5)", "Études de cas (R5)") + '</a><a href="#benchmark">'
              + bilingual("Explanation benchmark (R5.3)", "Banc d’essai des explications (R5.3)") + '</a><a href="#outputs">'
-             + bilingual("Zones, crops and farms", "Zones, cultures et exploitations") + '</a></nav>',
+             + bilingual("Zones, crops, farms and greenhouses", "Zones, cultures, exploitations et serres") + '</a></nav>',
              '</header><main>',
              '<section id="map"><h2>' + label("map_title") + '</h2>',
              '<p>' + bilingual("65 wells; click a core well to open its section. Grey outlines are mapped surface units.",

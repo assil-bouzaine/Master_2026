@@ -197,8 +197,16 @@ def canonical(rows):
 def same_table(parsed, ident, expected):
     assert canonical(parsed.blocks[ident + "-rows"]) == canonical(expected), ident
     displayed = data.display_table(expected)
-    expected_cells = [[str(value) if pd.notna(value) else "—" for value in row]
+    expected_cells = [[offline.readable(value) if pd.notna(value) else "—" for value in row]
                       for row in displayed.itertuples(index=False, name=None)]
+    # what is shown is the exact answer, rounded: never off by more than half of its last printed step, and only decimal numbers are touched
+    for row, cells in zip(displayed.itertuples(index=False, name=None), expected_cells):
+        for value, text in zip(row, cells):
+            if isinstance(value, float) and pd.notna(value):
+                step = 0.5 if abs(value) >= 99.995 else 0.005 if abs(value) >= 1 else 0.0051 * abs(value)
+                assert abs(float(text.replace(",", "")) - value) <= step * (1 + 1e-9), (ident, value, text)
+            elif pd.notna(value):
+                assert text == str(value), (ident, value, text)
     # GROUP_CONCAT tokens can differ in order in separately evaluated CQ10.
     if ident.endswith("-cq10-explanation"):
         column = list(displayed.columns).index("citedInfluences")
@@ -209,6 +217,12 @@ def same_table(parsed, ident, expected):
     else:
         actual_cells = parsed.tables.get(ident, [])
     assert sorted(actual_cells) == sorted(expected_cells), ident
+
+
+def test_readable():
+    for value, text in ((266.6666666666667, "267"), (785097.5946693851, "785,098"), (-9.949999999999996, "-9.95"), (0.0, "0"), (-0.0, "0"), (5000.0, "5000"), (2024.0, "2024"), (10000.0, "10,000"), (4436.8086, "4437"), (9999.6, "10,000"), (46.5, "46.5"), (99.996, "100"), (-11586.56, "-11,587"), (0.625, "0.625"),
+                        (0.00012345, "0.000123"), (1e-07, "1e-07"), (-0.001234, "-0.00123"), (2.0, "2"), (2024, "2024"), (True, "True"), ("671AA00", "671AA00"), ("12.50", "12.50")):
+        assert offline.readable(value) == text, (value, offline.readable(value), text)
 
 
 def test_resource_detection():
@@ -304,6 +318,8 @@ def test_console(parsed, store):
                     rows = cq.ask(store, spec.name, **spec.params(context))
                     same_table(parsed, f'console-{index}-{spec.name}', rows)
                     total += 1
+    shown = " ".join(" ".join(parts) for parts in parsed.section_text.values())
+    assert shown.count("conversion = olive-grove-to-soilless-greenhouse") == 2 and shown.count("yearStart = 2017") == 2 and "aquifer = DG243" in shown and "W = <http" not in shown, "the parameters are not in words"
     assert total == 104
     print("  3. all 104 frozen query answers and visible cells equal direct cq.ask calls")
 
@@ -404,6 +420,7 @@ def main():
     assert DATASET == "v5", "set PFE_DATASET=v5"
     with patch("socket.create_connection", side_effect=AssertionError("network forbidden")), \
          patch("socket.socket.connect", side_effect=AssertionError("network forbidden")):
+        test_readable()
         test_resource_detection()
         store = cq.kg_store("v5")
         with TemporaryDirectory(prefix="T132-") as folder:

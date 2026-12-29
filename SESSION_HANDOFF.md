@@ -44,8 +44,9 @@ Follow `docs/final_plan.md` (status table current).
 - **Decided by Assil (Gate 3):** the olive grove that becomes a greenhouse, drip irrigation and artificial recharge, all three small; push and merge; the AGROVOC gold set dropped. Record: `docs/gate3_checklist.md`.
 - **Done:** `docs/results_greenhouse.md` (rule `e087702`, computation `9812c1e`), ontology 0.16.0 with CQ19 to CQ21 (`2e65b19`), a hand-made AGROVOC alignment of 13 farm terms, README, redirects for w3id written from the catalog.
 - **Graph release with 0.16.0:** 2026-12-29 16:26 UTC, no violation, frozen model's links unchanged (78 tables, largest difference 4e-16). Logs in `results/_kg_rebuild_2026-12-29b/` (`steps.log`, `steps_after.log`).
-- **Phase 4, step 13, in this order:** (1) `bash scripts/clean_copy_tests.sh FOLDER` (every test from a clean copy of the last commit, two lanes, about 45 minutes; records in `results/_tests/`); (2) `scripts/regenerate_reports.py` (every final report again, against the
-  committed one; logs in `results/_regenerate/`); (3) the tag `thesis-technical-freeze`, only on a commit whose tests all pass.
+- **Phase 4, step 13:** (1) every final report and figure made again on 2026-12-29 with `scripts/regenerate_reports.py`: 23 reports, all identical to the committed ones (two of them list the graph's terms and were renewed with the release). (2) Every test on a clean copy:
+  `bash scripts/clean_copy_tests.sh FOLDER`, two lanes, about 45 minutes, records in `results/_tests/` (the file names carry the commit), totals in `clean_graph.log` and `clean_other.log` there. The first run (`f7804c1`, 2026-12-29 18:01) found that five functions followed linked
+  folders when naming files; corrected in `0df92d8`. (3) The tag `thesis-technical-freeze` goes on a commit whose tests all pass, not before.
 - **Step 14, the paper:** plan with the final numbers in `docs/paper_v5_plan.md`. The tables of the data and of the graph, the periods and study-area figures now read the final data; two new figures exist (`paper/tools/fig_twin_v2.py`, `fig_contrasts.py`). The text still describes the
   first round. It moves after Assil's answers to §5 points 1 to 3.
 - **After the next push:** run the pitfall scan (`python -m src.kg.oops_scan`): it sends the ontology to a public service, so version 0.16.0 must be public first.

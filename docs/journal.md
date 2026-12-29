@@ -533,4 +533,9 @@ changes. (2) Three of the seven new questions passed on the made-up case and fai
 the made-up case made as strict as the release. A made-up case must never hold more than the real one. (3) The redirect file prepared for the ontology's public address covered 15 of its 34 addresses: it was written in November and nobody had looked since. A script now writes it from the
 catalog, and a test compares the two.
 *Phase 4 begun.* `scripts/clean_copy_tests.sh` runs every test on a clean copy of a commit, and `scripts/regenerate_reports.py` makes every final report again and compares it with the committed one. The repository has a README, and the plan of the paper is up to date with the final results
-(`docs/paper_v5_plan.md`); two of its points wait for Assil.
+(`docs/paper_v5_plan.md`); three of its points wait for Assil.
+*Gate 3 closed.* The graph with ontology 0.16.0 has no violation, the links of the frozen model did not move (78 tables, largest difference 4e-16), and the 6,135 query calls of the tests all answer in under a second.
+*Two figures tell the paper's story.* On 70 synthetic aquifers where the truth is known, the knowledge graph simulates the level about 3 % better than the distance graph, and in 21 cases of 30 only; it recovers the effect of pumping 31 % better, in 30 of 30. On the real aquifer no
+comparison shows a gain in accuracy. Choice: the same scale on both figures (error divided by the error of the other model), so that they can be read side by side, and a different mark for what was specified before the runs, what was designed after, and the weeks after the freeze.
+*A gap found while planning the paper.* The case studies and the explanation benchmark explain the model of the second round, not the final one. Repeating them as their rule asks needs the final model fitted with two other ways of spreading the pumping. "No more models" was a rule Assil
+approved, so the choice is his (`docs/paper_v5_plan.md` §5 point 3).

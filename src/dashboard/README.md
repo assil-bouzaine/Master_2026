@@ -190,14 +190,18 @@ direction). Results display, in order:
    potential abstraction change before clipping).
 6. The engine's full `format_report` output in a collapsed section.
 
-The Queries tab has one expandable card for each CQ1–CQ16. English titles
+The Queries tab has one expandable card for each CQ1–CQ18. English titles
 copy the catalogue in `docs/competency_questions.md` §3. The French question
 translations are by the worker and need review (the registry records this
 explicitly). Interface labels and help are translated. Source column names,
 evidence text, policy identifiers and stored IPS values retain their original
-wording. CQ10 and CQ16 cards in the Queries tab remain inactive pending
-R4/R5; the Explanations tab provides CQ10 for the selected saved run
-(guarded by `TEST_WINDOWS_OPEN`).
+wording. The CQ10 card remains inactive; the Explanations tab provides CQ10
+for the selected saved run (guarded by `TEST_WINDOWS_OPEN`). Since ontology
+0.15.0 (2026-12-29) the CQ16 card answers the subject's own question, "les
+zones où une transition vers des cultures moins exigeantes en eau aurait
+l'impact le plus fort sur la recharge de la nappe X": pick the aquifer, read
+the communes in order with their range. The two older CQ16 queries (one
+scenario at one well) wait for scenario facts; the What-if tab runs them.
 
 Press a card's button to run its existing `tests/cq/*.rq` files. Each result
 has a table, its measured query time in milliseconds, and a coloured status
@@ -235,7 +239,9 @@ Parameter bindings follow the real-data tests, not guessed IRI patterns:
 | CQ13 | Pair IRI discovered from existing WellPair facts; window as an Oxigraph literal (train/f25/f50), `test_data_cq13` and query headers |
 | CQ14 | W and literal window (train/f25/f50), CQ14 query headers and `tests/test_cq14.py` window checks |
 | CQ15 | CropDemandZone lookup; classifications/status use year, zone_share uses yearStart/yearEnd (2017–2025 by default), supply_context only zone, `test_data_cq15` |
-| CQ16 | Inactive; scenario parameter from the query headers |
+| CQ16 | Aquifer X (Pliocene or Quaternary): the groundwater bodies that have crop results; `cq16_scenario` and `cq16_status` are listed, not run |
+| CQ17 | Role for water (intensive abstraction by default); drainage answers "unknown" with its reason |
+| CQ18 | Commune: the chosen well's commune by default |
 
 The well defaults to NYLS-1 (`10964X0119/NYLS-1`). The unit defaults to its
 CQ1 monitored unit; it stays unselected for a well without an assignment.
@@ -310,7 +316,8 @@ policy, radius 5000 m, train window, restriction dates 2023-07-01 through
 2023-09-30, seasons 2017–2025 and the first sorted independent CQ13 pair.
 Every query has its measured build-time duration, complete answer table and
 returned status badges. CQ12 still has no status query; the file says so.
-Inactive CQ10/CQ16 console cards are omitted. CQ10 is included with the
+The inactive CQ10 console card is omitted. CQ16 shows the Pliocene, CQ17 the
+intensive abstraction zones and CQ18 the well's commune. CQ10 is included with the
 explanation. This is a snapshot; browser interactions do not rerun SPARQL.
 
 `src/dashboard/offline.py:EXPLANATIONS` lists saved runs, wells and windows

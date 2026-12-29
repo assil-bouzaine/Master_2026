@@ -108,6 +108,29 @@ def test_the_words_of_dates_and_effects():
     assert P.gap(1.338, "fr", 5).replace("\u00a0", " ") == "1,35 m" and P.gap(0.44, "en", 5).replace("\u00a0", " ") == "45 cm"
 
 
+def test_the_restrictions_of_the_day():
+    import tempfile
+    from pathlib import Path
+    from unittest.mock import patch
+
+    from src.ingest import vigieau_now as V
+    order = {"dateDebutValidite": "2026-12-04T00:00:00.000Z", "dateFinValidite": "2027-01-31T00:00:00.000Z"}
+    zones = [{"type": "SOU", "nom": "a", "niveauGravite": "vigilance", "arrete": order}, {"type": "SOU", "nom": "b", "niveauGravite": "crise", "arrete": order}, {"type": "AEP", "nom": "c", "niveauGravite": "alerte", "arrete": order}]
+    with tempfile.TemporaryDirectory() as d, patch.object(V, "RAW", Path(d)):
+        folder = Path(d) / "vigieau" / "now" / "2020-01-01"
+        folder.mkdir(parents=True)
+        (folder / "x.json").write_text(json.dumps(zones), encoding="utf-8")
+        s = V.state("x", "2020-01-01")
+        assert s["SOU"] == {"level": 4, "zone": "b", "since": "2026-12-04", "until": "2027-01-31"} and s["AEP"]["level"] == 2 and "SUP" not in s, "the highest level of a resource, as VigiEau does"
+        (folder / "y.json").write_text(json.dumps([zones[0] | {"type": "NEW"}]), encoding="utf-8")
+        for insee, error in (("y", ValueError), ("z", FileNotFoundError)):          # an unknown resource; a past day that was not fetched then
+            try:
+                V.state(insee, "2020-01-01")
+            except error:
+                continue
+            raise AssertionError(insee)
+
+
 def test_the_spring_check_on_made_up_levels():
     weeks = pd.date_range("2026-12-27", periods=12, freq="7D")
     fc = pd.DataFrame({"code_bss": "W", "week": weeks, "horizon": range(1, 13), "level": 10.0, "low": np.nan, "high": np.nan})

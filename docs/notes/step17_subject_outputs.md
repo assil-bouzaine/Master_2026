@@ -1,5 +1,23 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## Restrictions, farms and competing uses (step 11, 2026-12-29)
+
+**What was done.** Rule committed first (`5e8a712`, plan v3 §9 item 21). `src/analysis/farms_and_uses.py` → `docs/results_farms_and_uses.md`, `reports/figures/farms_and_uses.png`; tests
+`tests/test_farms_and_uses.py`. Data: VigiEau's daily history by commune, the farm census of 2020 by commune, the volumes of step 7.
+
+**What it shows**
+- Groundwater has been under restriction every year since 2016 at the median commune, and at crisis level for the whole of 2024. The communes share the same groundwater restrictions, so a map of restriction days would say nothing.
+- In 8 communes drinking water and farming each take at least a fifth of a groundwater that is pumped faster than rain refills it; Bompas is the clearest.
+- **Small farms and irrigated land are not in the same communes.** The communes where step 8 would save most water have large fruit and vegetable farms (111,000 to 376,000 € of output per farm).
+- Vines instead of fruit trees cost about 8,700 € of output per hectare a year and 14 jobs per 100 ha. If the trees were watered from a well, that is 1.5 € per m³ left in the aquifer. If the change is made everywhere without looking at the
+  water source, 3 to 9 €.
+
+**What to consider**
+- "Fragile" is three public signs, shown one by one. The first map counted them, which the rule forbids; it was redrawn.
+- Standard output is a potential at average prices, not an income. No figure on incomes exists by commune.
+
+**In plain words.** The drought rules hit everybody. The farms that use the most water are not the small ones. Saving water by changing crops costs farmers real money, so it should be done where the water comes from the aquifer.
+
 ## Where would less thirsty crops help most? (step 8, 2026-12-29)
 
 **What was done**

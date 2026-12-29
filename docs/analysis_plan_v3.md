@@ -730,3 +730,6 @@ quartiles of the census indicators over the plain, and the restriction days per 
     - *What the change of item 20 would cost farmers.* Standard output and jobs per hectare of irrigating farms specialised in fruit, in vegetables and in vines (`configs/farm_types_2020.csv`): the
       difference per hectare, per cubic metre saved, and for one tenth of the irrigated land. Standard output is a potential production at average prices, not an income.
     - *About places, not people:* communes, no farm singled out, no ranking of farmers.
+    - *Outcome* (2026-12-29, `docs/results_farms_and_uses.md`). Groundwater restricted at the median commune every year since 2016, at crisis level all through 2024. Eight communes with competing uses (1 confident, 3
+      probable, 4 possible). No commune is known to have both small farms and half of its land irrigated. Fruit trees replaced by vines: −8,700 € of standard output per hectare, 1.5 € per m³ left in the
+      pumped aquifer. The first figure coloured the communes by their number of signs, which this rule forbids; it was redrawn.

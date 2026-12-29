@@ -138,6 +138,9 @@ the data contract; historical v3 findings remain in the linked step notes.
 | CQ16 | Under an explicit crop-change scenario, where are modelled effects on U greatest and most robust? | E S V | COULD | Scenario assumptions, supply links and trained model missing |
 | CQ17 | Which places have a functional role for water (priority recharge, intensive abstraction, agricultural drainage, competing uses), with what confidence and on what figures? | F E R V | SHOULD | Built 2026-12-29 (ontology 0.15.0); drainage answers "unknown": no map of drained fields |
 | CQ18 | Which published signs make the farms of commune C fragile when water is short, and do two uses compete there? | F E V | COULD | Built 2026-12-29 from the farm census of 2020 |
+| CQ19 | What does one hectare of traditional olive grove turned into an intensive greenhouse change for groundwater, nitrate and farms? | E S R V | SHOULD | Built 2026-12-29 (ontology 0.16.0); water and nitrogen of the greenhouse come from Spain or trade figures |
+| CQ20 | How is the irrigated land watered, and what does each method give back to the ground? | F E | COULD | Built 2026-12-29 from the census of 2020 and FAO efficiencies |
+| CQ21 | Where was artificial recharge tried, and can its absence be given as a cause of a low level? | E | COULD | Built 2026-12-29; two tests documented, no volume: never a measured cause |
 
 ## 4. Detailed requirements
 
@@ -701,6 +704,41 @@ assumptions are returned with every row.
 - **Acceptance:** limits tested on both sides; a secret figure gives "unknown"; fewer than ten farms gives no sign.
 - **Ontology needs / dependencies:** `FarmCensusRecord`, `FarmSign`, `FarmSignAssessment`, `CompetingUseZone` (CQ17).
 
+### CQ19 — An olive grove turned into an intensive greenhouse
+
+**Question.** What does one hectare of traditional olive grove turned into an intensive greenhouse change for the amount of groundwater, for its nitrate, and for farms? The subject's first question: "Comment la
+conversion d'une oliveraie traditionnelle en serre intensive (changement d'usage) impacte-t-elle à la fois la recharge des nappes, la qualité chimique de l'eau (nitrates) et la vulnérabilité sociale des petits agriculteurs ?"
+
+- **Inputs:** a conversion (to a soil-grown or a soilless greenhouse), optionally one of the three matters or a water source.
+- **Outputs:** `cq19_conversion`: each effect with its mechanism or its case (well or canal, roof water kept or led away, drainage used again), lowest, mean and highest value, unit, and "more", "less" or "depends".
+  `cq19_land_uses`: water and nitrogen of each land use, and the three properties the subject names (high need of irrigation, nitrogen fertiliser, level of water use). `cq19_greenhouses`: the greenhouses that exist, by commune.
+- **Meaning:** a hypothetical hectare under written assumptions, not an observed change. The three properties are derived by the rule of order 84 from cited figures and stated again as axioms of the classes; a shape refuses a
+  disagreement. The map shows greenhouses, never intensive ones, because it does not say how they are run.
+- **Evidence/readiness:** soil-water balance of CQ16 with published figures, each with its page and quote (`configs/greenhouse_figures.csv`, `docs/results_greenhouse.md`). Always "partial": no farm of this plain was measured.
+- **Acceptance:** the graph gives the figures of the pandas tables; HermiT gives a soilless greenhouse its three properties from its class alone; a conversion that leaves out one of the three matters is rejected, and so is an
+  intensive greenhouse whose only source is the map.
+- **Ontology needs / dependencies:** `Greenhouse` and its subclasses, `TraditionalOliveGrove`, `LandUseProfile`, `WaterUseLevel`, `LandUseConversion`, `ConversionEffect`, `AffectedMatter`, `NitrateLeaching`, `GreenhouseCoverRecord`.
+
+### CQ20 — Irrigation methods
+
+**Question.** How is the irrigated land watered, by group of farms, and what share of the water does each method give back to the ground?
+
+- **Inputs:** a method or a group of farms (optional). **Outputs:** share of the irrigated land, efficiency, lowest and highest share returned, and the methods the census counts together (drip and micro-sprinklers).
+- **Meaning:** drip saves water at the plant and gives almost nothing back to the ground, which the official water plan says too; less water taken from a canal by drip is therefore also less recharge of the shallow aquifer.
+- **Evidence/readiness:** census of 2020 (DRAAF), FAO Training Manual 4, one measured return in the Crau (doi:10.1016/j.apgeochem.2017.10.001).
+- **Acceptance:** the shares of one group add up to 1; a method with a share has an efficiency and a return.
+- **Ontology needs / dependencies:** `IrrigationMethod` and its scheme, `IrrigationMethodShare`; exact matches in AGROVOC.
+
+### CQ21 — Artificial recharge
+
+**Question.** Where was artificial recharge tried in the plain, what is known of its effect, and can its absence be given as a cause of a low level? The subject names "l'absence de recharge artificielle" among the causes.
+
+- **Inputs:** a commune (optional). **Outputs:** each test with its place, period, water, reported outcome, what its source leaves out, and the quoted passage; `cq21_status` answers the last part.
+- **Meaning:** the water plan of 2020 says that it is practised "de manière ponctuelle et empirique, sans indicateur d'efficacité". Its absence can be named as a gap, never as a measured cause. No influence of the graph uses it.
+- **Evidence/readiness:** two tests (winter 2016-2017 in the Boulès, end of 2018 at Bouleternère); no volume was published.
+- **Acceptance:** a test without its passage is rejected; an influence on a head through artificial recharge is rejected; without any test the answer is "unknown".
+- **Ontology needs / dependencies:** `ManagedRechargeTest`, `ArtificialRecharge`, `DocumentPassage`.
+
 ## 5. Coverage of the ontology and research objectives
 
 These are conceptual modules, not a commitment to one file or class per row.
@@ -716,8 +754,8 @@ requirements; the design is not limited to reusing the present table structure.
 | Processes and constraints | 4–8, 14 | Supported mechanisms and explicit assumptions vs universal causal axioms; RQ2 / SO3 |
 | Remote-sensing enrichment | 15 | Observations vs heuristic inference vs independent validation; SO2 |
 | Results and explanations | 8–10, 12, 13 | Model contribution vs real-world cause; SGI vs legal restriction; RQ3/RQ4 / SO4 |
-| Functional zones, farms and uses | 9, 12, 17, 18 | Estimated role vs official zoning; published sign vs judgement on people; two uses on one resource vs conflict |
-| Scenario and dashboard | 9, 10, 12, 16 | Observed, inferred and hypothetical results; missing-evidence reporting; SO5 |
+| Functional zones, farms and uses | 9, 12, 17, 18, 20 | Estimated role vs official zoning; published sign vs judgement on people; two uses on one resource vs conflict |
+| Scenario and dashboard | 9, 10, 12, 16, 19, 21 | Observed, inferred and hypothetical results; missing-evidence reporting; SO5 |
 | Provenance and transfer | All | Versioned source/method/alignment assertions; reviewed literature rules in CQ8; reusable core with site-specific codes/rules |
 
 No CQ establishes model accuracy or causal correctness by itself. RQ1–RQ4 still require

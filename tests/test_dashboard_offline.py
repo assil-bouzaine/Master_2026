@@ -391,11 +391,11 @@ def test_benchmark(parsed):
 
 def test_outputs(parsed):
     images = parsed.section_images.get("outputs", [])
-    assert [base64.b64decode(uri.split(",", 1)[1]) for uri in images] == [figure.read_bytes() for _, figure in offline.OUTPUTS] and len(images) == 3
+    assert [base64.b64decode(uri.split(",", 1)[1]) for uri in images] == [figure.read_bytes() for _, figure in offline.OUTPUTS] and len(images) == 4
     text = "".join(parsed.section_text.get("outputs", []))
     for path, _ in offline.OUTPUTS:
         assert next(line.lstrip("# ") for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("# ")) in text
-    print("  7. the zone, crop and farm reports are there, each with its exact figure")
+    print("  7. the zone, crop, farm and greenhouse reports are there, each with its exact figure")
 
 
 def main():

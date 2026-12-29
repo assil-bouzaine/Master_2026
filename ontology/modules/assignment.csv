@@ -5,6 +5,8 @@ AcceptedStatement,individual,xai,3
 AcceptedStatus,individual,core,3
 AccountingResult,class,hydro,4
 AdministrativeArea,class,core,4
+AffectedMatter,class,xai,4
+AffectedMatterScheme,concept scheme,xai,3
 AgeingManagers,individual,lulc,3
 AgriculturalDrainage,individual,lulc,3
 AgriculturalDrainageZone,class,lulc,4
@@ -18,6 +20,7 @@ AnswerStatus,class,core,2
 AnswerStatusScheme,concept scheme,core,3
 AquiferToSurface,individual,med-causal,3
 AreaAbstractionMean,class,lulc,4
+ArtificialRecharge,individual,causal,3
 AssessmentStatus,class,core,4
 AssessmentStatusScheme,concept scheme,core,3
 AssociationType,class,hydro,4
@@ -56,6 +59,7 @@ ConstraintEligibility,class,causal,4
 ConstraintEligibilityScheme,concept scheme,causal,3
 ContributionDirection,class,xai,4
 ContributionDirectionScheme,concept scheme,xai,3
+ConversionEffect,class,xai,4
 CoverStatus,class,hydro,4
 CoverStatusScheme,concept scheme,hydro,3
 CoverUnknown,individual,hydro,3
@@ -85,6 +89,7 @@ DocumentedSameSite,individual,hydro,3
 DownstreamOfZone,individual,hydro,3
 DrinkingWaterSupplyResource,individual,hydro,3
 DrinkingWaterUse,individual,hydro,3
+DripIrrigation,individual,hydro,3
 DriverContribution,class,xai,4
 DriverGroup,class,causal,4
 DriverGroupScheme,concept scheme,causal,3
@@ -105,6 +110,7 @@ ExpertHypothesis,individual,core,3
 ExplanationStatement,class,xai,4
 ExportPolicy,class,causal,4
 FarmCensusRecord,class,lulc,4
+FarmLivelihood,individual,xai,3
 FarmSign,class,lulc,4
 FarmSignAssessment,class,lulc,4
 FarmSignScheme,concept scheme,lulc,3
@@ -112,8 +118,13 @@ FunctionalZone,class,lulc,4
 GaugePool,class,hydro,4
 GaugeZoneRelation,class,hydro,4
 GeochemicalTracing,individual,med-causal,3
+GravityIrrigation,individual,hydro,3
+Greenhouse,class,lulc,4
+GreenhouseCoverRecord,class,lulc,4
 GroundwaterBody,class,hydro,4
 GroundwaterHead,individual,hydro,4
+GroundwaterQuality,individual,xai,3
+GroundwaterQuantity,individual,xai,3
 GroundwaterRecharge,individual,causal,4
 GroundwaterResource,individual,hydro,3
 GroundwaterSource,individual,hydro,3
@@ -128,6 +139,7 @@ HedgingScheme,concept scheme,med-causal,3
 HeuristicRule,individual,eo,3
 HighIrrigationDemand,individual,lulc,3
 HighLevel,individual,xai,3
+HighWaterUse,individual,lulc,3
 HydrogeologicalSetting,class,hydro,4
 HydrogeologicalUnit,class,hydro,4
 HydrogeologicalUnitGroup,class,hydro,4
@@ -141,12 +153,16 @@ InsufficientSatelliteData,individual,eo,3
 Intake,class,hydro,4
 IntensiveAbstraction,individual,lulc,3
 IntensiveAbstractionZone,class,lulc,4
+IntensiveGreenhouse,class,lulc,4
 IrrigationAssumption,class,lulc,4
 IrrigationAssumptionScheme,concept scheme,lulc,3
 IrrigationClassification,class,eo,4
 IrrigationDemandAssessment,class,lulc,4
 IrrigationDemandChange,individual,xai,3
 IrrigationDependence,individual,lulc,3
+IrrigationMethod,class,hydro,4
+IrrigationMethodScheme,concept scheme,hydro,3
+IrrigationMethodShare,class,hydro,4
 IrrigationOutcome,class,eo,4
 IrrigationOutcomeScheme,concept scheme,eo,3
 IrrigationUse,individual,hydro,3
@@ -154,14 +170,20 @@ KarstAquifer,class,hydro,4
 LandCoverClass,class,lulc,4
 LandCoverIntersection,class,lulc,4
 LandCoverShare,class,lulc,4
+LandUseConversion,class,xai,4
+LandUseProfile,class,lulc,4
 LateralInflow,individual,causal,3
 LeakageRechargeStress,individual,xai,3
 LocalRechargeStress,individual,xai,3
+LocalisedIrrigation,individual,hydro,3
 LowLevel,individual,xai,3
+LowWaterUse,individual,lulc,3
 LoweredHead,individual,xai,3
+ManagedRechargeTest,class,hydro,4
 MapSquare,class,lulc,4
 Mechanism,class,causal,4
 MechanismScheme,concept scheme,causal,3
+MicroSprinklerIrrigation,individual,hydro,3
 ModelResult,individual,core,2
 ModelRun,class,xai,4
 ModelStress,class,xai,4
@@ -174,7 +196,9 @@ MultilayerAquiferSystem,class,hydro,4
 NearAverageLevel,individual,xai,3
 NearbyComparison,individual,hydro,3
 NegativeResponse,individual,causal,3
+NitrateLeaching,individual,causal,3
 NoExchange,individual,med-causal,3
+NoIrrigationWater,individual,lulc,3
 NoNetChange,individual,xai,3
 NotApplicable,individual,core,2
 NotCropped,individual,lulc,3
@@ -267,7 +291,10 @@ ShallowMinusDeepHeadDifference,individual,hydro,4
 SimulatedHead,class,xai,4
 SmallFarms,individual,lulc,3
 SoilDrainage,individual,causal,4
+SoilGrownGreenhouse,class,lulc,4
+SoillessGreenhouse,class,lulc,4
 SourceRecord,class,core,4
+SprinklerIrrigation,individual,hydro,3
 StackLayer,class,hydro,4
 StatedFinding,individual,med-causal,3
 StatementStatus,class,xai,4
@@ -287,6 +314,7 @@ SurfaceWaterResource,individual,hydro,3
 SurfaceWaterSource,individual,hydro,3
 SynthesisStatement,individual,med-causal,3
 TotalHeadChange,individual,xai,3
+TraditionalOliveGrove,class,lulc,4
 TrainingMean,individual,xai,3
 TrainingSeasonalMean,individual,xai,3
 UnattributedPumpingStress,individual,xai,3
@@ -304,6 +332,7 @@ UsuallyIrrigated,individual,lulc,3
 ValidatedRule,individual,eo,3
 VerticalLeakage,individual,causal,3
 VeryHighLevel,individual,xai,3
+VeryHighWaterUse,individual,lulc,3
 VeryLowLevel,individual,xai,3
 VigilanceLevel,individual,hydro,3
 VolumeAllocation,class,hydro,4
@@ -312,6 +341,8 @@ WaterSource,class,hydro,4
 WaterSourceScheme,concept scheme,hydro,3
 WaterSourceShare,individual,xai,3
 WaterUse,class,hydro,4
+WaterUseLevel,class,lulc,4
+WaterUseLevelScheme,concept scheme,lulc,3
 WaterUseScheme,concept scheme,hydro,3
 Watercourse,class,hydro,4
 WeatherCell,class,hydro,4
@@ -334,6 +365,7 @@ accountedFor,object property,hydro,2
 accountingYear,datatype property,hydro,2
 administrativeJurisdiction,datatype property,hydro,5
 admitsConfidence,object property,causal,5
+affects,object property,xai,5
 aggregateMemberUnit,object property,med-causal,5
 allocatedTo,object property,hydro,2
 allocatedVolumeM3,datatype property,hydro,2
@@ -344,6 +376,7 @@ alongRiverPosition,object property,hydro,5
 alternativeCropClass,object property,xai,5
 applicableStatement,object property,med-causal,5
 applicableUse,object property,hydro,5
+applicationEfficiency,datatype property,hydro,5
 appliesInExtent,object property,core,5
 assessedPlace,object property,lulc,5
 assessedSetting,object property,hydro,5
@@ -392,6 +425,8 @@ constraintEligibility,object property,causal,5
 contributionM,datatype property,xai,5
 contributionStress,object property,xai,5
 contributionTo,object property,xai,5
+convertsFrom,object property,xai,5
+convertsTo,object property,xai,5
 coverAreaM2,datatype property,lulc,5
 coverClass,object property,lulc,5
 coverStatus,object property,hydro,5
@@ -418,9 +453,15 @@ demandCategory,object property,lulc,5
 demandThresholdM3,datatype property,core,5
 derivationRule,object property,core,5
 developmentStageDays,datatype property,lulc,5
+drainageReused,datatype property,xai,5
 driverEntity,object property,causal,5
 driverGroup,object property,causal,5
 driverVariable,object property,causal,5
+effectHigh,datatype property,xai,5
+effectLow,datatype property,xai,5
+effectMean,datatype property,xai,5
+effectOfConversion,object property,xai,5
+effectUnit,datatype property,xai,5
 eligibilityReason,datatype property,core,5
 eligibleDeclaredVolumeM3,datatype property,hydro,2
 evaluatedRule,object property,core,5
@@ -436,6 +477,7 @@ excludedVolumeM3,datatype property,hydro,2
 explains,object property,xai,5
 facilityCount,datatype property,hydro,2
 farmCount,datatype property,lulc,5
+farmGroup,datatype property,hydro,5
 farmSign,object property,lulc,5
 fittingProtocol,datatype property,xai,5
 fluxM3s,datatype property,med-causal,5
@@ -444,12 +486,15 @@ fractionNearZero,datatype property,hydro,5
 fractionNegative,datatype property,hydro,5
 fractionPositive,datatype property,hydro,5
 gaugeCode,datatype property,hydro,5
+greenhouseCount,datatype property,lulc,5
+greenhouseRoofM2,datatype property,lulc,5
 groundElevationM,datatype property,core,5
 groundwaterBodyCode,datatype property,profile/eu,1
 hasAssumption,object property,xai,5
 hasCellWeight,object property,hydro,5
 hasDischargeSeries,object property,hydro,5
 hasForcingSeries,object property,hydro,5
+hasHighIrrigationNeed,datatype property,lulc,5
 hasIntake,object property,hydro,5
 hasLandCoverShare,object property,lulc,5
 hasMemberUnit,object property,hydro,5
@@ -481,6 +526,7 @@ investigationDepthM,datatype property,core,5
 irrigatedLandShare,datatype property,lulc,5
 irrigatedShareLimit,datatype property,lulc,5
 irrigationAssumption,object property,lulc,5
+irrigationMethod,object property,hydro,5
 irrigationOutcome,object property,eo,5
 kcEnd,datatype property,lulc,5
 kcInitial,datatype property,lulc,5
@@ -509,6 +555,7 @@ meanClearAcquisitions,datatype property,eo,5
 measuredAt,object property,med-causal,5
 mechanism,object property,causal,5
 medianHeadDifferenceM,datatype property,hydro,5
+methodShare,datatype property,hydro,5
 midSeasonStageDays,datatype property,lulc,5
 minMatchedWeeks,datatype property,hydro,5
 minMeanClearAcquisitions,datatype property,eo,5
@@ -519,6 +566,10 @@ minimumUseShare,datatype property,lulc,5
 monitors,object property,hydro,5
 ndviThreshold,datatype property,eo,5
 nearZeroToleranceM,datatype property,hydro,5
+nitrogenGivenHighKgHaYr,datatype property,lulc,5
+nitrogenGivenLowKgHaYr,datatype property,lulc,5
+nitrogenLeachedHighKgHaYr,datatype property,lulc,5
+nitrogenLeachedLowKgHaYr,datatype property,lulc,5
 observedTrainingWeeks,datatype property,hydro,5
 offsetFromStemM,datatype property,core,5
 olderManagersLimit,datatype property,lulc,5
@@ -554,6 +605,7 @@ plantingMonth,datatype property,lulc,5
 polygonCode,datatype property,profile/fr,1
 poolMember,object property,hydro,5
 precision,datatype property,core,5
+profileOf,object property,lulc,5
 proxyFor,object property,causal,5
 proxyReview,object property,causal,5
 pumpingReconstruction,datatype property,xai,5
@@ -566,9 +618,14 @@ rankingMetric,object property,xai,5
 reachNature,datatype property,hydro,5
 reachOf,object property,hydro,5
 rechargeSim2MmYr,datatype property,lulc,5
+rechargeSite,object property,hydro,5
 rechargeSoil100MmYr,datatype property,lulc,5
 rechargeSoil150MmYr,datatype property,lulc,5
 rechargeSoil50MmYr,datatype property,lulc,5
+rechargeTakenHighM3Yr,datatype property,lulc,5
+rechargeTakenLowM3Yr,datatype property,lulc,5
+rechargeTakenM3Yr,datatype property,lulc,5
+rechargeWater,datatype property,hydro,5
 recordKind,object property,hydro,5
 referenceCondition,object property,xai,5
 referenceEnd,datatype property,xai,5
@@ -578,9 +635,11 @@ referenceStart,datatype property,xai,5
 regime,datatype property,xai,5
 regionalScenario,object property,xai,5
 registerCode,datatype property,core,5
+registeredOliveM2,datatype property,lulc,5
 relatedGauge,object property,hydro,5
 relationKind,object property,hydro,5
 releaseDate,datatype property,core,5
+reportedOutcome,datatype property,hydro,5
 reportingExtent,object property,hydro,2
 resolution,object property,core,5
 responseSign,object property,causal,5
@@ -590,8 +649,12 @@ restrictionLevel,object property,hydro,5
 resultAquifer,object property,xai,5
 resultArea,object property,xai,5
 retrievalDate,datatype property,core,5
+returnShareHigh,datatype property,hydro,5
+returnShareLow,datatype property,hydro,5
 robustFirstChoice,datatype property,xai,5
 role,object property,core,5
+roofOnOutcropM2,datatype property,lulc,5
+roofWaterKept,datatype property,xai,5
 rpgEdition,datatype property,profile/fr,1
 rpgGroupCode,datatype property,profile/fr,1
 ruleValidity,object property,eo,5
@@ -646,6 +709,8 @@ stressDriverGroup,object property,xai,5
 substitutedAreaM2,datatype property,xai,5
 targetEntity,object property,causal,5
 temporalResolution,datatype property,core,5
+testPeriod,datatype property,hydro,5
+throughMechanism,object property,xai,5
 trainingEdition,datatype property,eo,5
 trainingWeeks,datatype property,hydro,5
 underPolicy,object property,causal,5
@@ -656,15 +721,20 @@ unresolvedVolumeM3,datatype property,hydro,2
 upperUnit,object property,hydro,5
 usesExportPolicy,object property,xai,5
 usesGaugePool,object property,hydro,5
+usesNitrogenFertiliser,datatype property,lulc,5
 validPixelCount,datatype property,eo,5
 verticalDatum,datatype property,core,5
 viaUnit,object property,causal,5
 vigieauOrderId,datatype property,profile/fr,5
+waterAppliedHighM3HaYr,datatype property,lulc,5
+waterAppliedLowM3HaYr,datatype property,lulc,5
+waterAppliedMeanM3HaYr,datatype property,lulc,5
 waterGainHighM3Yr,datatype property,xai,5
 waterGainLowM3Yr,datatype property,xai,5
 waterGainM3Yr,datatype property,xai,5
 waterSource,object property,hydro,5
 waterUse,object property,hydro,5
+waterUseLevel,object property,lulc,5
 weightCell,object property,hydro,5
 wellA,object property,hydro,5
 wellB,object property,hydro,5

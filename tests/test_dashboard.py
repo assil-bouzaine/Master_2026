@@ -125,11 +125,11 @@ def test_context(store):
 
 
 def test_registry(store):
-    """Time all 45 active queries twice; only the second run decides latency."""
+    """Time all 52 active queries twice; only the second run decides latency."""
     catalogue = (ROOT / "docs" / "competency_questions.md").read_text()
     questions = {int(line.split("|")[1].strip()[2:]): line.split("|")[2].strip()
                  for line in catalogue.splitlines() if line.startswith("| CQ")}
-    assert [card.number for card in cq_cards.CARDS] == list(range(1, 19))
+    assert [card.number for card in cq_cards.CARDS] == list(range(1, 22))
     assert {q.name for card in cq_cards.CARDS for q in card.files} == {f.stem for f in cq.CQ.glob("*.rq")}
     for card in cq_cards.CARDS:
         assert card.en == questions[card.number], card.number
@@ -147,9 +147,10 @@ def test_registry(store):
     for kind in ("outcrop_zone", "reach_zone", "crop_zone"):
         context[kind] = choices[kind][data.DEFAULT_WELL]
     assert set(choices["aquifer"]) == {"DG243", "DG351"} and len(choices["kind"]) == 4 and len(choices["commune"]) == 83
-    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][data.DEFAULT_WELL])
+    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][data.DEFAULT_WELL], conversion=choices["conversion"]["soilless-greenhouse"])
+    assert set(choices["conversion"]) == {"soilless-greenhouse", "soil-grown-greenhouse"}
     expected_names = {q.name for card in cq_cards.CARDS if card.active for q in card.queries}
-    assert len(expected_names) == 45
+    assert len(expected_names) == 52
     runs = []
     for run in (1, 2):
         timings = []
@@ -171,7 +172,7 @@ def test_registry(store):
     with patch.object(cq, "ask", side_effect=AssertionError("inactive card ran a query")):
         assert cq_cards.run_card(store, cq_cards.CARDS[9], {}) == []
     assert [q.name for q in cq_cards.CARDS[15].waiting] == ["cq16_scenario", "cq16_status"] and [q.name for q in cq_cards.CARDS[15].queries] == ["cq16_where"]
-    print("  4. all 18 registry titles/files match catalogue; 45 active memory queries pass twice; "
+    print("  4. all 21 registry titles/files match catalogue; 52 active memory queries pass twice; "
           "second run < 1 s; CQ10 and the two scenario queries of CQ16 run nothing")
 
 
@@ -299,7 +300,7 @@ def test_console(store):
         badges = [m.value for m in app.tabs[2].markdown if "-badge[Status:" in m.value]
         assert badges == expected_badges
     assert "run_cq10" not in [button.key for button in app.button]
-    assert {"run_cq16", "run_cq17", "run_cq18"} <= {button.key for button in app.button}
+    assert {f"run_cq{n}" for n in range(16, 22)} <= {button.key for button in app.button}
     assert sum("fixtures only" in info.value for info in app.info) == 2
     # Changing an input hides answers to the previous input; reruns don't requery.
     with patch.object(cq, "ask", side_effect=AssertionError("unexpected query during rerun")):
@@ -349,6 +350,15 @@ def test_answer_maps(store):
     assert_clean(app)
     assert len(app.tabs[2].get("deck_gl_json_chart")) == n_maps - 1, "no zone, no map"
     assert any("No public map" in str(t.value.to_dict()) for t in app.tabs[2].dataframe), "the reason of the empty class is shown"
+    # CQ19: the chosen greenhouse only, with the figures of the graph; CQ21 says that its answer is partial, and why
+    app.selectbox(key="cq19_conversion").set_value("soil-grown-greenhouse").run()
+    app.button(key="run_cq19").click().run()
+    app.button(key="run_cq21").click().run()
+    assert_clean(app)
+    shown = [t.value for t in app.tabs[2].dataframe]
+    want = data.display_table(cq.ask(store, "cq19_conversion", conversion=cq_cards.graph_choices(store)["conversion"]["soil-grown-greenhouse"]))
+    assert any(len(t) == len(want) and set(t.columns) == set(want.columns) and t["mean"].tolist() == want["mean"].tolist() for t in shown if "mean" in t)
+    assert any("never as a measured cause" in str(t.to_dict()) for t in shown)
     print(f"  6b. answer maps: {len(drawn)} communes for the Pliocene with their first choices, {len(zones)} intensive abstraction zones, none for drainage")
 
 

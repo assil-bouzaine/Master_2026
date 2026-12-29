@@ -1,0 +1,19 @@
+# CQ21 · Can the lack of artificial recharge be given as a cause of a low level? (common answer contract, docs/competency_questions.md §2 and §4 CQ21)
+#
+# Parameters  none
+# Reads       the documented tests, the influences of the graph and the reason stored on the mechanism; no OWL reasoning.
+# Returns     one row: ?status in {unknown, partial}, the number of tests, the number of influences on a head through this mechanism (none by design),
+#             and ?reason. "partial" means that tests are documented; it never means that an effect on a well was measured.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?status ?tests ?influences ?reason
+WHERE {
+    { SELECT (COUNT(DISTINCT ?t) AS ?tests) WHERE { ?t lulcw:rechargeSite ?place . } }
+    { SELECT (COUNT(DISTINCT ?i) AS ?influences) WHERE { ?i lulcw:mechanism lulcw:ArtificialRecharge . } }
+    OPTIONAL { lulcw:ArtificialRecharge lulcw:unknownReason ?why . }
+    BIND (IF(?tests = 0, "unknown", "partial") AS ?status)
+    BIND (IF(?tests = 0, "no test is documented", COALESCE(?why, "tests are documented without any measure of their effect")) AS ?reason)
+}

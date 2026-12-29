@@ -400,6 +400,14 @@ estimates they read. `AgriculturalDrainageZone` has no member and `AgriculturalD
 `signPresent` out when the census figure is secret: absent means unknown. `RegionalCropScenario` and `RegionalCropResult` hold the crop results by commune and groundwater body; they are apart from
 `CropChangeScenario`, whose results come from the head model at one well. Facts: `src/kg/zones.py`; tests: `tests/test_zones_kg.py`.
 
+Version 0.16.0 (2026-12-29, analysis plan v3 §9 item 23): the subject's first example, the olive grove that becomes an intensive greenhouse. The subject asks that "Serre intensive" be "un nœud de l'ontologie lié aux propriétés
+aFortBesoinIrrigation, utiliseEngraisAzotés, impliqueConsommationEau". The class has the three (`hasHighIrrigationNeed`, `usesNitrogenFertiliser`, `waterUseLevel`) as axioms, and the same values come out of the rule of order 84, which
+compares cited figures per hectare (`LandUseProfile`) with the crops usually irrigated in the region. A shape refuses a profile that disagrees with its class, so new figures cannot leave an old axiom behind. The level is relative, so another
+region gets its own from its own crops. Two kinds of greenhouse are apart because the figures are: `SoillessGreenhouse` is "very high", `SoilGrownGreenhouse` is "high". The greenhouses on the map are only counted by commune: the map does not
+say how one is run, and a shape refuses it as the source of an intensive one. `LandUseConversion` and `ConversionEffect` hold the effects of one hectare on the amount of groundwater, its nitrate and farms; they are results of a balance, apart from
+`Influence`, and `NitrateLeaching` and `ArtificialRecharge` are mechanisms that no influence may use. Irrigation methods are concepts with exact matches in AGROVOC (`ontology/alignments/lulcw-agrovoc.ttl`, by hand). Facts:
+`src/kg/greenhouses.py`; tests: `tests/test_greenhouse_kg.py`.
+
 ## 8. Instances: the knowledge graph (task 12.5, 2026-10-24)
 
 `src/kg/build_kg.py` writes `data/processed/kg/lulcw_kg_<dataset>.ttl` from the source

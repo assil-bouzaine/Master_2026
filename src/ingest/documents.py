@@ -87,15 +87,15 @@ DOCS = {
         "url": "https://tarn-et-garonne.gouv.fr/contenu/telechargement/33854/226224/file/ann_1_coeff_equivalence.pdf",
         "title": "Région Occitanie, schéma directeur régional des exploitations agricoles, annexe 1, Tableau des équivalences par types de production."},
     "cajamar-ual-soilless-leaching": {
-        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/nitrate-leaching-losses-from-a-recently.pdf",
+        "lang": "en", "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/nitrate-leaching-losses-from-a-recently.pdf",
         "title": "Thompson R.B., Granados M.R., Gázquez J.C. et al. Nitrate leaching losses from a recently developed intensive horticultural system in a previously disadvantaged region. Poster, Universidad de "
                  "Almería and Cajamar (crops of 2003 to 2005)."},
     "cajamar-ual-pepper-soil": {
-        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/reducing-nitrate-leaching-with-a-simple.pdf",
+        "lang": "en", "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/reducing-nitrate-leaching-with-a-simple.pdf",
         "title": "Granados M.R., Thompson R.B., Fernández M.D. et al. Reducing nitrate leaching with a simple model for nitrogen and irrigation management of fertigated vegetable crops. Conference paper, Cajamar "
                  "(crop of 2006-2007); journal version doi:10.1016/j.agwat.2012.12.014."},
     "cajamar-ual-tomato-soil": {
-        "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/perdida-de-nitratos-por-lixiviacion.pdf",
+        "lang": "es", "url": "https://publicacionescajamar.es/wp-content/uploads/2023/03/perdida-de-nitratos-por-lixiviacion.pdf",
         "title": "Granados García M.R., Thompson R.B., Fernández M.D., Gallardo M., Gázquez J.C. Pérdida de nitratos por lixiviación de un cultivo de tomate en suelo bajo condiciones de invernadero. Conference paper, "
                  "Cajamar (crops of 2004-2005)."},
     "reussir-2024-serres-energies": {
@@ -108,11 +108,11 @@ DOCS = {
         "url": "https://www.reussir.fr/fruits-legumes/dossier-serre-les-structures-evoluent", "kind": "html",
         "title": "Réussir Fruits et Légumes, 'Dossier Serre : les structures évoluent', 31 May 2019."},
     "cajamar-orgaz-2005": {
-        "url": "https://publicacionescajamar.es/series-tematicas/centros-experimentales-las-palmerillas/evapotranspiration-of-horticultural-crops-in-an-unheated-plastic-greenhouse/", "kind": "html",
+        "lang": "en", "url": "https://publicacionescajamar.es/series-tematicas/centros-experimentales-las-palmerillas/evapotranspiration-of-horticultural-crops-in-an-unheated-plastic-greenhouse/", "kind": "html",
         "title": "Orgaz F., Fernández M.D., Bonachela S., Gallardo M., Fereres E. (2005). Evapotranspiration of horticultural crops in an unheated plastic greenhouse. Agricultural Water Management 72, "
                  "doi:10.1016/j.agwat.2004.09.010 (abstract, publisher's page of the Cajamar station)."},
     "openalex-thompson-2013": {
-        "url": "https://api.openalex.org/works/doi:10.1016/j.scienta.2012.11.018", "kind": "json",
+        "lang": "en", "url": "https://api.openalex.org/works/doi:10.1016/j.scienta.2012.11.018", "kind": "json",
         "title": "Thompson R.B., Gallardo M., Rodríguez J.S., Sánchez J.A., Magán J.J. (2013). Effect of N uptake concentration on nitrate leaching from tomato grown in free-draining soilless culture under "
                  "Mediterranean conditions. Scientia Horticulturae 150, doi:10.1016/j.scienta.2012.11.018 (abstract, OpenAlex record)."},
 }
@@ -168,7 +168,7 @@ def main(out=OUT, docs=DOCS, session=None):
         md5 = hashlib.md5(f.read_bytes()).hexdigest()
         if "md5" in log[key]:
             assert log[key]["md5"] == md5, f"{key}: the stored copy changed"
-        log[key].update(bytes=f.stat().st_size, md5=md5)
+        log[key].update(**d, bytes=f.stat().st_size, md5=md5)
         save_index()                                   # at once: a later failure must not leave an entry without its checksum
         print(f"{key}: {f.stat().st_size:,} bytes, md5 {md5}")
     return log

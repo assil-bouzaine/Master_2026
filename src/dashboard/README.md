@@ -190,7 +190,7 @@ direction). Results display, in order:
    potential abstraction change before clipping).
 6. The engine's full `format_report` output in a collapsed section.
 
-The Queries tab has one expandable card for each CQ1–CQ18. English titles
+The Queries tab has one expandable card for each CQ1–CQ21. English titles
 copy the catalogue in `docs/competency_questions.md` §3. The French question
 translations are by the worker and need review (the registry records this
 explicitly). Interface labels and help are translated. Source column names,
@@ -242,6 +242,8 @@ Parameter bindings follow the real-data tests, not guessed IRI patterns:
 | CQ16 | Aquifer X (Pliocene or Quaternary): the groundwater bodies that have crop results; `cq16_scenario` and `cq16_status` are listed, not run |
 | CQ17 | Role for water (intensive abstraction by default); drainage answers "unknown" with its reason |
 | CQ18 | Commune: the chosen well's commune by default |
+| CQ19 | Greenhouse: soilless or soil-grown; its land-use and greenhouse tables take no parameter |
+| CQ20, CQ21 | none |
 
 The well defaults to NYLS-1 (`10964X0119/NYLS-1`). The unit defaults to its
 CQ1 monitored unit; it stays unselected for a well without an assignment.

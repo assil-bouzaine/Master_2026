@@ -1,0 +1,41 @@
+@prefix lulcw:   <https://w3id.org/lulcw#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix agrovoc: <http://aims.fao.org/aos/agrovoc/> .
+
+# Alignment of the farm terms of the lulcw module to AGROVOC, FAO's agricultural thesaurus (also served by AgroPortal), Core release of
+# 2026-10-26, CC BY 4.0, local snapshot (src/ingest/agrovoc.py). Written by hand for ontology 0.16.0, each row compared with the concept's
+# labels and its broader concept; the reasons and the rejected rows are in ledger.csv. AGROVOC is a SKOS thesaurus, so every
+# correspondence is a mapping relation, never a subclass. The crop codes of the land register are not aligned here: that experiment
+# needed a gold set and was dropped on 2026-12-29 (docs/gate3_checklist.md).
+
+<https://w3id.org/lulcw/alignments/agrovoc> a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/lulcw/alignments/agrovoc/0.1.0> ;
+    dcterms:title "Alignment of LULC-Water to AGROVOC"@en ,
+        "Alignement de LULC-Water sur AGROVOC"@fr ;
+    dcterms:description "SKOS mapping relations linking greenhouses, land-use conversion, irrigation methods, nitrate leaching, recharge and small farms to concepts of AGROVOC."@en ;
+    dcterms:created "2026-12-29"^^xsd:date ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:imports <https://w3id.org/lulcw> , <https://w3id.org/lulcw/imports/agrovoc> .
+
+lulcw:Greenhouse skos:closeMatch agrovoc:c_3379 .
+lulcw:SoillessGreenhouse skos:relatedMatch agrovoc:c_14407 .
+lulcw:TraditionalOliveGrove skos:relatedMatch agrovoc:c_12926 .
+lulcw:LandUseConversion skos:closeMatch agrovoc:c_fac4b794 .
+lulcw:IrrigationMethod skos:closeMatch agrovoc:c_3957 .
+lulcw:LocalisedIrrigation skos:exactMatch agrovoc:c_25356 .
+lulcw:DripIrrigation skos:exactMatch agrovoc:c_7909 .
+lulcw:SprinklerIrrigation skos:exactMatch agrovoc:c_7338 .
+lulcw:GravityIrrigation skos:exactMatch agrovoc:c_7530 .
+lulcw:NitrateLeaching skos:broadMatch agrovoc:c_15591 .
+lulcw:ArtificialRecharge skos:broadMatch agrovoc:c_24035 .
+lulcw:GroundwaterRecharge skos:closeMatch agrovoc:c_24035 .
+lulcw:SmallFarms skos:relatedMatch agrovoc:c_7113 .
+
+dcterms:title a owl:AnnotationProperty .
+dcterms:description a owl:AnnotationProperty .
+dcterms:created a owl:AnnotationProperty .
+dcterms:license a owl:AnnotationProperty .

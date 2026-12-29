@@ -1,0 +1,22 @@
+# CQ21 · Where was artificial recharge tried, and what is known of its effect?
+# The subject names its absence as a possible cause of a low level ("l'absence de recharge artificielle").
+# (docs/competency_questions.md §4, CQ21; analysis plan v3 §9 item 23)
+#
+# Parameters  ?commune  a lulcw:AdministrativeArea (optional)
+# Reads       tests read from official plans, each with the passage it comes from; no OWL reasoning.
+# Returns     one row per (test, passage): place, period, water used, the outcome its source reports (absent when it reports none), what the source
+#             leaves out, the quote and the document.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?test ?commune ?place ?period ?water ?outcome ?notKnown ?quote ?page ?document
+WHERE {
+    ?test lulcw:rechargeSite ?commune ; lulcw:testPeriod ?period ; lulcw:rechargeWater ?water ; lulcw:unknownReason ?notKnown ; prov:wasDerivedFrom ?passage .
+    ?commune rdfs:label ?place .
+    ?passage lulcw:quote ?quote ; lulcw:pageLabel ?page ; lulcw:inDocument ?d .
+    ?d rdfs:label ?document .
+    OPTIONAL { ?test lulcw:reportedOutcome ?outcome . }
+}
+ORDER BY ?period ?test ?page

@@ -1,5 +1,28 @@
 # Step 17 — the subject's missing outputs (Phase 3 of `docs/final_plan.md`)
 
+## The olive grove that becomes a greenhouse, irrigation methods, artificial recharge (Gate 3, 2026-12-29)
+
+**What was done.** Assil decided at Gate 3 to treat the subject's own example in a small version. Rule first (`e087702`, plan v3 §9 item 23), then the computation (`9812c1e`). `src/ingest/greenhouses.py` (IGN map), `src/dataset/greenhouse.py` (balance of one
+hectare, nitrogen, greenhouses by commune), `src/analysis/greenhouse_report.py` → `docs/results_greenhouse.md` and `reports/figures/greenhouse.png`. Ontology 0.16.0: 70 new terms, the rule of order 84, ten shapes, seven queries (CQ19 to CQ21) and an
+AGROVOC alignment written by hand (13 rows). Tests: `tests/test_greenhouse.py`, `tests/test_greenhouse_kg.py`.
+
+**What it shows**
+- **Recharge depends on the water source and on the roof.** With a well and the roof water led away, one hectare costs groundwater 4,300 to 11,600 m³ a year. With a canal and the roof water let into the ground, it gives 4,000 to 7,500 m³ more than the grove.
+- **Nitrate is the worst effect.** 172 to 614 kg of nitrogen a year go down under a greenhouse, 47 at most under a grove. Diluting that takes the recharge of 12 to 43 hectares of olives. Reusing the drainage cuts it by 85 %.
+- **It has happened here:** at Pia, BRGM found 1,955 mg/L of nitrate in the water leaving a soilless greenhouse, and the same nitrate in the shallow aquifer beside it.
+- **For a small farmer** one hectare of greenhouse weighs as much as 14 hectares of olives in the region's rule, and its bare structure costs 2.5 to 6 years of a small farm's whole output.
+- **The change itself is not seen in the plain.** Olive land grows (407 to 562 ha since 2015). At most two olive parcels have held a greenhouse, none since 2020.
+- The subject calls the water use "TrèsElevée". By our rule this is true of a soilless greenhouse only. A greenhouse with crops in the soil takes about as much water as an orchard or a field of vegetables.
+
+**What to consider**
+- Water and nitrogen of the greenhouses come from Almería and from trade figures. Nobody measured a farm of the Roussillon.
+- Nitrate does not follow the greenhouses within 1 km of the measured points (the radius chosen beforehand). At 3 km it does, but such a circle holds a whole market-gardening district. We report both and claim nothing.
+- The first version of one sentence said that the water reaching the shallow aquifer "changes little". The mean does, the range does not (from nothing at all to more than double), so the sentence was changed.
+- The checklist had said that no source existed on artificial recharge. The water plan, already on our disk, describes two tests. Searching our own documents first would have found it.
+
+**In plain words.** A greenhouse on an olive grove is not bad for the aquifer because it is a roof. It is bad if it drinks from a well, and above all because of the fertiliser that leaks from it. Both can be reduced: use canal water, let the roof water
+into the ground, and reuse the drainage.
+
 ## The zones, the farms and the crop results in the graph (steps 7, 8 and 11, 2026-12-29)
 
 **What was done.** Ontology 0.15.0: 56 new terms. The four zones are **defined** classes: "intensive abstraction zone" means "a place whose assessment has the role intensive abstraction". Facts: `src/kg/zones.py` (984 squares, 83 communes,

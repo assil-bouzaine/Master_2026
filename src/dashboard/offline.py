@@ -36,7 +36,7 @@ DEFAULT_OUT = ROOT / "reports/dashboard_offline/index.html"
 CASE_STUDIES_DIR = ROOT / "docs/case_studies_v5"
 BENCHMARK_MD = ROOT / "docs/xai_benchmark_v5.md"
 OUTPUTS = tuple((ROOT / "docs" / f"results_{report}.md", ROOT / "reports" / "figures" / f"{figure}.png")
-                for report, figure in (("zones", "functional_zones"), ("crop_change", "crop_change"), ("farms_and_uses", "farms_and_uses")))
+                for report, figure in (("zones", "functional_zones"), ("crop_change", "crop_change"), ("farms_and_uses", "farms_and_uses"), ("greenhouse", "greenhouse")))
 CONSOLE_WELLS = (data.DEFAULT_WELL, "10906X0039/C2-1")
 # Main model on the pre-registered windows (plan v3 §9 item 7): each flagship
 # well against the average year and against its pre-registered reference window.

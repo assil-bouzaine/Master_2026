@@ -7,12 +7,12 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.16.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/causal> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/causal/0.15.0> ;
-    owl:versionInfo "0.15.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/causal/0.16.0> ;
+    owl:versionInfo "0.16.0" ;
     dcterms:title "LULC-Water causal mechanisms and constraints module"@en , "Module mécanismes causaux et contraintes LULC-Water"@fr ;
     dcterms:description "Country-agnostic causal-knowledge and model-constraint vocabulary: qualified driver-to-head influences, physical mechanisms, response signs, driver groups, constraint eligibility, export policies, constraint decisions, and observable driver properties."@en ,
         "Vocabulaire des connaissances causales et contraintes de modèle indépendant des pays : influences qualifiées, mécanismes physiques, signes de réponse, groupes de forçages, éligibilité aux contraintes, politiques d'export, décisions de contrainte et propriétés observables motrices."@fr ;
@@ -26,6 +26,14 @@ dcterms:description a owl:AnnotationProperty .
 dcterms:creator a owl:AnnotationProperty .
 dcterms:license a owl:AnnotationProperty .
 dcterms:created a owl:AnnotationProperty .
+
+lulcw:ArtificialRecharge a lulcw:Mechanism ;
+    skos:inScheme lulcw:MechanismScheme ;
+    skos:topConceptOf lulcw:MechanismScheme ;
+    skos:prefLabel "artificial recharge"@en , "recharge artificielle"@fr ;
+    rdfs:label "artificial recharge"@en , "recharge artificielle"@fr ;
+    skos:definition "Surface water let into the ground on purpose raises the head of the unit that receives it. No influence of the graph uses it: where it was tried, the volumes are not known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 
 lulcw:CanalDiversionVolume a sosa:ObservableProperty ;
     rdfs:label "canal diversion volume"@en , "volume dérivé par les canaux"@fr ;
@@ -125,12 +133,12 @@ lulcw:LateralInflow a lulcw:Mechanism ;
 lulcw:Mechanism a owl:Class ;
     rdfs:subClassOf skos:Concept ;
     rdfs:label "mechanism"@en , "mécanisme"@fr ;
-    skos:definition "A physical process by which a driver can change groundwater head, stated as a conditional specification, not as a universal law about every instance."@en ;
+    skos:definition "A physical process by which a driver can change groundwater head, or the quality of the water, stated as a conditional specification, not as a universal law about every instance."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 
 lulcw:MechanismScheme a skos:ConceptScheme ;
     rdfs:label "mechanisms"@en , "mécanismes"@fr ;
-    skos:definition "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage)."@en ;
+    skos:definition "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage). Nitrate leaching and artificial recharge are named for the effects of land use and are never influences on a head in this graph."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 
 lulcw:NegativeResponse a lulcw:ResponseSign ;
@@ -139,6 +147,14 @@ lulcw:NegativeResponse a lulcw:ResponseSign ;
     skos:prefLabel "non-increasing"@en , "non croissante"@fr ;
     rdfs:label "non-increasing"@en , "non croissante"@fr ;
     skos:definition "More of the driver does not raise the head (e.g. abstraction from a connected unit)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/causal> .
+
+lulcw:NitrateLeaching a lulcw:Mechanism ;
+    skos:inScheme lulcw:MechanismScheme ;
+    skos:topConceptOf lulcw:MechanismScheme ;
+    skos:prefLabel "nitrate leaching"@en , "lessivage des nitrates"@fr ;
+    rdfs:label "nitrate leaching"@en , "lessivage des nitrates"@fr ;
+    skos:definition "Water draining below the roots carries the nitrogen the crops did not take, as nitrate, to the unit at the surface. It changes the quality of the water, not its level."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 
 lulcw:PositiveResponse a lulcw:ResponseSign ;

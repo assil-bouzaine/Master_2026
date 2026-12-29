@@ -3,6 +3,7 @@
     .venv/bin/python -m src.kg.build_imports          # cached downloads, then ROBOT extracts
     .venv/bin/python -m src.kg.build_imports --only saref envo   # only these sources
     .venv/bin/python -m src.kg.build_imports --only gemet        # GEMET concepts (rdflib copy)
+    .venv/bin/python -m src.kg.build_imports --only agrovoc      # AGROVOC concepts, from the pinned snapshot
 
 Each source is downloaded once into data/raw/vocab/ (content negotiation for the W3C
 namespaces; the GeoSPARQL 1.1 file from OGC's 1.1.0 tag, because the OGC server now answers
@@ -155,6 +156,43 @@ def extract_gemet(log):
     print(f"{target.relative_to(ROOT)}: {len(GEMET_TERMS)} concepts")
 
 
+AGROVOC_TERMS = ("c_3379", "c_14407", "c_12926", "c_fac4b794", "c_3957", "c_25356", "c_7909", "c_7338", "c_7530", "c_15591", "c_24035", "c_7113")
+
+
+def extract_agrovoc():
+    """The AGROVOC concepts LULC-Water names, with their preferred labels and broader concept in words, from the pinned snapshot
+    (src.ingest.agrovoc) into ontology/imports/agrovoc_terms.ttl."""
+    import pandas as pd
+    from rdflib import Literal, URIRef
+    from rdflib.namespace import DCTERMS, RDF, RDFS
+    from src.ingest.agrovoc import BROADER, LABELS
+    base, sk, out = "http://aims.fao.org/aos/agrovoc/", rdflib.Namespace(SKOS), rdflib.Graph()
+    labels, broader = pd.read_parquet(LABELS), pd.read_parquet(BROADER)
+    release = labels["release"].iloc[0]
+    out.bind("skos", sk)
+    out.bind("agrovoc", base)
+    onto = URIRef("https://w3id.org/lulcw/imports/agrovoc")
+    out.add((onto, RDF.type, OWL.Ontology))
+    out.add((onto, RDFS.comment, Literal(f"Copies of the AGROVOC concepts LULC-Water uses (type, English and French preferred labels, broader concept in words), built by src/kg/build_imports.py from AGROVOC Core, release of "
+                                         f"{release} (FAO). Licence: CC BY 4.0.")))
+    out.add((onto, DCTERMS.license, URIRef("http://creativecommons.org/licenses/by/4.0/")))
+    pref = labels[(labels["kind"] == "pref") & ~labels["deprecated"].astype(bool)]
+    english = pref[pref["lang"] == "en"].drop_duplicates("concept").set_index("concept")["label"]
+    for t in AGROVOC_TERMS:
+        c, mine = URIRef(base + t), pref[pref["concept"] == base + t]
+        if mine.empty:
+            sys.exit(f"{t} is not a current concept of the AGROVOC snapshot")
+        out.add((c, RDF.type, sk.Concept))
+        out.add((c, RDF.type, OWL.NamedIndividual))
+        for r in mine.drop_duplicates(["lang", "label"]).itertuples():
+            out.add((c, sk.prefLabel, Literal(r.label, lang=r.lang)))
+        for b in broader.loc[broader["concept"] == base + t, "broader"]:
+            out.add((c, RDFS.comment, Literal(f"broader concept: {english.get(b, b)}", lang="en")))
+    target = OUT / "agrovoc_terms.ttl"
+    out.serialize(target, format="turtle")
+    print(f"{target.relative_to(ROOT)}: {len(AGROVOC_TERMS)} concepts")
+
+
 HYF = "https://www.opengis.net/def/schema/hy_features/hyf/"
 HYF_PAGES = {f"hyf_{t}.ttl": HYF + t for t in ("HY_WaterBody", "HY_River", "HY_FlowPath",
                                                "HY_CatchmentRealization")}
@@ -211,7 +249,7 @@ def main(only=None):
     OUT.mkdir(parents=True, exist_ok=True)
     log_file = VOCAB / "sources.json"
     log = json.loads(log_file.read_text()) if log_file.exists() else {}
-    unknown = set(only or ()) - set(SOURCES) - {"gemet"}
+    unknown = set(only or ()) - set(SOURCES) - {"gemet", "agrovoc"}
     if unknown:
         sys.exit(f"unknown sources: {sorted(unknown)}; known: {sorted(SOURCES)}")
     for name, (files, terms) in SOURCES.items():
@@ -223,6 +261,8 @@ def main(only=None):
         extract(name, files, terms, log)
     if not only or "gemet" in only:
         extract_gemet(log)
+    if not only or "agrovoc" in only:
+        extract_agrovoc()
     for f, url in HYF_PAGES.items():       # provenance of the hand-written hyf_terms.ttl
         download(f, url, "text/turtle", log)
     log_file.write_text(json.dumps(log, indent=1, sort_keys=True))

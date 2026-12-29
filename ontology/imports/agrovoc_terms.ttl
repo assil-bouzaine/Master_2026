@@ -1,0 +1,82 @@
+@prefix agrovoc: <http://aims.fao.org/aos/agrovoc/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+agrovoc:c_12926 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: stone fruits"@en ;
+    skos:prefLabel "olives"@en,
+        "olive"@fr .
+
+agrovoc:c_14407 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: cultural methods"@en ;
+    skos:prefLabel "soilless culture"@en,
+        "culture sans sol"@fr .
+
+agrovoc:c_15591 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: soil transport processes"@en ;
+    skos:prefLabel "leaching"@en,
+        "lessivage du sol"@fr .
+
+agrovoc:c_24035 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: infiltration"@en ;
+    skos:prefLabel "groundwater recharge"@en,
+        "recharge de la nappe"@fr .
+
+agrovoc:c_25356 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: irrigation methods"@en ;
+    skos:prefLabel "localized irrigation"@en,
+        "irrigation localisée"@fr .
+
+agrovoc:c_3379 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: protective structures"@en ;
+    skos:prefLabel "greenhouses"@en,
+        "serre"@fr .
+
+agrovoc:c_3957 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: methods"@en ;
+    skos:prefLabel "irrigation methods"@en,
+        "méthode d'irrigation"@fr .
+
+agrovoc:c_7113 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: farms"@en ;
+    skos:prefLabel "small farms"@en,
+        "petite exploitation agricole"@fr .
+
+agrovoc:c_7338 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: irrigation methods"@en ;
+    skos:prefLabel "sprinkler irrigation"@en,
+        "irrigation par aspersion"@fr .
+
+agrovoc:c_7530 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: irrigation methods"@en ;
+    skos:prefLabel "surface irrigation"@en,
+        "irrigation de surface"@fr .
+
+agrovoc:c_7909 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: localized irrigation"@en ;
+    skos:prefLabel "trickle irrigation"@en,
+        "irrigation goutte à goutte"@fr .
+
+agrovoc:c_fac4b794 a owl:NamedIndividual,
+        skos:Concept ;
+    rdfs:comment "broader concept: land use"@en ;
+    skos:prefLabel "land-use change"@en,
+        "changement dans l'usage des terres"@fr .
+
+<https://w3id.org/lulcw/imports/agrovoc> a owl:Ontology ;
+    dcterms:license <http://creativecommons.org/licenses/by/4.0/> ;
+    rdfs:comment "Copies of the AGROVOC concepts LULC-Water uses (type, English and French preferred labels, broader concept in words), built by src/kg/build_imports.py from AGROVOC Core, release of 2026-10-26 (FAO). Licence: CC BY 4.0." .
+

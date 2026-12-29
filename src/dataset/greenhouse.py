@@ -26,12 +26,13 @@ from src.ingest import communes as CO
 from src.ingest import greenhouses as GH
 
 FIGURES_CSV = ROOT / "configs" / "greenhouse_figures.csv"
-OUT, OUT_MAP, OUT_PROFILES = (INTERIM / f"greenhouse_{k}.parquet" for k in ("effects", "communes", "profiles"))
+OUT, OUT_MAP, OUT_PROFILES, OUT_FARMS = (INTERIM / f"greenhouse_{k}.parquet" for k in ("effects", "communes", "profiles", "farms"))
 DILUTION = 62.0049 / 14.0067 / 0.050          # m³ of clean water that brings 1 kg of nitrogen (as nitrate) to 50 mg/L
 OLIVE, OLIVE_YEAR, OLIVE_YEARS = "OLI", 2024, range(2015, 2026)
 MIN_GREENHOUSE_M2 = 500
 RADIUS_KM, OTHER_RADII = 1.0, (0.5, 3.0)
 KINDS = ("soil-grown", "soilless")
+RESTRICTION_YEARS = (2020, 2025)
 
 
 def figures():
@@ -150,6 +151,19 @@ def profiles(perc_table=None):
     return t
 
 
+def farm_facts(towns):
+    """What the change asks of a farm, per hectare: low, mean, high, unit and the figures behind each fact."""
+    from src.analysis import farms_and_uses as FU
+    f = figures()
+    days = FU.restriction_days(pd.read_parquet(FU.RESTRICTIONS), set(towns.index)).groupby(level="year").median()["SOU", "alert"].loc[RESTRICTION_YEARS[0]:RESTRICTION_YEARS[1]]
+    weight = f.loc["size_weight_greenhouse", "low"] - f.loc["size_weight_olive", "low"]
+    price = f.loc["structure_price"] * 1e4
+    return pd.DataFrame([("farm-size", weight, weight, weight, "equivalent hectares more in the regional farm-size rule, per hectare", "size_weight_greenhouse size_weight_olive"),
+                         ("structure-price", price["low"], price.mean(), price["high"], "euros per hectare for the bare structure", "structure_price"),
+                         ("restricted-days", days.min(), days.mean(), days.max(), f"days a year with groundwater under restriction, median commune, {RESTRICTION_YEARS[0]} to {RESTRICTION_YEARS[1]}", "")],
+                        columns=["fact", "low", "mean", "high", "unit", "figures"])
+
+
 def mapped(towns):
     """One row per greenhouse of ``towns``: roof area, commune, unit, aquifer at the surface, and the rain recharge of its 1 km square (item 19)."""
     g = GH.load()
@@ -227,6 +241,7 @@ def main():
     t.reset_index().to_parquet(OUT_MAP, index=False)
     land_uses = profiles()
     land_uses.to_parquet(OUT_PROFILES, index=False)
+    farm_facts(towns).to_parquet(OUT_FARMS, index=False)
     print(land_uses.round(0).to_string(index=False))
     print(f"olive land {OLIVE_YEAR}: {parcels.area.sum() / 1e4:,.0f} ha; rain {rain:.0f} mm; below the grove", {k: round(v) for k, v in perc.items()})
     print(kinds().round(0).to_string(index=False))

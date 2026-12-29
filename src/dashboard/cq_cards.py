@@ -1,4 +1,4 @@
-"""The eighteen query cards and their bindings (v5 plan R6.1, SO5; CQ16 by commune, CQ17 and CQ18 since ontology 0.15.0).
+"""The twenty-one query cards and their bindings (v5 plan R6.1, SO5; CQ16 by commune, CQ17 and CQ18 since ontology 0.15.0, CQ19 to CQ21 since 0.16.0).
 
 English questions are verbatim from docs/competency_questions.md §3. French
 questions are translations by the worker, to review. Query parameters follow
@@ -116,6 +116,15 @@ CARDS = (
     Card(18, "Which published signs make the farms of commune C fragile when water is short, and do two uses compete there?",
          "Quels signes publiés rendent les exploitations de la commune C fragiles quand l’eau manque, et deux usages y sont-ils concurrents ?",
          (query("cq18_farms", "commune"), query("cq18_status", "commune"))),
+    Card(19, "What does one hectare of traditional olive grove turned into an intensive greenhouse change for groundwater, nitrate and farms?",
+         "Que change un hectare d’oliveraie traditionnelle converti en serre intensive pour l’eau souterraine, les nitrates et les exploitations ?",
+         (query("cq19_conversion", "conversion"), query("cq19_land_uses"), query("cq19_greenhouses"), query("cq19_status", "conversion"))),
+    Card(20, "How is the irrigated land watered, and what does each method give back to the ground?",
+         "Comment les terres irriguées sont-elles arrosées, et que rend chaque méthode au sol ?",
+         (query("cq20_methods"),)),
+    Card(21, "Where was artificial recharge tried, and can its absence be given as a cause of a low level?",
+         "Où la recharge artificielle a-t-elle été essayée, et son absence peut-elle être donnée comme cause d’un niveau bas ?",
+         (query("cq21_recharge_tests"), query("cq21_status"))),
 )
 
 
@@ -143,6 +152,7 @@ def graph_choices(store):
     choices["kind"] = {name: ox.NamedNode(LULCW + name) for name in ("IntensiveAbstraction", "PriorityRecharge", "CompetingUses", "AgriculturalDrainage")}
     choices["commune"] = cq.iris(store, 'SELECT DISTINCT ?n ?c WHERE { ?r a lulcw:FarmCensusRecord ; <http://www.w3.org/ns/sosa/hasFeatureOfInterest> ?c . '
                                  '?c <http://www.w3.org/2000/01/rdf-schema#label> ?n }')
+    choices["conversion"] = cq.iris(store, 'SELECT DISTINCT ?k ?c WHERE { ?c lulcw:convertsTo ?to . BIND (STRAFTER(STR(?c), "/olive-grove-to-") AS ?k) }')
     choices["well_commune"] = cq.iris(store, "SELECT ?w ?c WHERE { ?p lulcw:bssCode ?w ; lulcw:inAdministrativeArea ?c }")
     return choices
 

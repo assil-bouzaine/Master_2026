@@ -8,12 +8,12 @@
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.16.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/hydro> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/hydro/0.15.0> ;
-    owl:versionInfo "0.15.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/hydro/0.16.0> ;
+    owl:versionInfo "0.16.0" ;
     dcterms:title "LULC-Water hydrogeology and surface-water module"@en , "Module hydrogéologie et eaux de surface LULC-Water"@fr ;
     dcterms:description "Country-agnostic hydrogeological and surface-water vocabulary: piezometers, monitoring stations, observation series, hydrogeological units and stacks, groundwater abstraction and annual accounting, recharge-related outcrop geometry, watercourses, reaches, gauges, canals, and cover/confinement assessments."@en ,
         "Vocabulaire hydrogéologique et des eaux de surface indépendant des pays : piézomètres, stations de mesure, séries d'observations, entités et piles hydrogéologiques, prélèvements et bilans annuels, géométrie des affleurements, cours d'eau, tronçons, stations hydrométriques, canaux et évaluations de couverture et de captivité."@fr ;
@@ -256,6 +256,14 @@ lulcw:DrinkingWaterUse a lulcw:WaterUse ;
     skos:definition "Abstraction for public drinking-water supply."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:DripIrrigation a lulcw:IrrigationMethod ;
+    skos:inScheme lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "drip irrigation"@en , "irrigation goutte à goutte"@fr ;
+    rdfs:label "drip irrigation"@en , "irrigation goutte à goutte"@fr ;
+    skos:definition "Water brought to the foot of each plant by drippers."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> ;
+    skos:broader lulcw:LocalisedIrrigation .
+
 lulcw:ElementaryPolygon a owl:Class ;
     rdfs:subClassOf geo:Feature ;
     rdfs:label "elementary hydrogeological polygon"@en , "polygone hydrogéologique élémentaire"@fr ;
@@ -278,6 +286,14 @@ lulcw:GaugePool a owl:Class ;
 lulcw:GaugeZoneRelation a owl:Class ;
     rdfs:label "gauge-zone relation"@en , "relation station-zone"@fr ;
     skos:definition "For one gauge and one reach search zone in which the gauge's watercourse has reach pieces: the horizontal distance from the gauge to the nearest of those pieces and the gauge's position along the watercourse's main stem relative to them, computed outside OWL. Describes how well the gauge can represent the river near the well; not a hydraulic statement."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:GravityIrrigation a lulcw:IrrigationMethod ;
+    skos:inScheme lulcw:IrrigationMethodScheme ;
+    skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "gravity irrigation"@en , "irrigation gravitaire"@fr ;
+    rdfs:label "gravity irrigation"@en , "irrigation gravitaire"@fr ;
+    skos:definition "Water led over the field by its slope, in furrows or basins, often from a canal."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:GroundwaterBody a owl:Class ;
@@ -373,6 +389,23 @@ lulcw:Intake a owl:Class ;
     skos:definition "An individual withdrawal point (borehole, well, spring or surface intake) of an abstraction facility, when the source distinguishes it."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:IrrigationMethod a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "irrigation method"@en , "méthode d'irrigation"@fr ;
+    skos:definition "A way of bringing irrigation water to the crop, with the share of it the crop uses and the share that returns to the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:IrrigationMethodScheme a skos:ConceptScheme ;
+    rdfs:label "irrigation methods"@en , "méthodes d'irrigation"@fr ;
+    skos:definition "Values of lulcw:IrrigationMethod."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:IrrigationMethodShare a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "share of an irrigation method"@en , "part d'une méthode d'irrigation"@fr ;
+    skos:definition "Share of the irrigated land of one group of farms that is watered by one method, from an agricultural census."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:IrrigationUse a lulcw:WaterUse ;
     skos:inScheme lulcw:WaterUseScheme ;
     skos:topConceptOf lulcw:WaterUseScheme ;
@@ -386,6 +419,28 @@ lulcw:KarstAquifer a owl:Class ;
     rdfs:label "karst aquifer"@en , "aquifère karstique"@fr ;
     skos:definition "A hydrogeological unit whose BD LISA medium is karstic (in the study area: 681AM00, 681AN02, 699AB01)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:LocalisedIrrigation a lulcw:IrrigationMethod ;
+    skos:inScheme lulcw:IrrigationMethodScheme ;
+    skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "localised irrigation"@en , "irrigation localisée"@fr ;
+    rdfs:label "localised irrigation"@en , "irrigation localisée"@fr ;
+    skos:definition "Water brought near each plant, by drippers or micro-sprinklers; the census counts the two together."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:ManagedRechargeTest a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "artificial recharge test"@en , "essai de recharge artificielle"@fr ;
+    skos:definition "A documented trial in which surface water was released on purpose to refill an aquifer: where, when, with what water, and what its source says came of it. It is no evidence of a routine operation."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:MicroSprinklerIrrigation a lulcw:IrrigationMethod ;
+    skos:inScheme lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "micro-sprinkler irrigation"@en , "micro-aspersion"@fr ;
+    rdfs:label "micro-sprinkler irrigation"@en , "micro-aspersion"@fr ;
+    skos:definition "Water sprayed over a small area around each plant."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> ;
+    skos:broader lulcw:LocalisedIrrigation .
 
 lulcw:MonitoringStation a owl:Class ;
     rdfs:label "groundwater-level monitoring station"@en , "station de mesure piézométrique"@fr ;
@@ -600,6 +655,14 @@ lulcw:ShallowMinusDeepHeadDifference a sosa:ObservableProperty ;
     skos:definition "Weekly observed groundwater head of the shallow well minus that of the deep well, in metres above the common vertical datum (NGF-IGN69); not a vertical hydraulic gradient without screened intervals."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:SprinklerIrrigation a lulcw:IrrigationMethod ;
+    skos:inScheme lulcw:IrrigationMethodScheme ;
+    skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "sprinkler irrigation"@en , "irrigation par aspersion"@fr ;
+    rdfs:label "sprinkler irrigation"@en , "irrigation par aspersion"@fr ;
+    skos:definition "Water sprayed over the whole field."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:StackLayer a owl:Class ;
     rdfs:label "stack layer"@en , "niveau de la pile"@fr ;
     skos:definition "The occurrence of one hydrogeological unit at a given relative order in the stack of one elementary polygon (order 1 = the unit mapped at the surface)."@en ;
@@ -794,6 +857,13 @@ lulcw:applicableUse a owl:ObjectProperty ;
     skos:definition "A water use for which an attribution's confidence or a rule evaluation was measured; an irrigation candidate cannot inherit a drinking-water evaluation."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:applicationEfficiency a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ;
+    rdfs:range xsd:double ;
+    rdfs:label "application efficiency"@en , "efficience d'application"@fr ;
+    skos:definition "Share of the water applied that the crop uses, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:assessedSetting a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:domain lulcw:ConfinementAssessment ;
     rdfs:range lulcw:HydrogeologicalSetting ;
@@ -951,6 +1021,13 @@ lulcw:facilityCount a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Number of facilities an accounting result covers."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:farmGroup a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ;
+    rdfs:range xsd:string ;
+    rdfs:label "group of farms"@en , "groupe d'exploitations"@fr ;
+    skos:definition "The group of farms of the census the share is about, in words."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:fractionNearZero a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:HeadDifferenceSummary ;
     rdfs:range xsd:double ;
@@ -1090,6 +1167,13 @@ lulcw:interveningUnit a owl:ObjectProperty ;
     skos:definition "A unit mapped between the upper and the lower unit of an indirect ordering, in the witnessing stack."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:irrigationMethod a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ;
+    rdfs:range lulcw:IrrigationMethod ;
+    rdfs:label "has irrigation method"@en , "a pour méthode d'irrigation"@fr ;
+    skos:definition "The method a share is about."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:layerOrder a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:StackLayer ;
     rdfs:range xsd:integer ;
@@ -1178,6 +1262,13 @@ lulcw:medianHeadDifferenceM a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:double ;
     rdfs:label "median head difference (m)"@en , "écart piézométrique médian (m)"@fr ;
     skos:definition "Median of weekly (shallow minus deep) head differences over matched weeks of the window, in metres; absent when matchedWeeks < minMatchedWeeks. Not a vertical hydraulic gradient."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:methodShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ;
+    rdfs:range xsd:double ;
+    rdfs:label "share of the irrigated land"@en , "part des terres irriguées"@fr ;
+    skos:definition "Share of the irrigated land of the group watered by the method, between 0 and 1."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:minMatchedWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -1341,6 +1432,20 @@ lulcw:reachOf a owl:FunctionalProperty , owl:ObjectProperty ;
     skos:definition "The watercourse whose BD Carthage code a river reach carries."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:rechargeSite a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ;
+    rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "site of the test"@en , "site de l'essai"@fr ;
+    skos:definition "The commune where the water was released."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:rechargeWater a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ;
+    rdfs:range xsd:string ;
+    rdfs:label "water released"@en , "eau utilisée"@fr ;
+    skos:definition "Where the water came from and how it was released, in words."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:recordKind a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:domain lulcw:AnnualAbstractionRecord ;
     rdfs:range lulcw:RecordKind ;
@@ -1360,6 +1465,13 @@ lulcw:relationKind a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:StratigraphicRelationKind ;
     rdfs:label "relation kind"@en , "type de relation"@fr ;
     skos:definition "Whether a stratigraphic relation is a direct contact or an indirect ordering."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:reportedOutcome a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ;
+    rdfs:range xsd:string ;
+    rdfs:label "reported outcome"@en , "résultat rapporté"@fr ;
+    skos:definition "What the source says came of the test; absent when it says nothing."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:reportingExtent a owl:ObjectProperty ;
@@ -1388,6 +1500,20 @@ lulcw:restrictionLevel a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:RestrictionLevel ;
     rdfs:label "has restriction level"@en , "a pour niveau de restriction"@fr ;
     skos:definition "The non-zero drought restriction level in force throughout a restriction period."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:returnShareHigh a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ;
+    rdfs:range xsd:double ;
+    rdfs:label "share returned to the ground, highest"@en , "part retournée au sol, maximum"@fr ;
+    skos:definition "Highest assumption for the share of the water applied that goes back to the ground, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:returnShareLow a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ;
+    rdfs:range xsd:double ;
+    rdfs:label "share returned to the ground, lowest"@en , "part retournée au sol, minimum"@fr ;
+    skos:definition "Lowest assumption for the share of the water applied that goes back to the ground, between 0 and 1."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:sectionOf a owl:ObjectProperty ;
@@ -1481,6 +1607,13 @@ lulcw:stackPosition a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "The order of the unit's layer in the stack under the point (1 = mapped at the surface); absent when the unit is not in that stack."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
+lulcw:testPeriod a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ;
+    rdfs:range xsd:string ;
+    rdfs:label "period of the test"@en , "période de l'essai"@fr ;
+    skos:definition "When the test took place, in the words of its source, which gives no days."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
 lulcw:trainingWeeks a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:ObservationSeries ;
     rdfs:range xsd:integer ;
@@ -1511,7 +1644,7 @@ lulcw:usesGaugePool a owl:ObjectProperty ;
 lulcw:waterSource a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:WaterSource ;
     rdfs:label "has water source"@en , "a pour milieu de prélèvement"@fr ;
-    skos:definition "Groundwater or surface water, for an abstraction facility or record."@en ;
+    skos:definition "Groundwater or surface water, for an abstraction facility or record, or for the irrigation water a conversion effect assumes."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:waterUse a owl:ObjectProperty ;

@@ -461,7 +461,7 @@ def add(kg, rel, ctx, unit, wells_iri, versions, plain_points):
     index = json.loads((DOCS / "documents.json").read_text())
     doc = {}
     for key, d in index.items():
-        n = kg.node(iri("document", key), L.Document, d["title"], "fr")
+        n = kg.node(iri("document", key), L.Document, d["title"], d.get("lang", "fr"))
         kg.add(n, L.sourceUrl, Literal(d["url"], datatype=XSD.anyURI))
         kg.add(n, L.retrievalDate, Literal(d["retrieved"], datatype=XSD.date))
         kg.add(n, L.md5, Literal(d["md5"]))

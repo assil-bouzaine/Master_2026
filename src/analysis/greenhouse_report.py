@@ -86,7 +86,7 @@ def main():
     s, n, f, u = G.summary(e), G.nitrogen(), G.figures(), G.profiles()
     p = G.mapped(towns)
     t = G.by_commune(p, towns, parcels)
-    e.to_parquet(G.OUT, index=False), t.reset_index().to_parquet(G.OUT_MAP, index=False), u.to_parquet(G.OUT_PROFILES, index=False)
+    e.to_parquet(G.OUT, index=False), t.reset_index().to_parquet(G.OUT_MAP, index=False), u.to_parquet(G.OUT_PROFILES, index=False), G.farm_facts(towns).to_parquet(G.OUT_FARMS, index=False)
     h = G.olive_history(towns, GH.load().geometry.to_numpy())
     near = {r: G.association(G.near_points(r)).set_index("layer") for r in (G.RADIUS_KM, *G.OTHER_RADII)}
     lo, hi = f["low"], f["high"]

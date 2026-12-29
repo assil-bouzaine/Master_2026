@@ -30,6 +30,7 @@
         [ sh:prefix "lulcw" ; sh:namespace "https://w3id.org/lulcw#"^^xsd:anyURI ] ,
         [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
         [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+        [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
         [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
         [ sh:prefix "sosa" ; sh:namespace "http://www.w3.org/ns/sosa/"^^xsd:anyURI ] ,
         [ sh:prefix "time" ; sh:namespace "http://www.w3.org/2006/time#"^^xsd:anyURI ] ,
@@ -2372,3 +2373,135 @@ SELECT $this ?value WHERE {
 }
 GROUP BY $this ?value
 HAVING (COUNT(?s) != 3)""" ] .
+
+#################################################################
+# Greenhouses, land-use conversion, irrigation methods, artificial recharge (plan v3 §9 item 23; CQ19 to CQ21)
+#################################################################
+
+lulcwsh:LandUseProfileShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandUseProfile ;
+    sh:property [ sh:path lulcw:profileOf ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:waterAppliedLowM3HaYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:waterAppliedMeanM3HaYr ] ,
+        [ sh:path lulcw:waterAppliedMeanM3HaYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:waterAppliedHighM3HaYr ;
+          sh:message "the figures of a profile are in order: lowest, mean, highest" ] ,
+        [ sh:path lulcw:waterAppliedHighM3HaYr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:nitrogenGivenLowKgHaYr ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:nitrogenGivenHighKgHaYr ] ,
+        [ sh:path lulcw:nitrogenGivenHighKgHaYr ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:nitrogenLeachedLowKgHaYr ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:nitrogenLeachedHighKgHaYr ] ,
+        [ sh:path lulcw:nitrogenLeachedHighKgHaYr ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:waterUseLevel ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lulcw:NoIrrigationWater lulcw:LowWaterUse lulcw:HighWaterUse lulcw:VeryHighWaterUse ) ;
+          sh:message "a profile has the level of water use its rule gives it (rules not run on these facts)" ] ,
+        [ sh:path lulcw:hasHighIrrigationNeed ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path lulcw:usesNitrogenFertiliser ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+        [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ] .
+
+# The axioms of a class and the figures of its profile say the same thing: if new figures change a level, the axiom must be changed too.
+lulcwsh:ProfileAgreesWithClassShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandUseProfile ;
+    sh:sparql [
+        sh:message "the level or property derived from the figures of this land use is not the one its class states" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    $this lulcw:profileOf ?c .
+    ?c rdfs:subClassOf ?r .
+    ?r owl:onProperty ?p ; owl:hasValue ?stated .
+    $this ?p ?value .
+    FILTER (?value != ?stated)
+}""" ] .
+
+lulcwsh:LandUseConversionShape a sh:NodeShape ;
+    sh:targetClass lulcw:LandUseConversion ;
+    sh:property [ sh:path lulcw:convertsFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:LandUseProfile ] ,
+        [ sh:path lulcw:convertsTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:LandUseProfile ] ,
+        [ sh:path rdfs:comment ; sh:minCount 1 ; sh:message "a conversion states its assumptions" ] ;
+    sh:sparql [
+        sh:message "a conversion answers for the amount of groundwater, its quality and the situation of farms, all three" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:convertsTo ?to .
+    OPTIONAL { ?e lulcw:effectOfConversion $this ; lulcw:affects ?what . }
+}
+GROUP BY $this
+HAVING (COUNT(DISTINCT ?what) != 3)""" ] .
+
+lulcwsh:ConversionEffectShape a sh:NodeShape ;
+    sh:targetClass lulcw:ConversionEffect ;
+    sh:property [ sh:path lulcw:effectOfConversion ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:LandUseConversion ] ,
+        [ sh:path lulcw:affects ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lulcw:GroundwaterQuantity lulcw:GroundwaterQuality lulcw:FarmLivelihood ) ] ,
+        [ sh:path lulcw:throughMechanism ; sh:maxCount 1 ; sh:class lulcw:Mechanism ] ,
+        [ sh:path lulcw:effectLow ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:effectMean ] ,
+        [ sh:path lulcw:effectMean ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:effectHigh ; sh:message "an effect lies inside its own range" ] ,
+        [ sh:path lulcw:effectHigh ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:effectUnit ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ] ;
+    sh:sparql [
+        sh:message "an effect on the quality of groundwater goes through nitrate leaching, and a total of the water balance names its water source and what becomes of the roof water" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this ?value WHERE {
+    $this lulcw:affects ?value .
+    OPTIONAL { $this lulcw:throughMechanism ?m . }
+    OPTIONAL { $this lulcw:waterSource ?w . }
+    OPTIONAL { $this lulcw:roofWaterKept ?k . }
+    FILTER ((?value = lulcw:GroundwaterQuality && (!BOUND(?m) || ?m != lulcw:NitrateLeaching)) || (?value = lulcw:GroundwaterQuantity && !BOUND(?m) && (!BOUND(?w) || !BOUND(?k))))
+}""" ] .
+
+# The map of greenhouses never says how one is run, so it can never make one intensive.
+lulcwsh:IntensiveGreenhouseShape a sh:NodeShape ;
+    sh:targetClass lulcw:IntensiveGreenhouse ;
+    sh:message "the map of greenhouses does not say how one is cultivated: it cannot be the source" ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:message "an intensive greenhouse names the source that says how it is cultivated" ] ;
+    sh:not [ sh:property [ sh:path prov:wasDerivedFrom ; sh:hasValue <https://w3id.org/lulcw/data/release/bdtopo-greenhouses> ] ] .
+
+lulcwsh:GreenhouseCoverRecordShape a sh:NodeShape ;
+    sh:targetClass lulcw:GreenhouseCoverRecord ;
+    sh:property [ sh:path sosa:hasFeatureOfInterest ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:greenhouseCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:greenhouseRoofM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:roofOnOutcropM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:greenhouseRoofM2 ;
+          sh:message "the roofs on an outcrop are part of the roofs" ] ,
+        [ sh:path lulcw:rechargeTakenLowM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:rechargeTakenM3Yr ] ,
+        [ sh:path lulcw:rechargeTakenM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:lessThanOrEquals lulcw:rechargeTakenHighM3Yr ] ,
+        [ sh:path lulcw:rechargeTakenHighM3Yr ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ] ,
+        [ sh:path lulcw:registeredOliveM2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ] ,
+        [ sh:path lulcw:inRelease ; sh:minCount 1 ] .
+
+lulcwsh:IrrigationMethodShareShape a sh:NodeShape ;
+    sh:targetClass lulcw:IrrigationMethodShare ;
+    sh:property [ sh:path lulcw:irrigationMethod ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:IrrigationMethod ] ,
+        [ sh:path lulcw:farmGroup ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:methodShare ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path lulcw:inRelease ; sh:minCount 1 ] ;
+    sh:sparql [
+        sh:message "the methods of one group of farms add up to all of its irrigated land" ;
+        sh:prefixes <https://w3id.org/lulcw/shapes> ;
+        sh:select """
+SELECT $this WHERE {
+    $this lulcw:farmGroup ?group .
+    ?s lulcw:farmGroup ?group ; lulcw:methodShare ?v .
+}
+GROUP BY $this
+HAVING (ABS(SUM(?v) - 1) > 0.011)""" ] .
+
+lulcwsh:IrrigationMethodShape a sh:NodeShape ;
+    sh:targetSubjectsOf lulcw:applicationEfficiency ;
+    sh:class lulcw:IrrigationMethod ;
+    sh:property [ sh:path lulcw:applicationEfficiency ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minExclusive 0 ; sh:maxInclusive 1 ] ,
+        [ sh:path lulcw:returnShareLow ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:minInclusive 0 ; sh:lessThanOrEquals lulcw:returnShareHigh ] ,
+        [ sh:path lulcw:returnShareHigh ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; sh:maxInclusive 1 ] .
+
+lulcwsh:ManagedRechargeTestShape a sh:NodeShape ;
+    sh:targetClass lulcw:ManagedRechargeTest ;
+    sh:property [ sh:path lulcw:rechargeSite ; sh:minCount 1 ; sh:maxCount 1 ; sh:class lulcw:AdministrativeArea ] ,
+        [ sh:path lulcw:testPeriod ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:rechargeWater ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:reportedOutcome ; sh:maxCount 1 ] ,
+        [ sh:path lulcw:unknownReason ; sh:minCount 1 ; sh:message "a recharge test says what its source leaves out" ] ,
+        [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:class lulcw:DocumentPassage ; sh:message "a recharge test cites the passage it was read from" ] .
+
+# Neither mechanism may carry an influence on a head: the volumes of artificial recharge are unknown, and nitrate does not move a level.
+lulcwsh:NoInfluenceThroughNamedMechanismsShape a sh:NodeShape ;
+    sh:targetClass lulcw:Influence ;
+    sh:property [ sh:path lulcw:mechanism ; sh:not [ sh:in ( lulcw:ArtificialRecharge lulcw:NitrateLeaching ) ] ; sh:message "no influence on a head through artificial recharge or nitrate leaching" ] .

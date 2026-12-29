@@ -42,6 +42,8 @@
 #             puts back (CQ17)
 #   order 82  competing-use zones: drinking water and irrigation on the same short resource (CQ17)
 #   order 83  signs of farm fragility per commune, yes, no or unknown (CQ18, item 21)
+#   order 84  level of water use, need of irrigation and use of nitrogen fertiliser of a land use, from its figures
+#             per hectare (CQ19, item 23)
 #   order 90  a well link or an influence is selected by a policy only if every unit
 #             attribution it derives from is (an unaccepted segment blocks the path); last, so
 #             that it sees every derived path (it ran at order 40 until the recharge influences)
@@ -1777,3 +1779,60 @@ WHERE {
     rdfs:seeAlso lulcwr:farmSigns , lulcwr:farmSignValues ;
     lulcw:minimumFarms 10 ; lulcw:smallFarmOutputEur 1.0e5 ; lulcw:irrigatedShareLimit 5.0e-1 ; lulcw:olderManagersLimit 5.0e-1 ;
     rdfs:comment "Three signs per commune with enough farms, from the agricultural census of 2020, each yes, no or unknown (figure under statistical secrecy), never added into a score (plan v3 section 9 item 21)."@en .
+
+#################################################################
+# The three properties of a land use (plan v3 §9 item 23; CQ19)
+#################################################################
+# Order 84. The subject asks that "Serre intensive" be linked to a need of irrigation, a use of nitrogen fertiliser and a level of water
+# use. They are derived here from figures with their sources, against the crops usually irrigated in the region, never written by hand.
+
+lulcwr:LandUseLevelsShape a sh:NodeShape ;
+    sh:targetNode <https://w3id.org/lulcw/data/rule/land-use-levels> ;
+    sh:order 84 ;
+    sh:rule lulcwr:waterUseLevels , lulcwr:highNeeds , lulcwr:fertiliserUse .
+
+# Without any irrigated crop to compare with, only a land use without irrigation gets a level.
+lulcwr:waterUseLevels a sh:SPARQLRule ;
+    sh:order 1 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+BASE <https://w3id.org/lulcw/data/>
+CONSTRUCT { ?p lulcw:waterUseLevel ?level ; lulcw:derivationRule $this ; prov:wasGeneratedBy <execution/kg-rules> . }
+WHERE {
+    { SELECT (MIN(?m) AS ?least) (MAX(?m) AS ?most) WHERE {
+        ?q lulcw:profileOf ?c ; lulcw:waterAppliedMeanM3HaYr ?m .
+        ?c lulcw:irrigationAssumption ?a . FILTER (?a = lulcw:UsuallyIrrigated) } }
+    ?p lulcw:waterAppliedLowM3HaYr ?low ; lulcw:waterAppliedHighM3HaYr ?high .
+    BIND (IF(?high = 0, lulcw:NoIrrigationWater, IF(?low > ?most, lulcw:VeryHighWaterUse, IF(?high < ?least, lulcw:LowWaterUse, lulcw:HighWaterUse))) AS ?level)
+    FILTER (BOUND(?level))
+}
+""" .
+
+lulcwr:highNeeds a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+CONSTRUCT { ?p lulcw:hasHighIrrigationNeed ?need . }
+WHERE {
+    ?p lulcw:waterUseLevel ?level ; lulcw:waterAppliedLowM3HaYr ?low .
+    BIND (?level = lulcw:HighWaterUse || ?level = lulcw:VeryHighWaterUse AS ?need)
+}
+""" .
+
+# True when even the lowest dose is above zero, false when the highest is zero; otherwise nothing: it depends on the farmer.
+lulcwr:fertiliserUse a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:prefixes <https://w3id.org/lulcw/rules> ;
+    sh:construct """
+CONSTRUCT { ?p lulcw:usesNitrogenFertiliser ?uses . }
+WHERE {
+    ?p lulcw:nitrogenGivenLowKgHaYr ?low ; lulcw:nitrogenGivenHighKgHaYr ?high .
+    FILTER (?low > 0 || ?high = 0)
+    BIND (?low > 0 AS ?uses)
+}
+""" .
+
+<https://w3id.org/lulcw/data/rule/land-use-levels> a lulcw:DerivationRule ;
+    rdfs:label "water use, irrigation need and fertiliser use of a land use"@en ;
+    rdfs:seeAlso lulcwr:waterUseLevels , lulcwr:highNeeds , lulcwr:fertiliserUse ;
+    rdfs:comment "The water applied to one hectare is compared with the mean of each crop usually irrigated in the region: none if nothing is applied, very high if even the lowest figure is above the most demanding of these crops, low if even the highest is below the least demanding, high otherwise. High and very high mean a high need of irrigation. A land use uses nitrogen fertiliser when even its lowest dose is above zero (plan v3 section 9 item 23)."@en .

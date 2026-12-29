@@ -1,0 +1,29 @@
+# CQ19 · What does one hectare of traditional olive grove turned into an intensive greenhouse change for groundwater, nitrate and farms? The
+# subject's first question: "Comment la conversion d'une oliveraie traditionnelle en serre intensive (changement d'usage) impacte-t-elle à la
+# fois la recharge des nappes, la qualité chimique de l'eau (nitrates) et la vulnérabilité sociale des petits agriculteurs ?"
+# (docs/competency_questions.md §4, CQ19; analysis plan v3 §9 item 23)
+#
+# Parameters  any subset of:
+#             ?conversion  a lulcw:LandUseConversion
+#             ?affects     lulcw:GroundwaterQuantity, GroundwaterQuality or FarmLivelihood
+#             ?waterSource lulcw:GroundwaterSource or SurfaceWaterSource
+# Reads       asserted results of a balance of one hectare and published figures; no groundwater model, no OWL reasoning.
+# Returns     one row per effect: what it changes, the mechanism (one part of the balance) or the case (water source, roof water, drainage used
+#             again), lowest, mean and highest value with the unit, and ?direction: "more" when even the lowest is above 0, "less" when even
+#             the highest is below, otherwise "depends". Assumptions are written on the conversion. A description, never advice.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?conversion ?name ?affects ?mechanism ?waterSource ?roofWaterKept ?drainageReused ?low ?mean ?high ?unit ?direction
+WHERE {
+    ?effect lulcw:effectOfConversion ?conversion ; lulcw:affects ?affects ; lulcw:effectLow ?low ; lulcw:effectMean ?mean ; lulcw:effectHigh ?high ; lulcw:effectUnit ?unit .
+    ?conversion rdfs:label ?name . FILTER (LANG(?name) = "en")
+    OPTIONAL { ?effect lulcw:throughMechanism ?m . ?m rdfs:label ?mechanism . FILTER (LANG(?mechanism) = "en") }
+    OPTIONAL { ?effect lulcw:waterSource ?waterSource . }
+    OPTIONAL { ?effect lulcw:roofWaterKept ?roofWaterKept . }
+    OPTIONAL { ?effect lulcw:drainageReused ?drainageReused . }
+    BIND (IF(?low > 0, "more", IF(?high < 0, "less", "depends")) AS ?direction)
+}
+ORDER BY ?conversion ?affects ?mechanism ?waterSource ?roofWaterKept ?drainageReused ?unit

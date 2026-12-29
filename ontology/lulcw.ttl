@@ -19,9 +19,9 @@
 # M2 = square metre, M3 = cubic metre) and are stated in each definition.
 
 <https://w3id.org/lulcw> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/0.15.0> ;
-    owl:versionInfo "0.15.0" ;
-    owl:priorVersion <https://w3id.org/lulcw/0.14.0> ;
+    owl:versionIRI <https://w3id.org/lulcw/0.16.0> ;
+    owl:versionInfo "0.16.0" ;
+    owl:priorVersion <https://w3id.org/lulcw/0.15.0> ;
     dcterms:title "LULC-Water bridging module"@en , "Module de liaison LULC-Water"@fr ;
     dcterms:description "Bridging module of the LULC-Water network of ontologies (SAVE Water, PRIMA): wells, abstraction facilities, hydrogeological units and the qualified, evidence-carrying assertions (unit attributions, stratigraphic relations, well links, influences, annual abstraction accounting) that structure, constrain and explain a groundwater-level model of the Roussillon multilayer aquifer."@en ,
         "Module de liaison du réseau d'ontologies LULC-Water (SAVE Water, PRIMA) : piézomètres, ouvrages de prélèvement, entités hydrogéologiques et assertions qualifiées, porteuses de preuves (attributions à une entité, relations stratigraphiques, liens entre piézomètres, influences, bilans annuels des prélèvements), qui structurent, contraignent et expliquent un modèle des niveaux piézométriques de l'aquifère multicouche du Roussillon."@fr ;
@@ -48,7 +48,8 @@
         "0.12.0 (2026-11-27, CQ10, CQ16 and T78/T85 follow-ups, v5 plan R2.2): added model-result explanation terms (CQ10: ModelRun, SimulatedHead, DriverContribution, ExplanationStatement, v5 recharge-channel ModelStress concepts, ReferenceCondition with TrainingMean, ContributionDirection with NoNetChange, StatementStatus, the seven BRGM IPS SgiClass members with sgiUpperBound) and crop-change scenario terms (CQ16: CropChangeScenario, ScenarioAssumption, ScenarioEligibility, ScenarioResult, RankingMetric, AssumptionKind) in the xai module; widened lulcw:registerCode to rdfs:Literal and placed integer register codes (polygonCode, bdlisaNatureCode, bdlisaThemeCode, bdlisaMediumCode, rpgGroupCode) and lulcw:groundwaterBodyCode (moved to profile/eu) under it; widened lulcw:cropCode domain to the union of CropAreaObservation and RegisteredParcel."@en ,
         "0.13.0 (2026-11-28, CQ9 and CQ13, v5 plan R2.2): added dated drought-restriction context terms (CQ9: AdministrativeArea, inAdministrativeArea, absenceCoverageStart and absenceCoverageEnd in core; RestrictionPeriod, RestrictionOrder, RestrictedResourceScheme, RestrictionLevelScheme and their properties in hydro; inseeCommuneCode and vigieauOrderId in profile/fr; never a model input) and comparable vertical well-pair terms (CQ13: WellPair, PairTypeScheme with NearbyComparison, SameSiteCandidate and DocumentedSameSite, HeadDifferenceSummary, ShallowMinusDeepHeadDifference, WeeklyHeadDifferenceSummaryProcedure and their properties in hydro)."@en ,
         "0.14.0 (2026-12-26, plan v3 section 9 item 18): land cover of the mapped outcrops, in the lulc module: LandCoverClass (a CORINE class with its seasonal evaporation coefficients and sealed share), LandCoverIntersection, the derived LandCoverShare of an outcrop coverage and its outcropSealedShare, so that what covers the ground where the rain enters can change the recharge a model computes."@en ,
-        "0.15.0 (2026-12-29, plan v3 section 9 items 19 to 21, CQ16 to CQ18): functional water-use zones as classes defined by their assessment (PriorityRechargeZone, IntensiveAbstractionZone, AgriculturalDrainageZone, which stays empty with its reason, and CompetingUseZone), rain recharge balances and thresholds, mean abstraction of a commune, farm census records and signs, in the lulc module; regional crop scenarios and results by commune and groundwater body in the xai module; alternativeCropClass also applies to a regional crop scenario."@en ;
+        "0.15.0 (2026-12-29, plan v3 section 9 items 19 to 21, CQ16 to CQ18): functional water-use zones as classes defined by their assessment (PriorityRechargeZone, IntensiveAbstractionZone, AgriculturalDrainageZone, which stays empty with its reason, and CompetingUseZone), rain recharge balances and thresholds, mean abstraction of a commune, farm census records and signs, in the lulc module; regional crop scenarios and results by commune and groundwater body in the xai module; alternativeCropClass also applies to a regional crop scenario."@en ,
+        "0.16.0 (2026-12-29, plan v3 section 9 item 23, CQ19 to CQ21): the olive grove that becomes an intensive greenhouse. Greenhouse classes and the traditional olive grove with their need of irrigation, use of nitrogen fertiliser and level of water use, derived from cited figures per hectare (LandUseProfile); a conversion with its effects on the amount and the quality of groundwater and on farms; greenhouses mapped by commune; irrigation methods with their efficiency; tests of artificial recharge. Two mechanisms added, nitrate leaching and artificial recharge, which no influence uses."@en ;
     owl:imports <https://w3id.org/lulcw/imports/sosa> , <https://w3id.org/lulcw/imports/prov> ,
         <https://w3id.org/lulcw/imports/time> , <https://w3id.org/lulcw/imports/skos> ,
         <https://w3id.org/lulcw/imports/geo> .
@@ -510,11 +511,11 @@ lulcw:UnknownResponse a lulcw:ResponseSign ; skos:inScheme lulcw:ResponseSignSch
 
 lulcw:Mechanism a owl:Class ; rdfs:subClassOf skos:Concept ;
     rdfs:label "mechanism"@en , "mécanisme"@fr ;
-    skos:definition "A physical process by which a driver can change groundwater head, stated as a conditional specification, not as a universal law about every instance."@en ;
+    skos:definition "A physical process by which a driver can change groundwater head, or the quality of the water, stated as a conditional specification, not as a universal law about every instance."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 lulcw:MechanismScheme a skos:ConceptScheme ;
     rdfs:label "mechanisms"@en , "mécanismes"@fr ;
-    skos:definition "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage)."@en ;
+    skos:definition "Values of lulcw:Mechanism: the four constraint families of the design (pumping drawdown, diffuse recharge, canal return flow, river exchange), and pathways named so that a proxy is never presented as the complete supply (lateral inflow, vertical leakage). Nitrate leaching and artificial recharge are named for the effects of land use and are never influences on a head in this graph."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/causal> .
 lulcw:PumpingDrawdown a lulcw:Mechanism ; skos:inScheme lulcw:MechanismScheme ; skos:topConceptOf lulcw:MechanismScheme ;
     skos:prefLabel "pumping drawdown"@en , "rabattement par pompage"@fr ;
@@ -817,7 +818,7 @@ lulcw:waterUse a owl:ObjectProperty ;
 lulcw:waterSource a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:range lulcw:WaterSource ;
     rdfs:label "has water source"@en , "a pour milieu de prélèvement"@fr ;
-    skos:definition "Groundwater or surface water, for an abstraction facility or record."@en ;
+    skos:definition "Groundwater or surface water, for an abstraction facility or record, or for the irrigation water a conversion effect assumes."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
 
 lulcw:recordKind a owl:ObjectProperty , owl:FunctionalProperty ;
@@ -1982,7 +1983,7 @@ lulcw:md5 a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:range xsd:strin
     lulcw:definedInModule <https://w3id.org/lulcw/core> .
 lulcw:pageLabel a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:DocumentPassage ; rdfs:range xsd:string ;
     rdfs:label "page"@en , "page"@fr ;
-    skos:definition "The printed page (or sheet page) of a passage, as the document numbers it."@en ;
+    skos:definition "The printed page (or sheet page) of a passage, as the document numbers it, or its place in the file when the text says so (file p. 3)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/med-causal> .
 lulcw:quote a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain lulcw:DocumentPassage ; rdfs:range xsd:string ;
     rdfs:label "quote"@en , "citation"@fr ;
@@ -3756,3 +3757,446 @@ lulcw:robustFirstChoice a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "robust first choice"@en , "premier choix robuste"@fr ;
     skos:definition "True when the commune is among the ten with the largest gain for the groundwater body under each way of placing the farm pumping."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+#################################################################
+# Greenhouses, land-use conversion, irrigation methods, artificial recharge (0.16.0, plan v3 §9 item 23; CQ19 to CQ21)
+#################################################################
+# The three properties of a land use are derived by the rule of order 84 from figures with their sources. The class axioms state the same
+# levels, and a shape refuses a profile that disagrees with them.
+
+# land uses named by the subject, with the three properties it gives them
+
+lulcw:Greenhouse a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "greenhouse"@en , "serre"@fr ;
+    skos:definition "A structure with a transparent cover, high enough to stand in, under which crops are grown and no rain reaches the soil. A map that shows one does not say whether or how it is cultivated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:IntensiveGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:Greenhouse ,
+        [ a owl:Restriction ; owl:onProperty lulcw:hasHighIrrigationNeed ; owl:hasValue true ] ,
+        [ a owl:Restriction ; owl:onProperty lulcw:usesNitrogenFertiliser ; owl:hasValue true ] ,
+        [ a owl:Restriction ; owl:onProperty lulcw:waterUseLevel ; owl:someValuesFrom [ a owl:Class ; owl:oneOf ( lulcw:HighWaterUse lulcw:VeryHighWaterUse ) ] ] ;
+    rdfs:label "intensive greenhouse"@en , "serre intensive"@fr ;
+    skos:definition "A greenhouse cropped most of the year with crops fed through the irrigation water. Its need of irrigation, its use of nitrogen fertiliser and its level of water use are those the rule of order 84 derives from cited figures (lulcw:LandUseProfile)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:SoilGrownGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:IntensiveGreenhouse ,
+        [ a owl:Restriction ; owl:onProperty lulcw:waterUseLevel ; owl:hasValue lulcw:HighWaterUse ] ;
+    owl:disjointWith lulcw:SoillessGreenhouse ;
+    rdfs:label "soil-grown greenhouse"@en , "serre en pleine terre"@fr ;
+    skos:definition "An intensive greenhouse whose crops root in the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:SoillessGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:IntensiveGreenhouse ,
+        [ a owl:Restriction ; owl:onProperty lulcw:waterUseLevel ; owl:hasValue lulcw:VeryHighWaterUse ] ;
+    rdfs:label "soilless greenhouse"@en , "serre hors-sol"@fr ;
+    skos:definition "An intensive greenhouse whose crops root in a growing medium fed with a nutrient solution. The solution that drains is lost or used again."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:TraditionalOliveGrove a owl:Class ;
+    rdfs:subClassOf geo:Feature ,
+        [ a owl:Restriction ; owl:onProperty lulcw:hasHighIrrigationNeed ; owl:hasValue false ] ,
+        [ a owl:Restriction ; owl:onProperty lulcw:waterUseLevel ; owl:hasValue lulcw:NoIrrigationWater ] ;
+    rdfs:label "traditional olive grove"@en , "oliveraie traditionnelle"@fr ;
+    skos:definition "An olive grove that is not irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:hasHighIrrigationNeed a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ; rdfs:range xsd:boolean ;
+    rdfs:label "has a high need of irrigation"@en , "a un fort besoin d'irrigation"@fr ;
+    skos:definition "True when the level of water use is high or very high."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:usesNitrogenFertiliser a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ; rdfs:range xsd:boolean ;
+    rdfs:label "uses nitrogen fertiliser"@en , "utilise des engrais azotés"@fr ;
+    skos:definition "True when even the lowest figure of nitrogen given is above zero, false when the highest is zero; absent when it depends on the farmer."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterUseLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ; rdfs:range lulcw:WaterUseLevel ;
+    rdfs:label "has level of water use"@en , "a pour niveau de consommation d'eau"@fr ;
+    skos:definition "The water applied to one hectare, compared with the crops usually irrigated in the same region."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:WaterUseLevel a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "water-use level"@en , "niveau de consommation d'eau"@fr ;
+    skos:definition "A level of water applied per hectare and year, relative to the crops usually irrigated in the same region, so that it can be derived anywhere from local figures."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:WaterUseLevelScheme a skos:ConceptScheme ;
+    rdfs:label "water-use levels"@en , "niveaux de consommation d'eau"@fr ;
+    skos:definition "Values of lulcw:WaterUseLevel."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:NoIrrigationWater a lulcw:WaterUseLevel ; skos:inScheme lulcw:WaterUseLevelScheme ; skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "no irrigation water"@en , "aucune eau d'irrigation"@fr ;
+    rdfs:label "no irrigation water"@en , "aucune eau d'irrigation"@fr ;
+    skos:definition "No irrigation water is applied."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LowWaterUse a lulcw:WaterUseLevel ; skos:inScheme lulcw:WaterUseLevelScheme ; skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "low water use"@en , "consommation d'eau faible"@fr ;
+    rdfs:label "low water use"@en , "consommation d'eau faible"@fr ;
+    skos:definition "Even the highest figure is below the least demanding of the crops usually irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:HighWaterUse a lulcw:WaterUseLevel ; skos:inScheme lulcw:WaterUseLevelScheme ; skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "high water use"@en , "consommation d'eau élevée"@fr ;
+    rdfs:label "high water use"@en , "consommation d'eau élevée"@fr ;
+    skos:definition "The figures are of the same order as those of the crops usually irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:VeryHighWaterUse a lulcw:WaterUseLevel ; skos:inScheme lulcw:WaterUseLevelScheme ; skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "very high water use"@en , "consommation d'eau très élevée"@fr ;
+    rdfs:label "very high water use"@en , "consommation d'eau très élevée"@fr ;
+    skos:definition "Even the lowest figure is above the most demanding of the crops usually irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+# figures of one hectare
+
+lulcw:LandUseProfile a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "land-use profile"@en , "profil d'usage du sol"@fr ;
+    skos:definition "Yearly figures of one hectare of a land use: water applied, nitrogen given and nitrogen leached, each as a range with its sources."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:profileOf a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:label "profile of"@en , "profil de"@fr ;
+    skos:definition "The land use a profile describes: a crop class, or a class of land uses taken as an individual (OWL 2 punning)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedLowM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "water applied, lowest (m³/ha/yr)"@en , "eau apportée, minimum (m³/ha/an)"@fr ;
+    skos:definition "Lowest figure of the irrigation water applied to one hectare in a year, in cubic metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedMeanM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "water applied, mean (m³/ha/yr)"@en , "eau apportée, moyenne (m³/ha/an)"@fr ;
+    skos:definition "Mean of the irrigation water applied to one hectare in a year, in cubic metres; the middle of the range when only its ends are known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedHighM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "water applied, highest (m³/ha/yr)"@en , "eau apportée, maximum (m³/ha/an)"@fr ;
+    skos:definition "Highest figure of the irrigation water applied to one hectare in a year, in cubic metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenGivenLowKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "nitrogen given, lowest (kg/ha/yr)"@en , "azote apporté, minimum (kg/ha/an)"@fr ;
+    skos:definition "Lowest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenGivenHighKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "nitrogen given, highest (kg/ha/yr)"@en , "azote apporté, maximum (kg/ha/an)"@fr ;
+    skos:definition "Highest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenLeachedLowKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "nitrogen leached, lowest (kg/ha/yr)"@en , "azote lessivé, minimum (kg/ha/an)"@fr ;
+    skos:definition "Lowest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenLeachedHighKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ; rdfs:range xsd:double ;
+    rdfs:label "nitrogen leached, highest (kg/ha/yr)"@en , "azote lessivé, maximum (kg/ha/an)"@fr ;
+    skos:definition "Highest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+# greenhouses that exist, by commune
+
+lulcw:GreenhouseCoverRecord a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "greenhouse cover record"@en , "relevé des serres"@fr ;
+    skos:definition "The greenhouses mapped in one commune: their number, their roof area, and the rain recharge their roofs keep from the aquifer at the surface."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:greenhouseCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:integer ;
+    rdfs:label "greenhouses"@en , "nombre de serres"@fr ;
+    skos:definition "Number of greenhouses in service on the map."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:greenhouseRoofM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "roof area (m²)"@en , "surface de toit (m²)"@fr ;
+    skos:definition "Area covered by the greenhouses of the commune, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:roofOnOutcropM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "roof area on an aquifer (m²)"@en , "surface de toit sur un aquifère (m²)"@fr ;
+    skos:definition "Part of the roof area that stands on the outcrop of an aquifer, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeTakenLowM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "recharge taken, lowest (m³/yr)"@en , "recharge soustraite, minimum (m³/an)"@fr ;
+    skos:definition "Lowest value of lulcw:rechargeTakenM3Yr over the assumed soils."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeTakenM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "recharge taken (m³/yr)"@en , "recharge soustraite (m³/an)"@fr ;
+    skos:definition "Rain recharge that the ground under the roofs would let through in an average year with the main soil, in cubic metres; where the roof water goes is not known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeTakenHighM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "recharge taken, highest (m³/yr)"@en , "recharge soustraite, maximum (m³/an)"@fr ;
+    skos:definition "Highest value of lulcw:rechargeTakenM3Yr over the assumed soils."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:registeredOliveM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ; rdfs:range xsd:double ;
+    rdfs:label "registered olive land (m²)"@en , "surface d'oliviers déclarée (m²)"@fr ;
+    skos:definition "Area of the olive parcels of the commune in the land-parcel register of the stated year, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+# one hectare converted: effects on water, nitrate and farms
+
+lulcw:LandUseConversion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "land-use conversion"@en , "changement d'usage du sol"@fr ;
+    skos:definition "One hectare of one land use replaced by another: a hypothetical change with its effects, never an observed event."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:convertsFrom a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseConversion ; rdfs:range lulcw:LandUseProfile ;
+    rdfs:label "converts from"@en , "usage de départ"@fr ;
+    skos:definition "The profile of the land use before the conversion."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:convertsTo a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseConversion ; rdfs:range lulcw:LandUseProfile ;
+    rdfs:label "converts to"@en , "usage d'arrivée"@fr ;
+    skos:definition "The profile of the land use after the conversion."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:ConversionEffect a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "effect of a conversion"@en , "effet d'un changement d'usage"@fr ;
+    skos:definition "One effect of a land-use conversion as a range over the stated assumptions, positive when the quantity grows. It is one part of the water balance or of the nitrate load (with its mechanism), the total of one case (water source, roof water), or a fact about farms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectOfConversion a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range lulcw:LandUseConversion ;
+    rdfs:label "effect of"@en , "effet de"@fr ;
+    skos:definition "The conversion the effect belongs to."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:affects a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range lulcw:AffectedMatter ;
+    rdfs:label "affects"@en , "concerne"@fr ;
+    skos:definition "What the effect changes: the amount of groundwater, its quality, or the situation of farms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:throughMechanism a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range lulcw:Mechanism ;
+    rdfs:label "through mechanism"@en , "par le mécanisme"@fr ;
+    skos:definition "The physical mechanism behind one part of the balance; absent for the total of a case and for a fact about farms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:roofWaterKept a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:boolean ;
+    rdfs:label "roof water kept"@en , "eau de toiture conservée"@fr ;
+    skos:definition "True when the rain falling on the roof is let into the ground or used instead of pumped water, false when it is led away."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:drainageReused a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:boolean ;
+    rdfs:label "drainage used again"@en , "drainage réutilisé"@fr ;
+    skos:definition "True when most of the solution that drains from a soilless greenhouse is collected and used again, false when it is lost to the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectLow a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:double ;
+    rdfs:label "effect, lowest"@en , "effet, minimum"@fr ;
+    skos:definition "Lowest value of the effect over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectMean a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:double ;
+    rdfs:label "effect, mean"@en , "effet, moyenne"@fr ;
+    skos:definition "Mean of the effect over the combinations of assumptions, or the middle of the range when only its ends are known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectHigh a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:double ;
+    rdfs:label "effect, highest"@en , "effet, maximum"@fr ;
+    skos:definition "Highest value of the effect over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectUnit a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ; rdfs:range xsd:string ;
+    rdfs:label "unit of the effect"@en , "unité de l'effet"@fr ;
+    skos:definition "The unit of the three values of the effect, in words."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:AffectedMatter a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "affected matter"@en , "objet concerné"@fr ;
+    skos:definition "What a land-use conversion changes; the three values are those the question of the subject names."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:AffectedMatterScheme a skos:ConceptScheme ;
+    rdfs:label "affected matters"@en , "objets concernés"@fr ;
+    skos:definition "Values of lulcw:AffectedMatter."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:GroundwaterQuantity a lulcw:AffectedMatter ; skos:inScheme lulcw:AffectedMatterScheme ; skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "amount of groundwater"@en , "quantité d'eau souterraine"@fr ;
+    rdfs:label "amount of groundwater"@en , "quantité d'eau souterraine"@fr ;
+    skos:definition "The water an aquifer receives or loses."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:GroundwaterQuality a lulcw:AffectedMatter ; skos:inScheme lulcw:AffectedMatterScheme ; skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "quality of groundwater"@en , "qualité de l'eau souterraine"@fr ;
+    rdfs:label "quality of groundwater"@en , "qualité de l'eau souterraine"@fr ;
+    skos:definition "The nitrate that reaches an aquifer."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:FarmLivelihood a lulcw:AffectedMatter ; skos:inScheme lulcw:AffectedMatterScheme ; skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "situation of farms"@en , "situation des exploitations"@fr ;
+    rdfs:label "situation of farms"@en , "situation des exploitations"@fr ;
+    skos:definition "What the change asks of a farm: size, price, dependence on water. Facts side by side, never a score."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:NitrateLeaching a lulcw:Mechanism ; skos:inScheme lulcw:MechanismScheme ; skos:topConceptOf lulcw:MechanismScheme ;
+    skos:prefLabel "nitrate leaching"@en , "lessivage des nitrates"@fr ;
+    rdfs:label "nitrate leaching"@en , "lessivage des nitrates"@fr ;
+    skos:definition "Water draining below the roots carries the nitrogen the crops did not take, as nitrate, to the unit at the surface. It changes the quality of the water, not its level."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/causal> .
+
+# irrigation methods
+
+lulcw:IrrigationMethod a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "irrigation method"@en , "méthode d'irrigation"@fr ;
+    skos:definition "A way of bringing irrigation water to the crop, with the share of it the crop uses and the share that returns to the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:IrrigationMethodScheme a skos:ConceptScheme ;
+    rdfs:label "irrigation methods"@en , "méthodes d'irrigation"@fr ;
+    skos:definition "Values of lulcw:IrrigationMethod."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:LocalisedIrrigation a lulcw:IrrigationMethod ; skos:inScheme lulcw:IrrigationMethodScheme ; skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "localised irrigation"@en , "irrigation localisée"@fr ;
+    rdfs:label "localised irrigation"@en , "irrigation localisée"@fr ;
+    skos:definition "Water brought near each plant, by drippers or micro-sprinklers; the census counts the two together."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:DripIrrigation a lulcw:IrrigationMethod ; skos:inScheme lulcw:IrrigationMethodScheme ; skos:broader lulcw:LocalisedIrrigation ;
+    skos:prefLabel "drip irrigation"@en , "irrigation goutte à goutte"@fr ;
+    rdfs:label "drip irrigation"@en , "irrigation goutte à goutte"@fr ;
+    skos:definition "Water brought to the foot of each plant by drippers."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:MicroSprinklerIrrigation a lulcw:IrrigationMethod ; skos:inScheme lulcw:IrrigationMethodScheme ; skos:broader lulcw:LocalisedIrrigation ;
+    skos:prefLabel "micro-sprinkler irrigation"@en , "micro-aspersion"@fr ;
+    rdfs:label "micro-sprinkler irrigation"@en , "micro-aspersion"@fr ;
+    skos:definition "Water sprayed over a small area around each plant."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:SprinklerIrrigation a lulcw:IrrigationMethod ; skos:inScheme lulcw:IrrigationMethodScheme ; skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "sprinkler irrigation"@en , "irrigation par aspersion"@fr ;
+    rdfs:label "sprinkler irrigation"@en , "irrigation par aspersion"@fr ;
+    skos:definition "Water sprayed over the whole field."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:GravityIrrigation a lulcw:IrrigationMethod ; skos:inScheme lulcw:IrrigationMethodScheme ; skos:topConceptOf lulcw:IrrigationMethodScheme ;
+    skos:prefLabel "gravity irrigation"@en , "irrigation gravitaire"@fr ;
+    rdfs:label "gravity irrigation"@en , "irrigation gravitaire"@fr ;
+    skos:definition "Water led over the field by its slope, in furrows or basins, often from a canal."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:applicationEfficiency a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ; rdfs:range xsd:double ;
+    rdfs:label "application efficiency"@en , "efficience d'application"@fr ;
+    skos:definition "Share of the water applied that the crop uses, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:returnShareLow a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ; rdfs:range xsd:double ;
+    rdfs:label "share returned to the ground, lowest"@en , "part retournée au sol, minimum"@fr ;
+    skos:definition "Lowest assumption for the share of the water applied that goes back to the ground, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:returnShareHigh a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethod ; rdfs:range xsd:double ;
+    rdfs:label "share returned to the ground, highest"@en , "part retournée au sol, maximum"@fr ;
+    skos:definition "Highest assumption for the share of the water applied that goes back to the ground, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:IrrigationMethodShare a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "share of an irrigation method"@en , "part d'une méthode d'irrigation"@fr ;
+    skos:definition "Share of the irrigated land of one group of farms that is watered by one method, from an agricultural census."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:irrigationMethod a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ; rdfs:range lulcw:IrrigationMethod ;
+    rdfs:label "has irrigation method"@en , "a pour méthode d'irrigation"@fr ;
+    skos:definition "The method a share is about."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:farmGroup a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ; rdfs:range xsd:string ;
+    rdfs:label "group of farms"@en , "groupe d'exploitations"@fr ;
+    skos:definition "The group of farms of the census the share is about, in words."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:methodShare a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:IrrigationMethodShare ; rdfs:range xsd:double ;
+    rdfs:label "share of the irrigated land"@en , "part des terres irriguées"@fr ;
+    skos:definition "Share of the irrigated land of the group watered by the method, between 0 and 1."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+# artificial recharge
+
+lulcw:ArtificialRecharge a lulcw:Mechanism ; skos:inScheme lulcw:MechanismScheme ; skos:topConceptOf lulcw:MechanismScheme ;
+    skos:prefLabel "artificial recharge"@en , "recharge artificielle"@fr ;
+    rdfs:label "artificial recharge"@en , "recharge artificielle"@fr ;
+    skos:definition "Surface water let into the ground on purpose raises the head of the unit that receives it. No influence of the graph uses it: where it was tried, the volumes are not known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/causal> .
+
+lulcw:ManagedRechargeTest a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "artificial recharge test"@en , "essai de recharge artificielle"@fr ;
+    skos:definition "A documented trial in which surface water was released on purpose to refill an aquifer: where, when, with what water, and what its source says came of it. It is no evidence of a routine operation."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:rechargeSite a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ; rdfs:range lulcw:AdministrativeArea ;
+    rdfs:label "site of the test"@en , "site de l'essai"@fr ;
+    skos:definition "The commune where the water was released."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:rechargeWater a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ; rdfs:range xsd:string ;
+    rdfs:label "water released"@en , "eau utilisée"@fr ;
+    skos:definition "Where the water came from and how it was released, in words."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:testPeriod a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ; rdfs:range xsd:string ;
+    rdfs:label "period of the test"@en , "période de l'essai"@fr ;
+    skos:definition "When the test took place, in the words of its source, which gives no days."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .
+
+lulcw:reportedOutcome a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ManagedRechargeTest ; rdfs:range xsd:string ;
+    rdfs:label "reported outcome"@en , "résultat rapporté"@fr ;
+    skos:definition "What the source says came of the test; absent when it says nothing."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/hydro> .

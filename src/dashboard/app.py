@@ -60,6 +60,8 @@ TEXT = {
         "fixtures": "No real data yet: fixtures only; this card runs nothing and needs the R4/R5 model runs.",
         "no_status": "CQ12 has no status query in tests/cq/; no answer status is inferred.",
         "aquifer": "Aquifer X", "kind": "Role for water", "commune_pick": "Commune C",
+        "greenhouse": "Greenhouse", "greenhouses": {"soil-grown-greenhouse": "crops in the soil", "soilless-greenhouse": "soilless crops"},
+        "one_hectare": "One hectare of roof on a former rain-fed olive grove, per year. Positive: groundwater, nitrate or cost goes up. The land-use and greenhouse tables do not depend on the choice above. A description under the stated assumptions, not advice.",
         "confidence_levels": {"Confident": "confident", "Probable": "probable", "Possible": "possible"},
         "map_note_16": "Darker blue: more water kept in an average year (limits 10,000, 30,000 and 60,000 m³). Grey: none, or a loss. Black outline: a first choice whatever the assumption. Point at a commune for its rank, mean and range.",
         "map_note_17": "Darker blue: more confidence. A place without colour is not shown to have the role; it is never evidence that it has none.",
@@ -106,6 +108,8 @@ TEXT = {
         "fixtures": "Pas encore de données réelles : cas de test uniquement ; cette carte n’exécute rien et nécessite les simulations R4/R5 du modèle.",
         "no_status": "CQ12 n’a pas de requête de statut dans tests/cq/ ; aucun statut de réponse n’est déduit.",
         "aquifer": "Nappe X", "kind": "Rôle pour l’eau", "commune_pick": "Commune C",
+        "greenhouse": "Serre", "greenhouses": {"soil-grown-greenhouse": "cultures en pleine terre", "soilless-greenhouse": "cultures hors-sol"},
+        "one_hectare": "Un hectare de toiture sur une ancienne oliveraie non irriguée, par an. Positif : l’eau souterraine, les nitrates ou le coût augmentent. Les tableaux des usages et des serres ne dépendent pas du choix ci-dessus. Une description sous les hypothèses indiquées, pas un conseil.",
         "confidence_levels": {"Confident": "confiant", "Probable": "probable", "Possible": "possible"},
         "map_note_16": "Bleu plus foncé : plus d’eau gardée dans une année moyenne (limites 10 000, 30 000 et 60 000 m³). Gris : rien, ou une perte. Contour noir : un premier choix quelle que soit l’hypothèse. Survolez une commune pour son rang, sa moyenne et sa fourchette.",
         "map_note_17": "Bleu plus foncé : plus de confiance. Un lieu sans couleur n’est pas montré comme ayant ce rôle ; cela ne prouve jamais qu’il ne l’a pas.",
@@ -361,6 +365,10 @@ def queries_tab(store, table, text, language):
                 here = next((n for n, c in choices["commune"].items() if c == choices["well_commune"].get(code)), None)
                 town = st.selectbox(text["commune_pick"], towns, index=towns.index(here) if here in towns else 0, key=f"cq18_commune_{code}")
                 params["commune"] = choices["commune"][town]
+            if card.number == 19:
+                greenhouse = st.selectbox(text["greenhouse"], sorted(choices["conversion"], reverse=True), format_func=lambda k: text["greenhouses"].get(k, k), key="cq19_conversion")
+                params["conversion"] = choices["conversion"][greenhouse]
+                st.caption(text["one_hectare"])
             if card.number == 12:
                 st.caption(text["extent"])
                 st.info(text["no_status"])

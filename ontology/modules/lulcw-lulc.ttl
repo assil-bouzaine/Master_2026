@@ -8,12 +8,12 @@
 @prefix geo:     <http://www.opengis.net/ont/geosparql#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.16.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/lulc> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/lulc/0.15.0> ;
-    owl:versionInfo "0.15.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/lulc/0.16.0> ;
+    owl:versionInfo "0.16.0" ;
     dcterms:title "LULC-Water land-use and crops module"@en , "Module occupation du sol et cultures LULC-Water"@fr ;
     dcterms:description "Country-agnostic land-use and agricultural water-demand vocabulary: crop codes, harmonised crop classes with FAO-56 parameters, crop demand zones, dated clipped crop areas, potential irrigation demand estimates, and irrigation demand categories."@en ,
         "Vocabulaire d'occupation du sol et de demande agricole en eau indépendant des pays : codes culture, classes de cultures harmonisées avec paramètres FAO-56, zones de demande, surfaces découpées datées, estimations de demande potentielle d'irrigation et catégories de demande."@fr ;
@@ -161,12 +161,32 @@ lulcw:FunctionalZone a owl:Class ;
     skos:definition "A place (a map square or a commune) to which a rule has given a functional role for water, from stated estimates. It is not an official zoning, and a place without a role is not shown: that is never evidence that it has none."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:Greenhouse a owl:Class ;
+    rdfs:subClassOf geo:Feature ;
+    rdfs:label "greenhouse"@en , "serre"@fr ;
+    skos:definition "A structure with a transparent cover, high enough to stand in, under which crops are grown and no rain reaches the soil. A map that shows one does not say whether or how it is cultivated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:GreenhouseCoverRecord a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "greenhouse cover record"@en , "relevé des serres"@fr ;
+    skos:definition "The greenhouses mapped in one commune: their number, their roof area, and the rain recharge their roofs keep from the aquifer at the surface."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:HighIrrigationDemand a lulcw:DemandCategory ;
     skos:inScheme lulcw:DemandCategoryScheme ;
     skos:topConceptOf lulcw:DemandCategoryScheme ;
     skos:prefLabel "high irrigation demand"@en , "forte demande d'irrigation"@fr ;
     rdfs:label "high irrigation demand"@en , "forte demande d'irrigation"@fr ;
     skos:definition "The zone's potential irrigation demand in the year reaches the threshold of the rule that assessed it (a potential requirement, not observed irrigation)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:HighWaterUse a lulcw:WaterUseLevel ;
+    skos:inScheme lulcw:WaterUseLevelScheme ;
+    skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "high water use"@en , "consommation d'eau élevée"@fr ;
+    rdfs:label "high water use"@en , "consommation d'eau élevée"@fr ;
+    skos:definition "The figures are of the same order as those of the crops usually irrigated."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:IntensiveAbstraction a lulcw:ZoneKind ;
@@ -183,6 +203,12 @@ lulcw:IntensiveAbstractionZone a owl:Class ;
     skos:definition "A commune where the groundwater declared as pumped in an average year exceeds the recharge by rain on its own aquifer outcrop, so that it lives on water coming from elsewhere. Undeclared wells are not counted."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
     owl:equivalentClass [ a owl:Restriction ; owl:onProperty lulcw:hasZoneAssessment ; owl:someValuesFrom [ a owl:Restriction ; owl:hasValue lulcw:IntensiveAbstraction ; owl:onProperty lulcw:zoneKind ] ] .
+
+lulcw:IntensiveGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:Greenhouse , [ a owl:Restriction ; owl:hasValue "true"^^xsd:boolean ; owl:onProperty lulcw:hasHighIrrigationNeed ] , [ a owl:Restriction ; owl:hasValue "true"^^xsd:boolean ; owl:onProperty lulcw:usesNitrogenFertiliser ] , [ a owl:Restriction ; owl:onProperty lulcw:waterUseLevel ; owl:someValuesFrom [ a owl:Class ; owl:oneOf ( lulcw:HighWaterUse lulcw:VeryHighWaterUse ) ] ] ;
+    rdfs:label "intensive greenhouse"@en , "serre intensive"@fr ;
+    skos:definition "A greenhouse cropped most of the year with crops fed through the irrigation water. Its need of irrigation, its use of nitrogen fertiliser and its level of water use are those the rule of order 84 derives from cited figures (lulcw:LandUseProfile)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:IrrigationAssumption a owl:Class ;
     rdfs:subClassOf skos:Concept ;
@@ -225,10 +251,32 @@ lulcw:LandCoverShare a owl:Class ;
     skos:definition "The share, derived by a rule, of the covered area of an outcrop coverage that lies under one cover. The shares of a coverage sum to one."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:LandUseProfile a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "land-use profile"@en , "profil d'usage du sol"@fr ;
+    skos:definition "Yearly figures of one hectare of a land use: water applied, nitrogen given and nitrogen leached, each as a range with its sources."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:LowWaterUse a lulcw:WaterUseLevel ;
+    skos:inScheme lulcw:WaterUseLevelScheme ;
+    skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "low water use"@en , "consommation d'eau faible"@fr ;
+    rdfs:label "low water use"@en , "consommation d'eau faible"@fr ;
+    skos:definition "Even the highest figure is below the least demanding of the crops usually irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:MapSquare a owl:Class ;
     rdfs:subClassOf geo:Feature ;
     rdfs:label "map square"@en , "carré de carte"@fr ;
     skos:definition "A square of 1 km by 1 km of the Lambert-93 grid, used to map a quantity that varies inside a commune. A drawing unit, neither natural nor administrative."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:NoIrrigationWater a lulcw:WaterUseLevel ;
+    skos:inScheme lulcw:WaterUseLevelScheme ;
+    skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "no irrigation water"@en , "aucune eau d'irrigation"@fr ;
+    rdfs:label "no irrigation water"@en , "aucune eau d'irrigation"@fr ;
+    skos:definition "No irrigation water is applied."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:NotCropped a lulcw:IrrigationAssumption ;
@@ -311,12 +359,50 @@ lulcw:SmallFarms a lulcw:FarmSign ;
     skos:definition "The mean standard output per farm is under the limit stated by the rule."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:SoilGrownGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:IntensiveGreenhouse , [ a owl:Restriction ; owl:hasValue lulcw:HighWaterUse ; owl:onProperty lulcw:waterUseLevel ] ;
+    rdfs:label "soil-grown greenhouse"@en , "serre en pleine terre"@fr ;
+    skos:definition "An intensive greenhouse whose crops root in the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> ;
+    owl:disjointWith lulcw:SoillessGreenhouse .
+
+lulcw:SoillessGreenhouse a owl:Class ;
+    rdfs:subClassOf lulcw:IntensiveGreenhouse , [ a owl:Restriction ; owl:hasValue lulcw:VeryHighWaterUse ; owl:onProperty lulcw:waterUseLevel ] ;
+    rdfs:label "soilless greenhouse"@en , "serre hors-sol"@fr ;
+    skos:definition "An intensive greenhouse whose crops root in a growing medium fed with a nutrient solution. The solution that drains is lost or used again."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:TraditionalOliveGrove a owl:Class ;
+    rdfs:subClassOf geo:Feature , [ a owl:Restriction ; owl:hasValue "false"^^xsd:boolean ; owl:onProperty lulcw:hasHighIrrigationNeed ] , [ a owl:Restriction ; owl:hasValue lulcw:NoIrrigationWater ; owl:onProperty lulcw:waterUseLevel ] ;
+    rdfs:label "traditional olive grove"@en , "oliveraie traditionnelle"@fr ;
+    skos:definition "An olive grove that is not irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:UsuallyIrrigated a lulcw:IrrigationAssumption ;
     skos:inScheme lulcw:IrrigationAssumptionScheme ;
     skos:topConceptOf lulcw:IrrigationAssumptionScheme ;
     skos:prefLabel "usually irrigated"@en , "généralement irriguée"@fr ;
     rdfs:label "usually irrigated"@en , "généralement irriguée"@fr ;
     skos:definition "Most of the area of the class is irrigated in the département (e.g. orchards, vegetables); the classes of the main demand index."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:VeryHighWaterUse a lulcw:WaterUseLevel ;
+    skos:inScheme lulcw:WaterUseLevelScheme ;
+    skos:topConceptOf lulcw:WaterUseLevelScheme ;
+    skos:prefLabel "very high water use"@en , "consommation d'eau très élevée"@fr ;
+    rdfs:label "very high water use"@en , "consommation d'eau très élevée"@fr ;
+    skos:definition "Even the lowest figure is above the most demanding of the crops usually irrigated."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:WaterUseLevel a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "water-use level"@en , "niveau de consommation d'eau"@fr ;
+    skos:definition "A level of water applied per hectare and year, relative to the crops usually irrigated in the same region, so that it can be derived anywhere from local figures."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:WaterUseLevelScheme a skos:ConceptScheme ;
+    rdfs:label "water-use levels"@en , "niveaux de consommation d'eau"@fr ;
+    skos:definition "Values of lulcw:WaterUseLevel."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:ZoneAssessment a owl:Class ;
@@ -445,6 +531,27 @@ lulcw:farmSign a owl:FunctionalProperty , owl:ObjectProperty ;
     skos:definition "The sign a farm sign assessment is about."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:greenhouseCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:integer ;
+    rdfs:label "greenhouses"@en , "nombre de serres"@fr ;
+    skos:definition "Number of greenhouses in service on the map."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:greenhouseRoofM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "roof area (m²)"@en , "surface de toit (m²)"@fr ;
+    skos:definition "Area covered by the greenhouses of the commune, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:hasHighIrrigationNeed a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "has a high need of irrigation"@en , "a un fort besoin d'irrigation"@fr ;
+    skos:definition "True when the level of water use is high or very high."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:hasLandCoverShare a owl:ObjectProperty ;
     rdfs:domain lulcw:OutcropCoverage ;
     rdfs:range lulcw:LandCoverShare ;
@@ -557,6 +664,34 @@ lulcw:minimumUseShare a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Smallest share of the pumped groundwater each of two uses must take to be called competing, between 0 and 1."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:nitrogenGivenHighKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "nitrogen given, highest (kg/ha/yr)"@en , "azote apporté, maximum (kg/ha/an)"@fr ;
+    skos:definition "Highest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenGivenLowKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "nitrogen given, lowest (kg/ha/yr)"@en , "azote apporté, minimum (kg/ha/an)"@fr ;
+    skos:definition "Lowest figure of the fertiliser nitrogen given to one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenLeachedHighKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "nitrogen leached, highest (kg/ha/yr)"@en , "azote lessivé, maximum (kg/ha/an)"@fr ;
+    skos:definition "Highest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:nitrogenLeachedLowKgHaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "nitrogen leached, lowest (kg/ha/yr)"@en , "azote lessivé, minimum (kg/ha/an)"@fr ;
+    skos:definition "Lowest figure of the nitrogen carried below the roots of one hectare in a year, in kilograms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:olderManagersLimit a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:DerivationRule ;
     rdfs:range xsd:double ;
@@ -634,6 +769,12 @@ lulcw:plantingMonth a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Month (1 to 12) whose first day starts the crop season in the demand computation."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:profileOf a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:label "profile of"@en , "profil de"@fr ;
+    skos:definition "The land use a profile describes: a crop class, or a class of land uses taken as an individual (OWL 2 punning)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:rankedSquares a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:RechargeThreshold ;
     rdfs:range xsd:integer ;
@@ -669,6 +810,41 @@ lulcw:rechargeSoil50MmYr a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "Mean yearly recharge by rain, in millimetres, when the soil is assumed to hold 50 mm of water; for a recharge threshold, the limit of the upper third."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
+lulcw:rechargeTakenHighM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge taken, highest (m³/yr)"@en , "recharge soustraite, maximum (m³/an)"@fr ;
+    skos:definition "Highest value of lulcw:rechargeTakenM3Yr over the assumed soils."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeTakenLowM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge taken, lowest (m³/yr)"@en , "recharge soustraite, minimum (m³/an)"@fr ;
+    skos:definition "Lowest value of lulcw:rechargeTakenM3Yr over the assumed soils."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:rechargeTakenM3Yr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "recharge taken (m³/yr)"@en , "recharge soustraite (m³/an)"@fr ;
+    skos:definition "Rain recharge that the ground under the roofs would let through in an average year with the main soil, in cubic metres; where the roof water goes is not known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:registeredOliveM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "registered olive land (m²)"@en , "surface d'oliviers déclarée (m²)"@fr ;
+    skos:definition "Area of the olive parcels of the commune in the land-parcel register of the stated year, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:roofOnOutcropM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:GreenhouseCoverRecord ;
+    rdfs:range xsd:double ;
+    rdfs:label "roof area on an aquifer (m²)"@en , "surface de toit sur un aquifère (m²)"@fr ;
+    skos:definition "Part of the roof area that stands on the outcrop of an aquifer, in square metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
 lulcw:sealedShare a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain lulcw:LandCoverClass ;
     rdfs:range xsd:double ;
@@ -688,6 +864,41 @@ lulcw:smallFarmOutputEur a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:double ;
     rdfs:label "output limit of a small farm (EUR)"@en , "limite de production d'une petite exploitation (EUR)"@fr ;
     skos:definition "Mean standard output per farm, in euros, under which the farms of a commune are called small (the census's own upper limit of a small farm)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:usesNitrogenFertiliser a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "uses nitrogen fertiliser"@en , "utilise des engrais azotés"@fr ;
+    skos:definition "True when even the lowest figure of nitrogen given is above zero, false when the highest is zero; absent when it depends on the farmer."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedHighM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "water applied, highest (m³/ha/yr)"@en , "eau apportée, maximum (m³/ha/an)"@fr ;
+    skos:definition "Highest figure of the irrigation water applied to one hectare in a year, in cubic metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedLowM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "water applied, lowest (m³/ha/yr)"@en , "eau apportée, minimum (m³/ha/an)"@fr ;
+    skos:definition "Lowest figure of the irrigation water applied to one hectare in a year, in cubic metres."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterAppliedMeanM3HaYr a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:LandUseProfile ;
+    rdfs:range xsd:double ;
+    rdfs:label "water applied, mean (m³/ha/yr)"@en , "eau apportée, moyenne (m³/ha/an)"@fr ;
+    skos:definition "Mean of the irrigation water applied to one hectare in a year, in cubic metres; the middle of the range when only its ends are known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
+
+lulcw:waterUseLevel a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:LandUseProfile lulcw:Greenhouse lulcw:TraditionalOliveGrove ) ] ;
+    rdfs:range lulcw:WaterUseLevel ;
+    rdfs:label "has level of water use"@en , "a pour niveau de consommation d'eau"@fr ;
+    skos:definition "The water applied to one hectare, compared with the crops usually irrigated in the same region."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/lulc> .
 
 lulcw:zoneKind a owl:FunctionalProperty , owl:ObjectProperty ;

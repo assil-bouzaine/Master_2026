@@ -1,0 +1,24 @@
+# CQ19 · How much irrigation water and nitrogen does a land use take, and is its level of water use high for this region?
+# The three properties the subject gives to "Serre intensive": aFortBesoinIrrigation, utiliseEngraisAzotés, impliqueConsommationEau.
+# (docs/competency_questions.md §4, CQ19; analysis plan v3 §9 item 23)
+#
+# Parameters  ?landUse  a class of land uses or a lulcw:CropClass (optional)
+# Reads       figures with their sources, and the three properties derived by the rule of order 84; no OWL reasoning.
+# Returns     one row per land use: water applied (m³/ha/yr) and nitrogen leached (kg/ha/yr), lowest and highest, the level of water use, the
+#             high need of irrigation, and the use of nitrogen fertiliser ("yes", "no", "depends", or "not known" without a figure).
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?landUse ?name ?waterLowM3 ?waterHighM3 ?level ?highNeed ?fertiliser ?leachedLowKg ?leachedHighKg
+WHERE {
+    ?p lulcw:profileOf ?landUse ; lulcw:waterAppliedLowM3HaYr ?waterLowM3 ; lulcw:waterAppliedHighM3HaYr ?waterHighM3 ; lulcw:hasHighIrrigationNeed ?highNeed ; lulcw:waterUseLevel ?l ; rdfs:label ?name .
+    ?l rdfs:label ?level .
+    FILTER (LANG(?name) = "en" && LANG(?level) = "en")
+    OPTIONAL { ?p lulcw:usesNitrogenFertiliser ?uses . }
+    OPTIONAL { ?p lulcw:nitrogenGivenHighKgHaYr ?given . }
+    OPTIONAL { ?p lulcw:nitrogenLeachedLowKgHaYr ?leachedLowKg ; lulcw:nitrogenLeachedHighKgHaYr ?leachedHighKg . }
+    BIND (IF(BOUND(?uses), IF(?uses, "yes", "no"), IF(BOUND(?given), "depends", "not known")) AS ?fertiliser)
+}
+ORDER BY ?waterHighM3 ?name

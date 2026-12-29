@@ -7,12 +7,12 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Generated from ontology/lulcw.ttl (version 0.15.0) by src.kg.ontology_modules.
+# Generated from ontology/lulcw.ttl (version 0.16.0) by src.kg.ontology_modules.
 # Do not edit by hand: edit ontology/lulcw.ttl and re-run the generator.
 
 <https://w3id.org/lulcw/xai> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/lulcw/xai/0.15.0> ;
-    owl:versionInfo "0.15.0" ;
+    owl:versionIRI <https://w3id.org/lulcw/xai/0.16.0> ;
+    owl:versionInfo "0.16.0" ;
     dcterms:title "LULC-Water explainable AI module"@en , "Module IA explicable LULC-Water"@fr ;
     dcterms:description "Country-agnostic explainability module of the LULC-Water network (since 0.12.0): model runs, simulated heads and their SGI classes, driver contributions, explanation statements with their status (CQ10), and explicit crop-change scenarios with their assumptions, eligibility and results (CQ16)."@en ,
         "Module d'explicabilité indépendant des pays du réseau LULC-Water (depuis 0.12.0) : exécutions de modèles, niveaux simulés et leurs classes IPS, contributions des forçages, énoncés d'explication et leur statut (CQ10), et scénarios explicites de changement de culture avec leurs hypothèses, leur éligibilité et leurs résultats (CQ16)."@fr ;
@@ -33,6 +33,17 @@ lulcw:AcceptedStatement a lulcw:StatementStatus ;
     skos:prefLabel "accepted statement"@en , "énoncé retenu"@fr ;
     rdfs:label "accepted statement"@en , "énoncé retenu"@fr ;
     skos:definition "Every check passed: the explanation statement is shown as written."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:AffectedMatter a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "affected matter"@en , "objet concerné"@fr ;
+    skos:definition "What a land-use conversion changes; the three values are those the question of the subject names."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:AffectedMatterScheme a skos:ConceptScheme ;
+    rdfs:label "affected matters"@en , "objets concernés"@fr ;
+    skos:definition "Values of lulcw:AffectedMatter."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:AssumptionKind a owl:Class ;
@@ -85,6 +96,12 @@ lulcw:ContributionDirectionScheme a skos:ConceptScheme ;
     skos:definition "Values of lulcw:ContributionDirection."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
+lulcw:ConversionEffect a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "effect of a conversion"@en , "effet d'un changement d'usage"@fr ;
+    skos:definition "One effect of a land-use conversion as a range over the stated assumptions, positive when the quantity grows. It is one part of the water balance or of the nitrate load (with its mechanism), the total of one case (water source, roof water), or a fact about farms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
 lulcw:CropChangeScenario a owl:Class ;
     rdfs:subClassOf prov:Plan ;
     rdfs:label "crop-change scenario"@en , "scénario de changement de culture"@fr ;
@@ -101,6 +118,30 @@ lulcw:ExplanationStatement a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "explanation statement"@en , "énoncé d'explication"@fr ;
     skos:definition "One sentence, in French and English from a fixed template, that reports one driver contribution of a simulated head together with the influences of the graph that let the driver reach the point, its status and, when it is qualified or withheld, the reason. It states what the model attributes, never what caused the head."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:FarmLivelihood a lulcw:AffectedMatter ;
+    skos:inScheme lulcw:AffectedMatterScheme ;
+    skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "situation of farms"@en , "situation des exploitations"@fr ;
+    rdfs:label "situation of farms"@en , "situation des exploitations"@fr ;
+    skos:definition "What the change asks of a farm: size, price, dependence on water. Facts side by side, never a score."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:GroundwaterQuality a lulcw:AffectedMatter ;
+    skos:inScheme lulcw:AffectedMatterScheme ;
+    skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "quality of groundwater"@en , "qualité de l'eau souterraine"@fr ;
+    rdfs:label "quality of groundwater"@en , "qualité de l'eau souterraine"@fr ;
+    skos:definition "The nitrate that reaches an aquifer."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:GroundwaterQuantity a lulcw:AffectedMatter ;
+    skos:inScheme lulcw:AffectedMatterScheme ;
+    skos:topConceptOf lulcw:AffectedMatterScheme ;
+    skos:prefLabel "amount of groundwater"@en , "quantité d'eau souterraine"@fr ;
+    rdfs:label "amount of groundwater"@en , "quantité d'eau souterraine"@fr ;
+    skos:definition "The water an aquifer receives or loses."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:HeadChangeAtWell a lulcw:RankingMetric ;
@@ -135,6 +176,12 @@ lulcw:IrrigationDemandChange a lulcw:AssumptionKind ;
     skos:prefLabel "irrigation-demand change"@en , "variation de la demande d'irrigation"@fr ;
     rdfs:label "irrigation-demand change"@en , "variation de la demande d'irrigation"@fr ;
     skos:definition "Assumed change in irrigation water requirement produced by the crop substitution over the scenario period (negative = lower crop water demand)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:LandUseConversion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "land-use conversion"@en , "changement d'usage du sol"@fr ;
+    skos:definition "One hectare of one land use replaced by another: a hypothetical change with its effects, never an observed event."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:LeakageRechargeStress a lulcw:ModelStress ;
@@ -451,6 +498,13 @@ lulcw:WithheldStatement a lulcw:StatementStatus ;
     skos:definition "The explanation statement is not shown, with its reason (imputed pumping above 10%, starts or pumping reconstructions that disagree on its sign, or a size below 0.05 m)."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
+lulcw:affects a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range lulcw:AffectedMatter ;
+    rdfs:label "affects"@en , "concerne"@fr ;
+    skos:definition "What the effect changes: the amount of groundwater, its quality, or the situation of farms."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
 lulcw:alternativeCropClass a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( lulcw:CropChangeScenario lulcw:RegionalCropScenario ) ] ;
     rdfs:range lulcw:CropClass ;
@@ -526,6 +580,62 @@ lulcw:contributionTo a owl:FunctionalProperty , owl:ObjectProperty ;
     rdfs:range lulcw:SimulatedHead ;
     rdfs:label "contribution to"@en , "contribution à"@fr ;
     skos:definition "The simulated head whose departure from the reference condition a driver contribution decomposes."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:convertsFrom a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:LandUseConversion ;
+    rdfs:range lulcw:LandUseProfile ;
+    rdfs:label "converts from"@en , "usage de départ"@fr ;
+    skos:definition "The profile of the land use before the conversion."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:convertsTo a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:LandUseConversion ;
+    rdfs:range lulcw:LandUseProfile ;
+    rdfs:label "converts to"@en , "usage d'arrivée"@fr ;
+    skos:definition "The profile of the land use after the conversion."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:drainageReused a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "drainage used again"@en , "drainage réutilisé"@fr ;
+    skos:definition "True when most of the solution that drains from a soilless greenhouse is collected and used again, false when it is lost to the ground."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectHigh a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:double ;
+    rdfs:label "effect, highest"@en , "effet, maximum"@fr ;
+    skos:definition "Highest value of the effect over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectLow a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:double ;
+    rdfs:label "effect, lowest"@en , "effet, minimum"@fr ;
+    skos:definition "Lowest value of the effect over the combinations of assumptions."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectMean a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:double ;
+    rdfs:label "effect, mean"@en , "effet, moyenne"@fr ;
+    skos:definition "Mean of the effect over the combinations of assumptions, or the middle of the range when only its ends are known."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectOfConversion a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range lulcw:LandUseConversion ;
+    rdfs:label "effect of"@en , "effet de"@fr ;
+    skos:definition "The conversion the effect belongs to."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:effectUnit a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:string ;
+    rdfs:label "unit of the effect"@en , "unité de l'effet"@fr ;
+    skos:definition "The unit of the three values of the effect, in words."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:explains a owl:FunctionalProperty , owl:ObjectProperty ;
@@ -645,6 +755,13 @@ lulcw:robustFirstChoice a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:boolean ;
     rdfs:label "robust first choice"@en , "premier choix robuste"@fr ;
     skos:definition "True when the commune is among the ten with the largest gain for the groundwater body under each way of placing the farm pumping."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:roofWaterKept a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "roof water kept"@en , "eau de toiture conservée"@fr ;
+    skos:definition "True when the rain falling on the roof is let into the ground or used instead of pumped water, false when it is led away."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:runIdentifier a owl:DatatypeProperty , owl:FunctionalProperty ;
@@ -778,6 +895,13 @@ lulcw:substitutedAreaM2 a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:range xsd:double ;
     rdfs:label "substituted area (m²)"@en , "surface substituée (m²)"@fr ;
     skos:definition "Area, in square metres, over which the baseline crop class is replaced by the alternative crop class in a crop-change scenario (zero for a no-change control)."@en ;
+    lulcw:definedInModule <https://w3id.org/lulcw/xai> .
+
+lulcw:throughMechanism a owl:FunctionalProperty , owl:ObjectProperty ;
+    rdfs:domain lulcw:ConversionEffect ;
+    rdfs:range lulcw:Mechanism ;
+    rdfs:label "through mechanism"@en , "par le mécanisme"@fr ;
+    skos:definition "The physical mechanism behind one part of the balance; absent for the total of a case and for a fact about farms."@en ;
     lulcw:definedInModule <https://w3id.org/lulcw/xai> .
 
 lulcw:usesExportPolicy a owl:FunctionalProperty , owl:ObjectProperty ;

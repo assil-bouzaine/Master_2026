@@ -1,0 +1,21 @@
+# CQ19 · Which greenhouses exist, by commune, and how much rain recharge do their roofs take from the aquifer below?
+# (docs/competency_questions.md §4, CQ19; analysis plan v3 §9 item 23)
+#
+# Parameters  ?commune  a lulcw:AdministrativeArea (optional)
+# Reads       the IGN map of greenhouses, by commune; no OWL reasoning.
+# Returns     one row per commune with a greenhouse, most roof first: number, roof area and the part on an aquifer outcrop (m²), recharge taken in an
+#             average year (m³, with its lowest and highest value over three soils), and registered olive land (m²). The map does not say how
+#             a greenhouse is run, so none is called intensive.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?commune ?name ?greenhouses ?roofM2 ?roofOnOutcropM2 ?takenM3Yr ?takenLowM3Yr ?takenHighM3Yr ?oliveM2
+WHERE {
+    ?r lulcw:greenhouseCount ?greenhouses ; sosa:hasFeatureOfInterest ?commune ; lulcw:greenhouseRoofM2 ?roofM2 ; lulcw:roofOnOutcropM2 ?roofOnOutcropM2 ;
+       lulcw:rechargeTakenM3Yr ?takenM3Yr ; lulcw:rechargeTakenLowM3Yr ?takenLowM3Yr ; lulcw:rechargeTakenHighM3Yr ?takenHighM3Yr ; lulcw:registeredOliveM2 ?oliveM2 .
+    ?commune rdfs:label ?name .
+    FILTER (?greenhouses > 0)
+}
+ORDER BY DESC(?roofM2)

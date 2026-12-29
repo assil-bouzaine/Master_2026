@@ -1,0 +1,23 @@
+# CQ20 · How is the irrigated land watered, and what does each method give back to the ground?
+# (docs/competency_questions.md §4, CQ20; analysis plan v3 §9 items 20 and 23)
+#
+# Parameters  any subset of:
+#             ?method     a lulcw:IrrigationMethod
+#             ?farmGroup  a group of farms of the census, in words
+# Reads       shares of the irrigated land by method (census 2020) and the efficiency and return stored on each method; no OWL reasoning.
+# Returns     one row per (group of farms, method): share of the irrigated land, efficiency, lowest and highest share of the water that returns
+#             to the ground, and the kinds the census counts together (drip and micro-sprinklers are one figure).
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?farmGroup ?method ?name ?share ?efficiency ?returnLow ?returnHigh (GROUP_CONCAT(DISTINCT ?kind ; SEPARATOR = ", ") AS ?countedTogether)
+WHERE {
+    ?s lulcw:irrigationMethod ?method ; lulcw:farmGroup ?farmGroup ; lulcw:methodShare ?share .
+    ?method rdfs:label ?name ; lulcw:applicationEfficiency ?efficiency ; lulcw:returnShareLow ?returnLow ; lulcw:returnShareHigh ?returnHigh .
+    FILTER (LANG(?name) = "en")
+    OPTIONAL { ?k skos:broader ?method ; rdfs:label ?kind . FILTER (LANG(?kind) = "en") }
+}
+GROUP BY ?farmGroup ?method ?name ?share ?efficiency ?returnLow ?returnHigh
+ORDER BY ?farmGroup DESC(?share)

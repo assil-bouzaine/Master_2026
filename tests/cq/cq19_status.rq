@@ -1,0 +1,20 @@
+# CQ19 · Answer status for one conversion (common answer contract, docs/competency_questions.md §2 and §4 CQ19)
+#
+# Parameters  ?conversion  any IRI
+# Reads       the effects of the conversion; no OWL reasoning.
+# Returns     one row: ?status in {not_applicable, unknown, partial}, the number of effects and of matters covered, and ?reason. Never "supported":
+#             the figures of the greenhouse come from another region, and no farm of the plain was measured.
+PREFIX lulcw: <https://w3id.org/lulcw#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sosa: <http://www.w3.org/ns/sosa/>
+SELECT ?conversion ?status ?effects ?matters ?reason
+WHERE {
+    { SELECT ?conversion (COUNT(DISTINCT ?to) AS ?known) (COUNT(DISTINCT ?e) AS ?effects) (COUNT(DISTINCT ?what) AS ?matters) WHERE { #bind-parameters
+        OPTIONAL { ?conversion lulcw:convertsTo ?to . }
+        OPTIONAL { ?e lulcw:effectOfConversion ?conversion ; lulcw:affects ?what . } } GROUP BY ?conversion }
+    BIND (IF(?known = 0, "not_applicable", IF(?matters < 3, "unknown", "partial")) AS ?status)
+    BIND (IF(?known = 0, "not a land-use conversion", IF(?matters < 3, "no effect is known for one of the three matters: amount of groundwater, quality, farms",
+          "one hectare under stated assumptions; water and nitrogen of the greenhouse were measured in Spain or are trade figures, not farms of this plain")) AS ?reason)
+}

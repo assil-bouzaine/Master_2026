@@ -74,6 +74,7 @@ The files in `paper/tables/` and the two old figures are still those of the firs
    rule asks that a statement holds under three ways of spreading the pumping over the year, and the final model was fitted with the first one only. Recommendation: fit the final model under the two others on Kaggle (2 runs of 10 seeds, same settings, no choice to make),
    then repeat the case studies and the benchmark with the windows, wells and rules already fixed, and report both. Alternatives: repeat them with the first way only and say so in every statement (no fitting, on the laptop); or keep the old ones, labelled.
    "One last model round, then no more models" is a rule Assil approved, so the two fits need his word.
+   Ready since 2026-12-29: the third way of spreading the pumping, made from the corrected volumes (`data/interim/pumping_weekly_cropcal_v5c.parquet`). Before that day the code would have taken the uncorrected one.
 4. **The journal's rules.** Its page refuses scripts (tried on 2026-12-29). Assil opens the Guide for Authors of *Environmental Modelling & Software* in the browser and gives the limits on length, abstract and highlights. Nothing is assumed here.
 5. **Front matter.** The supervisors' names and affiliations, the corresponding author, and the SAVE Water / PRIMA grant number (`paper/main.tex`, marked TODO).
 

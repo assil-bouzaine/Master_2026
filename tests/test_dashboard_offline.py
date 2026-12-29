@@ -298,7 +298,7 @@ def test_map_and_wells(parsed, metadata, store):
     print(f"  2. all 65 map points, colours/tooltips/anchors, {len(core)} core hydrographs and CQ1/CQ14 tables match")
 
 
-def test_console(parsed, store):
+def test_console(parsed, store, page):
     choices = cq_cards.graph_choices(store)
     total = 0
     for index, code in enumerate(("10964X0119/NYLS-1", "10906X0039/C2-1")):
@@ -318,8 +318,7 @@ def test_console(parsed, store):
                     rows = cq.ask(store, spec.name, **spec.params(context))
                     same_table(parsed, f'console-{index}-{spec.name}', rows)
                     total += 1
-    shown = " ".join(" ".join(parts) for parts in parsed.section_text.values())
-    assert shown.count("conversion = olive-grove-to-soilless-greenhouse") == 2 and shown.count("yearStart = 2017") == 2 and "aquifer = DG243" in shown and "W = <http" not in shown, "the parameters are not in words"
+    assert page.count("conversion = olive-grove-to-soilless-greenhouse") == page.count("yearStart = 2017") == page.count("aquifer = DG243") == 2 and "W = &lt;" not in page, "the parameters are not in words"
     assert total == 104
     print("  3. all 104 frozen query answers and visible cells equal direct cq.ask calls")
 
@@ -469,7 +468,7 @@ def main():
             assert 'value="fr"' in text and "plotly_click" in text and "Plotly.react" in text
             metadata = parsed.blocks["snapshot-metadata"]
             test_map_and_wells(parsed, metadata, store)
-            test_console(parsed, store)
+            test_console(parsed, store, text)
             test_explanations(parsed, store)
             test_case_studies(parsed)
             test_benchmark(parsed)

@@ -37,19 +37,20 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-29)
+## ▶ START HERE (session of 2026-12-29, second half)
 
-Follow `docs/final_plan.md` (status table current). Phase 3 has started. Nothing runs on Kaggle or on the laptop.
+Follow `docs/final_plan.md` (status table current). Phase 3: steps 7, 8, 9, 10 and 11 are done; step 12 waits for Assil's gold set.
 
-- **Step 7, first half done:** rules (plan v3 §9 item 19), tables, tests, `docs/results_zones.md`, map. Run order: `src.ingest.communes`, `ra2020_communes`, `protection_zones`, then
-  `src.dataset.functional_zones`, then `src.analysis.functional_zones_report`, all with `PFE_DATASET=v5 PFE_DATASET_DIR=data/processed/dataset_v5c`.
-- **Next: step 8** (where would less thirsty crops help aquifer X most). Write its rule first. Three effects per commune: less pumping, more rain recharge (lower K), less canal return flow (against,
-  alluvium only; a published return share is still to be found). Range for the groundwater share: BNPE's declared volumes against the groundwater plan's estimate of 2010 (33.1 Mm³ of farm pumping).
-- **Then step 11** (the farm census is downloaded; restriction days are in `data/interim/vigieau_communes_66.parquet`), **then one graph release** with the terms of steps 7, 8 and 11
-  (ontology 0.15.0). Archive the current release first: the frozen model's exports are bound to it.
-- **Still true from 2026-12-27:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time.
+- **Graph release 0.15.0 (steps 7, 8, 11):** rebuild started 2026-12-29 12:29 with `results/_kg_rebuild_2026-12-29/run.sh`; its log is `steps.log` in the same folder ("ALL DONE" at the end). The release behind
+  the frozen model is kept in `data/processed/kg/archive_v5_release_2026-12-26/`. If it was interrupted, run the same script again. Then `tests.test_zones_kg`, the graph tests one at a time, and compare
+  `export_v5_*/edges_D.parquet` with the archive (the links must not move).
+- **Dashboard:** CQ16 is now active and CQ17, CQ18 are new (`src/dashboard/cq_cards.py`); run `tests.test_dashboard`, rebuild the offline page (`python -m src.dashboard.offline`), run `tests.test_dashboard_offline`.
+- **Warning sheet:** `docs/warning_sheet/README.md`. **After 14 March 2027:** new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file must never be written again.
+- **Gate 3:** `docs/gate3_checklist.md`. Open points: the subject's olive-grove-to-greenhouse example, drip irrigation, the AGROVOC gold set.
+- **Then Phase 4:** all tests from a clean copy, tag, regenerate every number and figure, the paper.
+- **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time.
 - **Waiting for Assil:** a GPU; the offline dashboard; the AGROVOC gold set; the defence date.
-- **Git:** local commits since `4f08756` and the tag `final-model-frozen` are not pushed.
+- **Git:** pushed and merged on his word up to `dfdda3e` (2026-12-29). Later commits are local. The warning forecast (`4db3212`) gets its public date only when it is pushed.
 
 ## Session of 2026-12-27 (superseded)
 

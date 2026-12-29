@@ -393,6 +393,13 @@ and a `LandCoverClass` elsewhere. The graph states what covers the ground, never
 shares and coefficients into the K(t) and F that a model may use (`src/kg/landcover.py`, `src/kg/export.py`). The versions between
 0.5.0 and 0.14.0 are described in the header of `ontology/lulcw.ttl`.
 
+Version 0.15.0 (2026-12-29, analysis plan v3 §9 items 19 to 21): the subject's functional zones. `PriorityRechargeZone`, `IntensiveAbstractionZone`, `AgriculturalDrainageZone` and
+`CompetingUseZone` are **defined** classes: each is equivalent to "has a zone assessment whose role is …", so a reasoner infers the membership from the assessment (checked with HermiT). The SHACL-AF rules of
+orders 80 to 82 write the assessments, because OWL can neither add volumes nor compare them with a recharge: OWL says what a zone is, the rules say which places are one, with a confidence and the
+estimates they read. `AgriculturalDrainageZone` has no member and `AgriculturalDrainage` carries the reason (`unknownReason`); a shape refuses a member without a map as its source. `FarmSignAssessment` (order 83) leaves
+`signPresent` out when the census figure is secret: absent means unknown. `RegionalCropScenario` and `RegionalCropResult` hold the crop results by commune and groundwater body; they are apart from
+`CropChangeScenario`, whose results come from the head model at one well. Facts: `src/kg/zones.py`; tests: `tests/test_zones_kg.py`.
+
 ## 8. Instances: the knowledge graph (task 12.5, 2026-10-24)
 
 `src/kg/build_kg.py` writes `data/processed/kg/lulcw_kg_<dataset>.ttl` from the source

@@ -136,6 +136,8 @@ the data contract; historical v3 findings remain in the linked step notes.
 | CQ14 | What is known separately about cover, confinement and pressure conditions at W? | F C E V | SHOULD | Stack/level data available; local confinement evidence incomplete |
 | CQ15 | Which parcel-seasons satisfy a documented probable-irrigation rule, with what validation and water-source evidence? | F E S V | MUST | Satellite observations/rule/evaluation to build |
 | CQ16 | Under an explicit crop-change scenario, where are modelled effects on U greatest and most robust? | E S V | COULD | Scenario assumptions, supply links and trained model missing |
+| CQ17 | Which places have a functional role for water (priority recharge, intensive abstraction, agricultural drainage, competing uses), with what confidence and on what figures? | F E R V | SHOULD | Built 2026-12-29 (ontology 0.15.0); drainage answers "unknown": no map of drained fields |
+| CQ18 | Which published signs make the farms of commune C fragile when water is short, and do two uses compete there? | F E V | COULD | Built 2026-12-29 from the farm census of 2020 |
 
 ## 4. Detailed requirements
 
@@ -667,6 +669,38 @@ flow affecting U, and how do their modelled head responses rank under stated ass
   model execution/result and comparison; scenario facts remain distinct from observed
   facts and cannot feed training as observations.
 
+**Added 2026-12-29: the question by commune** (`cq16_where`; the subject's own example for the dashboard: "les zones où une transition vers des cultures moins exigeantes en eau aurait
+l'impact le plus fort sur la recharge de la nappe X"). For groundwater body X, the communes in order of the water it would keep in an average year if one tenth of the irrigated land turned
+to vines without irrigation, each with its lowest and highest value over the stated assumptions, "gain", "loss" or "depends", and whether it is a first choice under every way of placing the farm
+pumping. It comes from a soil-water balance and official volumes (`docs/results_crop_change.md`), not from the head model, so it answers without the evidence chain the question above needs. The
+assumptions are returned with every row.
+
+### CQ17 — Functional water-use zones
+
+**Question.** Which places (1 km squares or communes) have a functional role for water, with what confidence, and on what figures?
+
+- **Inputs:** the role (priority recharge, intensive abstraction, agricultural drainage, competing uses), optionally a confidence level or a place.
+- **Outputs:** place, role, confidence, the aquifer of a square, recharge by rain, the groundwater declared by a commune, the rule and the estimates it read. `cq17_status` gives the limits
+  of the answer.
+- **Meaning:** the classes are defined by axioms (a place is a zone when an assessment gives it that role) and the assessments are derived by SHACL-AF rules of orders 80 to 82 from
+  stored estimates. A place that is not returned is not shown to have the role; it is never evidence that it has none.
+- **Evidence/readiness:** soil-water balance under three soils, declared volumes 2020 to 2024 (`docs/results_zones.md`). Drainage has no source: the class exists, stays empty, and the answer
+  is "unknown" with the reason. Never "supported": undeclared wells and recharge by rivers and canals are not counted.
+- **Acceptance:** the graph gives the same places and confidence levels as the pandas rules; HermiT infers the same memberships from the assessments alone; a drainage zone without a map as its source is rejected;
+  an aquifer with too few squares gets no zone.
+- **Ontology needs / dependencies:** `FunctionalZone` and its four subclasses, `ZoneAssessment`, `RainRechargeBalance`, `RechargeThreshold`, `AreaAbstractionMean`.
+
+### CQ18 — Farms of a commune when water is short
+
+**Question.** Which published signs make the farms of commune C fragile when water is short, and do drinking water and farming compete for its groundwater?
+
+- **Inputs:** a commune.
+- **Outputs:** three signs, each yes, no or unknown, with the census figure behind it (small farms, dependence on irrigation, ageing managers), the number of farms, and the confidence of competing uses.
+- **Meaning:** averages of a commune, never one farm. The signs are read one by one and never added into a score. A figure under statistical secrecy gives "unknown", never "no".
+- **Evidence/readiness:** agricultural census of 2020 by commune (`docs/results_farms_and_uses.md`). Nothing on incomes, debts or rights to water: this is a small, descriptive part of "social vulnerability".
+- **Acceptance:** limits tested on both sides; a secret figure gives "unknown"; fewer than ten farms gives no sign.
+- **Ontology needs / dependencies:** `FarmCensusRecord`, `FarmSign`, `FarmSignAssessment`, `CompetingUseZone` (CQ17).
+
 ## 5. Coverage of the ontology and research objectives
 
 These are conceptual modules, not a commitment to one file or class per row.
@@ -682,6 +716,7 @@ requirements; the design is not limited to reusing the present table structure.
 | Processes and constraints | 4–8, 14 | Supported mechanisms and explicit assumptions vs universal causal axioms; RQ2 / SO3 |
 | Remote-sensing enrichment | 15 | Observations vs heuristic inference vs independent validation; SO2 |
 | Results and explanations | 8–10, 12, 13 | Model contribution vs real-world cause; SGI vs legal restriction; RQ3/RQ4 / SO4 |
+| Functional zones, farms and uses | 9, 12, 17, 18 | Estimated role vs official zoning; published sign vs judgement on people; two uses on one resource vs conflict |
 | Scenario and dashboard | 9, 10, 12, 16 | Observed, inferred and hypothetical results; missing-evidence reporting; SO5 |
 | Provenance and transfer | All | Versioned source/method/alignment assertions; reviewed literature rules in CQ8; reusable core with site-specific codes/rules |
 

@@ -42,7 +42,7 @@ log RMSE ratio, below 0 favours the first arm):
 | 6.2 Baselines | v4 | v5c for LightGBM, Pastas and LSTM; v5 for the GPU models, labelled; Chronos-2 as the forecasting reference | `docs/results_baselines_v5c.md`, `docs/results_baselines_v5.md`, `docs/results_forecast_v5.md` |
 | 6.3 Knowledge as facts and as structure | empty | final arms, left-out wells, control graphs (v5), black box | `docs/results_final_arms_v5c.md`, `docs/results_arms_v5.md` |
 | 6.4 Sign rules | empty | accuracy and wrong signs | `docs/results_final_arms_v5c.md`, `docs/rq2_signs_v5.md` |
-| 6.5 Explanations | empty | benchmark, one canal well, the river shortcut | `docs/xai_benchmark_v5.md`, `docs/case_studies_v5/`, `docs/r5_river_shortcut_v5.md` |
+| 6.5 Explanations | empty | benchmark, one canal well, the river shortcut; with the final model if §5 point 3 says so | `docs/xai_benchmark_v5.md`, `docs/case_studies_v5/`, `docs/r5_river_shortcut_v5.md` |
 | 6.6 Land use | not planned | land cover: kept, no gain; one paragraph on "less thirsty crops" if §5 point 2 says so | `docs/results_land_cover_v5c.md`, `docs/results_crop_change.md` |
 | 6.7 Unseen weeks, first round | empty | the 4 weeks; round 1's results in brief | `docs/results_post_freeze.md`, `docs/results_arms_v4.md`, `docs/results_v4_v5.md` |
 | 7 Discussion | empty | the ontology against plain tables (same links by test); what pumping data can and cannot show; one aquifer, short recovery, no farm pumping in the main links; reuse elsewhere | this file |
@@ -70,12 +70,16 @@ The files in `paper/tables/` and the two old figures are still those of the firs
    findings: no gain in accuracy, sign rules at no cost). Alternative: round 1 as the main result and the rest as a revision. It is closer to a pre-registered study, but it presents an older model on data we know to be faulty.
 2. **What stays in the thesis only.** Recommendation: the matching of crop names, the text extraction, the dashboard, the warning sheets, the zone maps, the farms, the nitrates and the greenhouse go to the thesis. The paper keeps one paragraph on what the graph can answer beyond the model.
    Alternative: "where would less thirsty crops help" gets its own results section, which brings the paper closer to the subject and makes it longer.
-3. **The journal's rules.** Its page refuses scripts (tried on 2026-12-29). Assil opens the Guide for Authors of *Environmental Modelling & Software* in the browser and gives the limits on length, abstract and highlights. Nothing is assumed here.
-4. **Front matter.** The supervisors' names and affiliations, the corresponding author, and the SAVE Water / PRIMA grant number (`paper/main.tex`, marked TODO).
+3. **Which model do the explanations explain?** (found on 2026-12-29) The case studies and the explanation benchmark were made with the second round's model (`p5_M2_D_r1`, data before the correction). The paper would present the final one (`p5_H_D_cover_r1`). Their
+   rule asks that a statement holds under three ways of spreading the pumping over the year, and the final model was fitted with the first one only. Recommendation: fit the final model under the two others on Kaggle (2 runs of 10 seeds, same settings, no choice to make),
+   then repeat the case studies and the benchmark with the windows, wells and rules already fixed, and report both. Alternatives: repeat them with the first way only and say so in every statement (no fitting, on the laptop); or keep the old ones, labelled.
+   "One last model round, then no more models" is a rule Assil approved, so the two fits need his word.
+4. **The journal's rules.** Its page refuses scripts (tried on 2026-12-29). Assil opens the Guide for Authors of *Environmental Modelling & Software* in the browser and gives the limits on length, abstract and highlights. Nothing is assumed here.
+5. **Front matter.** The supervisors' names and affiliations, the corresponding author, and the SAVE Water / PRIMA grant number (`paper/main.tex`, marked TODO).
 
 ## 6. Order
 
-1. Assil's answers to §5 points 1 and 2.
+1. Assil's answers to §5 points 1 to 3.
 2. The tools of §4, each checked against its source table.
 3. Text of §2 to §6; then §1, §7, §8 and the abstract.
 4. A full read-through against the tagged version, every number from a script.

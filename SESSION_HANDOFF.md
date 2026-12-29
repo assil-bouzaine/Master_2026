@@ -47,11 +47,11 @@ Follow `docs/final_plan.md` (status table current).
 - **Phase 4, step 13, in this order:** (1) `bash scripts/clean_copy_tests.sh FOLDER` (every test from a clean copy of the last commit, two lanes, about 45 minutes; records in `results/_tests/`); (2) `scripts/regenerate_reports.py` (every final report again, against the
   committed one; logs in `results/_regenerate/`); (3) the tag `thesis-technical-freeze`, only on a commit whose tests all pass.
 - **Step 14, the paper:** plan with the final numbers in `docs/paper_v5_plan.md`. The tables of the data and of the graph, the periods and study-area figures now read the final data; two new figures exist (`paper/tools/fig_twin_v2.py`, `fig_contrasts.py`). The text still describes the
-  first round. It moves after Assil's answers to §5 points 1 and 2.
+  first round. It moves after Assil's answers to §5 points 1 to 3.
 - **After the next push:** run the pitfall scan (`python -m src.kg.oops_scan`): it sends the ontology to a public service, so version 0.16.0 must be public first.
 - **Warning sheets:** `docs/warning_sheet/README.md`. After 14 March 2027: new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file is never written again.
 - **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time; no fits on the laptop.
-- **Waiting for Assil:** the two questions on the paper (`docs/paper_v5_plan.md` §5) and the journal's page of rules (it refuses scripts); a licence for the code (the ontology has one); the review of the new AGROVOC rows in `ontology/alignments/ledger.csv`; a GPU; the defence date; opening `reports/dashboard_offline/index.html` with the network off.
+- **Waiting for Assil:** the three questions on the paper (`docs/paper_v5_plan.md` §5, points 1 to 3) and the journal's page of rules (it refuses scripts); a licence for the code (the ontology has one); the review of the new AGROVOC rows in `ontology/alignments/ledger.csv`; a GPU; the defence date; opening `reports/dashboard_offline/index.html` with the network off.
 - **Git:** pushed and merged on his word up to `692270c` (2026-12-29, 15:33 UTC). Later commits are local.
 
 ## First session of 2026-12-29 (superseded)

@@ -518,7 +518,14 @@ def test_restrictions(store, wells):
     st = pd.read_parquet(RAW / "hubeau" / "stations_66.parquet",
                          columns=["code_bss", "code_commune_insee"]).set_index("code_bss")
     want_coms = set(st.loc[wells["code_bss"], "code_commune_insee"].dropna().astype(str).str.strip())
-    assert set(areas["code"]) == want_coms, (len(areas), len(want_coms))
+    # Since ontology 0.15.0 the graph also holds the communes of the functional zones. Only the wells' communes are in the VigiEau release: elsewhere
+    # an absent restriction period says nothing, and must not read as "no restriction".
+    from src.kg.zones import tables
+    assert set(areas["code"]) == want_coms | set(tables()[4].index), (len(areas), len(want_coms))
+    covered = rows(store, """SELECT ?code WHERE {
+        ?c a lulcw:AdministrativeArea ; lulcw:inseeCommuneCode ?code ; lulcw:inRelease <release/vigieau-communes-66> }""")
+    restricted = rows(store, "SELECT DISTINCT ?code WHERE { ?p lulcw:restrictedArea/lulcw:inseeCommuneCode ?code }")
+    assert set(covered["code"]) == want_coms and set(restricted["code"]) <= want_coms, (len(covered), len(restricted))
     linked = rows(store, """SELECT ?bss ?code WHERE {
         ?w a lulcw:Piezometer ; lulcw:bssCode ?bss ; lulcw:inAdministrativeArea/lulcw:inseeCommuneCode ?code }""")
     assert len(linked) == len(wells) and set(linked["bss"]) == set(wells["code_bss"])

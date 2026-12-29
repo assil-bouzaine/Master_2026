@@ -125,12 +125,12 @@ def test_context(store):
 
 
 def test_registry(store):
-    """Time all 40 active queries twice; only the second run decides latency."""
+    """Time all 45 active queries twice; only the second run decides latency."""
     catalogue = (ROOT / "docs" / "competency_questions.md").read_text()
     questions = {int(line.split("|")[1].strip()[2:]): line.split("|")[2].strip()
                  for line in catalogue.splitlines() if line.startswith("| CQ")}
-    assert [card.number for card in cq_cards.CARDS] == list(range(1, 17))
-    assert {q.name for card in cq_cards.CARDS for q in card.queries} == {f.stem for f in cq.CQ.glob("*.rq")}
+    assert [card.number for card in cq_cards.CARDS] == list(range(1, 19))
+    assert {q.name for card in cq_cards.CARDS for q in card.files} == {f.stem for f in cq.CQ.glob("*.rq")}
     for card in cq_cards.CARDS:
         assert card.en == questions[card.number], card.number
         assert card.fr and card.fr_note == "translation by the worker, to review"
@@ -146,8 +146,10 @@ def test_registry(store):
                "periodEnd": cq_cards.date_term(date(2023, 9, 30))}
     for kind in ("outcrop_zone", "reach_zone", "crop_zone"):
         context[kind] = choices[kind][data.DEFAULT_WELL]
+    assert set(choices["aquifer"]) == {"DG243", "DG351"} and len(choices["kind"]) == 4 and len(choices["commune"]) == 83
+    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][data.DEFAULT_WELL])
     expected_names = {q.name for card in cq_cards.CARDS if card.active for q in card.queries}
-    assert len(expected_names) == 40
+    assert len(expected_names) == 45
     runs = []
     for run in (1, 2):
         timings = []
@@ -168,9 +170,9 @@ def test_registry(store):
     assert not slow, f"Second-run memory queries must be < 1000 ms: {slow}"
     with patch.object(cq, "ask", side_effect=AssertionError("inactive card ran a query")):
         assert cq_cards.run_card(store, cq_cards.CARDS[9], {}) == []
-        assert cq_cards.run_card(store, cq_cards.CARDS[15], {}) == []
-    print("  4. all 16 registry titles/files match catalogue; 40 active memory queries pass twice; "
-          "second run < 1 s; CQ10/CQ16 run nothing")
+    assert [q.name for q in cq_cards.CARDS[15].waiting] == ["cq16_scenario", "cq16_status"] and [q.name for q in cq_cards.CARDS[15].queries] == ["cq16_where"]
+    print("  4. all 18 registry titles/files match catalogue; 45 active memory queries pass twice; "
+          "second run < 1 s; CQ10 and the two scenario queries of CQ16 run nothing")
 
 
 def assert_clean(app):
@@ -297,7 +299,7 @@ def test_console(store):
         badges = [m.value for m in app.tabs[2].markdown if "-badge[Status:" in m.value]
         assert badges == expected_badges
     assert "run_cq10" not in [button.key for button in app.button]
-    assert "run_cq16" not in [button.key for button in app.button]
+    assert {"run_cq16", "run_cq17", "run_cq18"} <= {button.key for button in app.button}
     assert sum("fixtures only" in info.value for info in app.info) == 2
     # Changing an input hides answers to the previous input; reruns don't requery.
     with patch.object(cq, "ask", side_effect=AssertionError("unexpected query during rerun")):
@@ -319,6 +321,35 @@ def test_console(store):
     print("  6. console AppTest: CQ1/2/8/14 displayed tables = direct cq.ask; coloured statuses and ms; "
           "inactive cards, stale answers and query failure checked")
     print(f"     slowest console oracle: {longest[1]} {longest[0]:.1f} ms")
+
+
+def test_answer_maps(store):
+    """'Montrez-moi les zones': the CQ16 and CQ17 answers drawn on a map, place by place as the query gives them."""
+    import src.dashboard.app as page
+    app = AppTest.from_file(str(APP), default_timeout=40).run()
+
+    def polygons():
+        decks = [json.loads(d.proto.json) for d in app.tabs[2].get("deck_gl_json_chart")]
+        return decks[-1]["layers"][0]["data"]
+    app.button(key="run_cq16").click().run()
+    assert_clean(app)
+    rows = cq.ask(store, "cq16_where", aquifer=cq_cards.graph_choices(store)["aquifer"]["DG243"])
+    drawn = {p["key"]: p for p in polygons()}
+    assert set(drawn) == {cq.local(r["commune"]) for r in rows}
+    assert {k for k, p in drawn.items() if p["first"]} == {cq.local(r["commune"]) for r in rows if r["robustFirstChoice"]}
+    for r in rows:
+        gain = r["waterGainM3Yr"]
+        assert drawn[cq.local(r["commune"])]["color"] == (data.GREY if gain <= 0 else page.BLUES[sum(gain > s for s in page.GAIN_STEPS)])
+    app.button(key="run_cq17").click().run()
+    zones = {p["key"] for p in polygons()}
+    assert zones == {cq.local(r["place"]) for r in cq.ask(store, "cq17_zones", kind=cq_cards.graph_choices(store)["kind"]["IntensiveAbstraction"])}
+    n_maps = len(app.tabs[2].get("deck_gl_json_chart"))
+    app.selectbox(key="cq17_kind").set_value("AgriculturalDrainage").run()
+    app.button(key="run_cq17").click().run()
+    assert_clean(app)
+    assert len(app.tabs[2].get("deck_gl_json_chart")) == n_maps - 1, "no zone, no map"
+    assert any("No public map" in str(t.value.to_dict()) for t in app.tabs[2].dataframe), "the reason of the empty class is shown"
+    print(f"  6b. answer maps: {len(drawn)} communes for the Pliocene with their first choices, {len(zones)} intensive abstraction zones, none for drainage")
 
 
 def test_explanation_runs():
@@ -994,6 +1025,7 @@ def main():
         test_registry(store)
         test_app_sites_languages()
         test_console(store)
+        test_answer_maps(store)
         test_explanation_runs()
         test_explanation_window_guard()
         test_explanations(store, disk_store)

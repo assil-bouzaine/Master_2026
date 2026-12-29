@@ -1,4 +1,4 @@
-"""The sixteen query cards and their bindings (v5 plan R6.1, SO5).
+"""The eighteen query cards and their bindings (v5 plan R6.1, SO5; CQ16 by commune, CQ17 and CQ18 since ontology 0.15.0).
 
 English questions are verbatim from docs/competency_questions.md §3. French
 questions are translations by the worker, to review. Query parameters follow
@@ -16,6 +16,8 @@ from src.dashboard.data import UNIT_QUERY, WELL_QUERY
 
 
 FRENCH_REVIEW = "translation by the worker, to review"
+LULCW = "https://w3id.org/lulcw#"
+AQUIFER_NAMES = {"DG243": "Pliocene, DG243", "DG351": "Quaternary, DG351"}
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,12 @@ class Card:
     queries: tuple
     active: bool = True
     fr_note: str = FRENCH_REVIEW
+    # Queries whose facts are not in the release: listed with the card, never run in the console.
+    waiting: tuple = ()
+
+    @property
+    def files(self):
+        return self.queries + self.waiting
 
     @property
     def parameters(self):
@@ -101,7 +109,13 @@ CARDS = (
           query("cq15_supply_context", zone="crop_zone"), query("cq15_status", "year", zone="crop_zone"))),
     Card(16, "Under an explicit crop-change scenario, where are modelled effects on U greatest and most robust?",
          "Dans un scénario explicite de changement de culture, où les effets simulés sur U sont-ils les plus grands et les plus robustes ?",
-         (query("cq16_scenario", "scenario"), query("cq16_status", "scenario")), active=False),
+         (query("cq16_where", "aquifer"),), waiting=(query("cq16_scenario", "scenario"), query("cq16_status", "scenario"))),
+    Card(17, "Which places have a functional role for water (priority recharge, intensive abstraction, agricultural drainage, competing uses), with what confidence and on what figures?",
+         "Quels lieux ont un rôle fonctionnel pour l’eau (recharge prioritaire, abstraction intensive, drainage agricole, usages concurrents), avec quelle confiance et sur quels chiffres ?",
+         (query("cq17_zones", "kind"), query("cq17_status", "kind"))),
+    Card(18, "Which published signs make the farms of commune C fragile when water is short, and do two uses compete there?",
+         "Quels signes publiés rendent les exploitations de la commune C fragiles quand l’eau manque, et deux usages y sont-ils concurrents ?",
+         (query("cq18_farms", "commune"), query("cq18_status", "commune"))),
 )
 
 
@@ -125,6 +139,11 @@ def graph_choices(store):
     choices["pair"] = cq.iris(store, 'SELECT ?label ?pair WHERE { ?pair a lulcw:WellPair ; '
         'lulcw:shallowWell/lulcw:bssCode ?s ; lulcw:deepWell/lulcw:bssCode ?d . '
         'BIND (CONCAT(?s, " / ", ?d) AS ?label) }')
+    choices["aquifer"] = cq.iris(store, 'SELECT DISTINCT ?k ?b WHERE { ?r lulcw:resultAquifer ?b . BIND (STRAFTER(STR(?b), "/groundwater-body/") AS ?k) }')
+    choices["kind"] = {name: ox.NamedNode(LULCW + name) for name in ("IntensiveAbstraction", "PriorityRecharge", "CompetingUses", "AgriculturalDrainage")}
+    choices["commune"] = cq.iris(store, 'SELECT DISTINCT ?n ?c WHERE { ?r a lulcw:FarmCensusRecord ; <http://www.w3.org/ns/sosa/hasFeatureOfInterest> ?c . '
+                                 '?c <http://www.w3.org/2000/01/rdf-schema#label> ?n }')
+    choices["well_commune"] = cq.iris(store, "SELECT ?w ?c WHERE { ?p lulcw:bssCode ?w ; lulcw:inAdministrativeArea ?c }")
     return choices
 
 

@@ -35,6 +35,8 @@ from src.kg.build_kg import git_version
 DEFAULT_OUT = ROOT / "reports/dashboard_offline/index.html"
 CASE_STUDIES_DIR = ROOT / "docs/case_studies_v5"
 BENCHMARK_MD = ROOT / "docs/xai_benchmark_v5.md"
+OUTPUTS = tuple((ROOT / "docs" / f"results_{report}.md", ROOT / "reports" / "figures" / f"{figure}.png")
+                for report, figure in (("zones", "functional_zones"), ("crop_change", "crop_change"), ("farms_and_uses", "farms_and_uses")))
 CONSOLE_WELLS = (data.DEFAULT_WELL, "10906X0039/C2-1")
 # Main model on the pre-registered windows (plan v3 §9 item 7): each flagship
 # well against the average year and against its pre-registered reference window.
@@ -124,6 +126,7 @@ def default_context(store, choices, code):
                "periodEnd": cq_cards.date_term(date(2023, 9, 30)),
                "yearStart": 2017, "yearEnd": 2025}
     context.update({key: choices[key][code] for key in ("outcrop_zone", "reach_zone", "crop_zone")})
+    context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code])
     return context
 
 
@@ -481,6 +484,17 @@ def benchmark_html(benchmark_md=BENCHMARK_MD):
     return "".join(parts)
 
 
+def outputs_html(outputs=OUTPUTS):
+    """The zone, crop and farm reports, as they are in docs/, each under its figure."""
+    parts = ['<section id="outputs"><h2>' + bilingual("Zones, crops and farms", "Zones, cultures et exploitations") + '</h2>',
+             '<p data-lang="fr">' + escape("Les trois rapports ci-dessous sont rendus tels quels depuis docs/ (en anglais).") + '</p>']
+    for path, figure in outputs:
+        text = path.read_text(encoding="utf-8")
+        title = next(line.lstrip("# ") for line in text.splitlines() if line.startswith("# "))
+        parts.append(f'<details><summary>{escape(title)}</summary>' + render_markdown(f"![{title}]({figure})\n\n" + text, base_dir=path.parent) + '</details>')
+    return "".join(parts) + '</section>'
+
+
 def newest_input_timestamp(manifest, case_dir=CASE_STUDIES_DIR, benchmark_md=BENCHMARK_MD):
     """Return a deterministic UTC timestamp from the newest snapshot input file."""
     paths = [DATASET_DIR / "wells.parquet", DATASET_DIR / "heads_weekly.parquet",
@@ -497,7 +511,7 @@ def newest_input_timestamp(manifest, case_dir=CASE_STUDIES_DIR, benchmark_md=BEN
             paths.append(Path(case_dir) / item["file_en"])
             paths.append(Path(case_dir) / item["file_fr"])
     paths.extend((ROOT / "reports/figures/r5_randomisation_v5.png",
-                  ROOT / "reports/figures/r5_deletion_v5.png"))
+                  ROOT / "reports/figures/r5_deletion_v5.png", *(path for pair in OUTPUTS for path in pair)))
     mtimes = [int(path.stat().st_mtime) for path in paths if path.is_file()]
     return datetime.fromtimestamp(max(mtimes), tz=timezone.utc).isoformat(timespec="seconds")
 
@@ -586,7 +600,8 @@ def build_offline(out=DEFAULT_OUT, store=None, built_at=None):
              + '</a><a href="#console">' + bilingual("Frozen queries", "Requêtes figées") + '</a><a href="#explanations">'
              + bilingual("Frozen explanations", "Explications figées") + '</a><a href="#case-studies">'
              + bilingual("Case studies (R5)", "Études de cas (R5)") + '</a><a href="#benchmark">'
-             + bilingual("Explanation benchmark (R5.3)", "Banc d’essai des explications (R5.3)") + '</a></nav>',
+             + bilingual("Explanation benchmark (R5.3)", "Banc d’essai des explications (R5.3)") + '</a><a href="#outputs">'
+             + bilingual("Zones, crops and farms", "Zones, cultures et exploitations") + '</a></nav>',
              '</header><main>',
              '<section id="map"><h2>' + label("map_title") + '</h2>',
              '<p>' + bilingual("65 wells; click a core well to open its section. Grey outlines are mapped surface units.",
@@ -624,6 +639,7 @@ def build_offline(out=DEFAULT_OUT, store=None, built_at=None):
     parts.append('</section>')
     parts.append(case_section)
     parts.append(benchmark_section)
+    parts.append(outputs_html())
     parts.append('</main><footer>')
     for key in ("source_text", "translation", "manouba_info"):
         parts.append('<p>' + label(key) + '</p>')

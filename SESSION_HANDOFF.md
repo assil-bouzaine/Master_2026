@@ -37,20 +37,25 @@ worker and Colab parts of the rules below.
 
 ---
 
-## ▶ START HERE (session of 2026-12-29, second half)
+## ▶ START HERE (session of 2026-12-29, stopped at Assil's request: "after u finish this update everything then stop")
 
-Follow `docs/final_plan.md` (status table current). Phase 3: steps 7, 8, 9, 10 and 11 are done; step 12 waits for Assil's gold set.
+Follow `docs/final_plan.md` (status table current). Phase 3: steps 7 to 11 are done. Nothing runs on Kaggle or on the laptop.
 
-- **Graph release 0.15.0 (steps 7, 8, 11):** rebuild started 2026-12-29 12:29 with `results/_kg_rebuild_2026-12-29/run.sh`; its log is `steps.log` in the same folder ("ALL DONE" at the end). The release behind
-  the frozen model is kept in `data/processed/kg/archive_v5_release_2026-12-26/`. If it was interrupted, run the same script again. Then `tests.test_zones_kg`, the graph tests one at a time, and compare
-  `export_v5_*/edges_D.parquet` with the archive (the links must not move).
-- **Dashboard:** CQ16 is now active and CQ17, CQ18 are new (`src/dashboard/cq_cards.py`); run `tests.test_dashboard`, rebuild the offline page (`python -m src.dashboard.offline`), run `tests.test_dashboard_offline`.
-- **Warning sheet:** `docs/warning_sheet/README.md`. **After 14 March 2027:** new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file must never be written again.
-- **Gate 3:** `docs/gate3_checklist.md`. Open points: the subject's olive-grove-to-greenhouse example, drip irrigation, the AGROVOC gold set.
-- **Then Phase 4:** all tests from a clean copy, tag, regenerate every number and figure, the paper.
-- **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time.
-- **Waiting for Assil:** a GPU; the offline dashboard; the AGROVOC gold set; the defence date.
-- **Git:** pushed and merged on his word up to `dfdda3e` (2026-12-29). Later commits are local. The warning forecast (`4db3212`) gets its public date only when it is pushed.
+**First, ask Assil (Gate 3, `docs/gate3_checklist.md`):**
+1. The subject's own example, the olive grove that becomes an intensive greenhouse, was never treated. Small version (greenhouses from BD TOPO, water balance, farm census, published nitrogen doses, one ontology class; needs a graph release) or
+   a written limit? Drip irrigation could go in the same release.
+2. May the local commits be pushed? The forecast of the warning sheets (`4db3212`) gets its public date only then.
+3. His AGROVOC gold set (step 12).
+
+**After his answer:** close Gate 3, then Phase 4: every test from a clean copy (`scripts/run_tests.py`, about 45 minutes), tag, regenerate every number and figure, the paper.
+
+- **Graph:** release of 2026-12-29 (ontology 0.15.0), no violation. The frozen model's links did not move (75 tables compared with `data/processed/kg/archive_v5_release_2026-12-26/`, largest difference 3e-16). Logs in
+  `results/_kg_rebuild_2026-12-29/`.
+- **After a push:** run the pitfall scan (`python -m src.kg.oops_scan`). It sends the ontology to a public service, so it waits until version 0.15.0 is public. The last scan is of 2026-12-03.
+- **Warning sheets:** `docs/warning_sheet/README.md`. **After 14 March 2027:** new pull, then `python -m src.explain.warning_forecast check`, once. The forecast file is never written again.
+- **Still true:** the frozen model does not change; second check on unseen weeks in spring 2027; at most two test lanes, graph-heavy modules one at a time; no fits on the laptop.
+- **Waiting for Assil:** the three questions above; a GPU; the defence date; opening `reports/dashboard_offline/index.html` with the network off.
+- **Git:** pushed and merged on his word up to `dfdda3e` (2026-12-29). Later commits are local.
 
 ## Session of 2026-12-27 (superseded)
 

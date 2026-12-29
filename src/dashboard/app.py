@@ -59,6 +59,12 @@ TEXT = {
         "error": "Query failed", "graph_error": "The validated graph could not be opened",
         "fixtures": "No real data yet: fixtures only; this card runs nothing and needs the R4/R5 model runs.",
         "no_status": "CQ12 has no status query in tests/cq/; no answer status is inferred.",
+        "aquifer": "Aquifer X", "kind": "Role for water", "commune_pick": "Commune C",
+        "confidence_levels": {"Confident": "confident", "Probable": "probable", "Possible": "possible"},
+        "map_note_16": "Darker blue: more water kept in an average year (limits 10,000, 30,000 and 60,000 m³). Grey: none, or a loss. Black outline: a first choice whatever the assumption. Point at a commune for its rank, mean and range.",
+        "map_note_17": "Darker blue: more confidence. A place without colour is not shown to have the role; it is never evidence that it has none.",
+        "kinds": {"IntensiveAbstraction": "Intensive abstraction", "PriorityRecharge": "Priority recharge", "CompetingUses": "Competing uses", "AgriculturalDrainage": "Agricultural drainage"},
+        "not_advice": "Communes in order of the water aquifer X would keep if one tenth of the irrigated land turned to vines without irrigation (m³ a year). A description under the stated assumptions, not advice.",
         "extent": "Reporting extent: plain-box-margin (the real-data tests' facility selection).",
         "zones": "S uses the well's recorded search zone: 5 km for outcrops/rivers, 3 km for crops.",
         "date_error": "The end must be on or after the start.",
@@ -99,6 +105,12 @@ TEXT = {
         "error": "Échec de la requête", "graph_error": "Impossible d’ouvrir le graphe validé",
         "fixtures": "Pas encore de données réelles : cas de test uniquement ; cette carte n’exécute rien et nécessite les simulations R4/R5 du modèle.",
         "no_status": "CQ12 n’a pas de requête de statut dans tests/cq/ ; aucun statut de réponse n’est déduit.",
+        "aquifer": "Nappe X", "kind": "Rôle pour l’eau", "commune_pick": "Commune C",
+        "confidence_levels": {"Confident": "confiant", "Probable": "probable", "Possible": "possible"},
+        "map_note_16": "Bleu plus foncé : plus d’eau gardée dans une année moyenne (limites 10 000, 30 000 et 60 000 m³). Gris : rien, ou une perte. Contour noir : un premier choix quelle que soit l’hypothèse. Survolez une commune pour son rang, sa moyenne et sa fourchette.",
+        "map_note_17": "Bleu plus foncé : plus de confiance. Un lieu sans couleur n’est pas montré comme ayant ce rôle ; cela ne prouve jamais qu’il ne l’a pas.",
+        "kinds": {"IntensiveAbstraction": "Abstraction intensive", "PriorityRecharge": "Recharge prioritaire", "CompetingUses": "Usages concurrents", "AgriculturalDrainage": "Drainage agricole"},
+        "not_advice": "Communes dans l’ordre de l’eau que la nappe X garderait si un dixième des terres irriguées passait en vigne non irriguée (m³ par an). Une description sous les hypothèses indiquées, pas un conseil.",
         "extent": "Étendue des déclarations : plain-box-margin (sélection des ouvrages utilisée par les tests sur données réelles).",
         "zones": "S utilise la zone enregistrée du puits : 5 km pour les affleurements et rivières, 3 km pour les cultures.",
         "date_error": "La fin doit être égale ou postérieure au début.",
@@ -220,6 +232,48 @@ def map_tab(store, table, text):
         st.error(f"{text['error']}: {error}")
 
 
+GAIN_STEPS = (10_000, 30_000, 60_000)                    # m³ a year: the limits between the four blues of the CQ16 map
+BLUES = ([190, 214, 245], [116, 168, 230], [42, 110, 190], [13, 54, 107])
+CONFIDENCE_BLUE = {"Possible": BLUES[0], "Probable": BLUES[1], "Confident": BLUES[3]}
+
+
+@st.cache_data(show_spinner=False)
+def cached_shapes(kind):
+    return data.place_shapes(kind)
+
+
+def place_table(rows, text):
+    """The places of a CQ16 or CQ17 answer with their colour, outline and tooltip words; empty when nothing can be drawn."""
+    out = []
+    for r in rows:
+        if r.get("waterGainM3Yr") is not None:
+            gain = r["waterGainM3Yr"]
+            color = data.GREY if gain <= 0 else BLUES[sum(gain > step for step in GAIN_STEPS)]
+            words = f"{r['rank']}. {gain:,.0f} m³ ({r['lowM3Yr']:,.0f} / {r['highM3Yr']:,.0f})"
+            out.append({"key": cq.local(r["commune"]), "name": r["name"], "color": color, "first": bool(r["robustFirstChoice"]), "words": words})
+        elif r.get("confidence") and r.get("place"):
+            level = cq.local(r["confidence"])
+            words = text["confidence_levels"][level] + (f", {r['aquifer']}" if r.get("aquifer") else f", {r['pumpedM3Yr']:,.0f} / {r['rechargeM3Yr']:,.0f} m³")
+            out.append({"key": cq.local(r["place"]), "name": r["name"], "color": CONFIDENCE_BLUE[level], "first": False, "words": words})
+    return pd.DataFrame(out)
+
+
+def place_map(rows, text, note):
+    """The answer on a map: 'montrez-moi les zones'."""
+    places = place_table(rows, text)
+    if places.empty:
+        return
+    shapes = cached_shapes("square" if "_" in places["key"].iloc[0] else "commune").merge(places, on="key")
+    shapes["line"] = [[0, 0, 0] if first else [255, 255, 255] for first in shapes["first"]]
+    shapes["width"] = [3 if first else 1 for first in shapes["first"]]
+    st.pydeck_chart(pdk.Deck(
+        layers=[pdk.Layer("PolygonLayer", shapes, get_polygon="ring", get_fill_color="color", get_line_color="line", get_line_width="width", line_width_units="'pixels'",
+                          stroked=True, filled=True, opacity=0.75, pickable=True)],
+        initial_view_state=pdk.ViewState(latitude=42.68, longitude=2.87, zoom=9.3),
+        map_provider="carto", map_style=pdk.map_styles.LIGHT, tooltip={"html": "<b>{name}</b><br/>{words}"}))
+    st.caption(text[note])
+
+
 def query_results(answers, text):
     for answer in answers:
         st.markdown(f"**{answer['name']}**")
@@ -259,13 +313,15 @@ def queries_tab(store, table, text, language):
     for card in cq_cards.CARDS:
         question = card.fr if language == "fr" else card.en
         with st.expander(f"CQ{card.number} — {question}"):
-            st.caption(f"{text['files']}: " + ", ".join(f"tests/cq/{spec.name}.rq" for spec in card.queries))
+            st.caption(f"{text['files']}: " + ", ".join(f"tests/cq/{spec.name}.rq" for spec in card.files))
             st.caption(f"{text['parameters']}: " + ", ".join(
                 f"{spec.name}: " + (", ".join("?" + variable for variable, _ in spec.bindings) or "—")
                 for spec in card.queries))
             if not card.active:
                 st.info(text["fixtures"])
                 continue
+            if card.waiting:
+                st.info(f"{', '.join(spec.name for spec in card.waiting)}: {text['fixtures']}")
             params = dict(context)
             valid = True
             if card.number in (13, 14):
@@ -292,6 +348,19 @@ def queries_tab(store, table, text, language):
                 if last < first:
                     st.error(text["years_error"])
                     valid = False
+            if card.number == 16:
+                bodies = sorted(choices["aquifer"])
+                body = st.selectbox(text["aquifer"], bodies, format_func=lambda k: cq_cards.AQUIFER_NAMES.get(k, k), key="cq16_aquifer")
+                params["aquifer"] = choices["aquifer"][body]
+                st.caption(text["not_advice"])
+            if card.number == 17:
+                kind = st.selectbox(text["kind"], list(choices["kind"]), format_func=lambda k: text["kinds"][k], key="cq17_kind")
+                params["kind"] = choices["kind"][kind]
+            if card.number == 18:
+                towns = sorted(choices["commune"])
+                here = next((n for n, c in choices["commune"].items() if c == choices["well_commune"].get(code)), None)
+                town = st.selectbox(text["commune_pick"], towns, index=towns.index(here) if here in towns else 0, key=f"cq18_commune_{code}")
+                params["commune"] = choices["commune"][town]
             if card.number == 12:
                 st.caption(text["extent"])
                 st.info(text["no_status"])
@@ -304,8 +373,10 @@ def queries_tab(store, table, text, language):
             previous = st.session_state.get(result_key)
             if valid and previous and previous[0] == signature:
                 query_results(previous[1], text)
+                if card.number in (16, 17):
+                    place_map(previous[1][0]["rows"], text, f"map_note_{card.number}")
             with st.expander(text["sparql"]):
-                for spec in card.queries:
+                for spec in card.files:
                     st.caption(f"tests/cq/{spec.name}.rq")
                     st.code((cq.CQ / f"{spec.name}.rq").read_text(encoding="utf-8"), language="sparql")
 

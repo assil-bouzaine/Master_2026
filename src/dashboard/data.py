@@ -124,6 +124,16 @@ def well_context(store, code_bss):
     )}
 
 
+def place_shapes(kind):
+    """Outlines for drawing only, simplified to 80 m: rows (key, ring of [longitude, latitude]) for a 'commune' (INSEE code) or a 'square' (kilometre
+    code). The graph holds no commune outline, so the live map takes both from the tables the graph's facts were written from."""
+    import geopandas as gpd
+    path, key = {"commune": (ROOT / "data/raw/communes/communes_66_2020.parquet", "insee"), "square": (ROOT / "data/interim/functional_zones_squares.parquet", "square")}[kind]
+    t = gpd.read_parquet(path)[[key, "geometry"]].rename(columns={key: "key"})
+    t = t.set_geometry(t.geometry.simplify(80)).to_crs(4326).explode(index_parts=False)
+    return pd.DataFrame({"key": t["key"].to_numpy(), "ring": [[[round(x, 5), round(y, 5)] for x, y, *_ in g.exterior.coords] for g in t.geometry]})
+
+
 def display_table(rows):
     """Shorten IRIs for display, leaving literal strings and numbers intact."""
     table = rows.copy() if isinstance(rows, pd.DataFrame) else pd.DataFrame(rows)

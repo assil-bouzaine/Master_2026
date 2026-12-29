@@ -296,15 +296,16 @@ def test_console(parsed, store):
                    "periodStart": cq_cards.date_term(date(2023, 7, 1)),
                    "periodEnd": cq_cards.date_term(date(2023, 9, 30))}
         context.update({key: choices[key][code] for key in ("outcrop_zone", "reach_zone", "crop_zone")})
-        context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code])
+        context.update(aquifer=choices["aquifer"]["DG243"], kind=choices["kind"]["IntensiveAbstraction"], commune=choices["well_commune"][code],
+                       conversion=choices["conversion"]["soilless-greenhouse"])
         for card in cq_cards.CARDS:
             if card.active:
                 for spec in card.queries:
                     rows = cq.ask(store, spec.name, **spec.params(context))
                     same_table(parsed, f'console-{index}-{spec.name}', rows)
                     total += 1
-    assert total == 90
-    print("  3. all 90 frozen query answers and visible cells equal direct cq.ask calls")
+    assert total == 104
+    print("  3. all 104 frozen query answers and visible cells equal direct cq.ask calls")
 
 
 def test_explanations(parsed, store):

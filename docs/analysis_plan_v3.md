@@ -733,3 +733,21 @@ quartiles of the census indicators over the plain, and the restriction days per 
     - *Outcome* (2026-12-29, `docs/results_farms_and_uses.md`). Groundwater restricted at the median commune every year since 2016, at crisis level all through 2024. Eight communes with competing uses (1 confident, 3
       probable, 4 possible). No commune is known to have both small farms and half of its land irrigated. Fruit trees replaced by vines: −8,700 € of standard output per hectare, 1.5 € per m³ left in the
       pumped aquifer. The first figure coloured the communes by their number of signs, which this rule forbids; it was redrawn.
+
+Written on 2026-12-29 (Claude), before the forecast below is run:
+
+22. **One warning sheet, on a real forecast** (step 9 of `docs/final_plan.md`; the subject's "baisse critique du niveau de la nappe X dans Y mois", with its causes and what could be done). In French and in English.
+    - *Forecast.* Chronos-2 fine-tuned (`results/v5/chronos2_ft`, frozen on 2026-12-07, dataset v5) from the last complete week of the pull of 2026-12-27, the week ending **2026-12-20**, 12 weeks ahead: to
+      the week ending **2027-03-14**. Nobody knows the outcome yet. Nothing is trained or chosen on the new weeks.
+    - *Low level.* The mean of the forecast weeks that end in March 2027, ranked against the well's own Marches up to 2019 (SGI, as in every report): "low" is under the 20 % quantile. The interval
+      comes from the well's own past 12-week errors since 2020 (10 % and 90 % quantiles), not from the model's own uncertainty, which was never checked.
+    - *Bulletin.* The class of December (observed) and of March (forecast) for the 33 core wells.
+    - *The well of the sheet* is chosen by rule: among the Pliocene core wells forecast low in March, those the final model explains (validation NSE at least 0), the one with the lowest SGI; a tie goes to the well
+      farthest below its 20 % level, in standard deviations. If no Pliocene well qualifies, all core wells; if none is low, the sheet says that no warning is due.
+    - *Why.* The final model `p5_H_D_cover_r1`, 10 seeds, over the 12 weeks up to the issue date against an average year, with the existing rules that withhold unstable statements. It explains how the level came to be
+      where it is, not the future.
+    - *What could be done.* The final model run with (a) 15 % less drinking-water pumping within 5 km, (b) one tenth less farm pumping with the land cover of item 20, (c) for a well with a canal link, canal intakes 20 % higher. Each
+      effect after 12 weeks (the measure in force during the 12 weeks before the issue date) and once established (in force from the start of the record, mean of 2020 to 2024). With what the graph says about the place: who pumps, the management
+      unit and its official farm share, the restrictions in force. Not advice: the sheet says what the model answers.
+    - *Checked in spring,* once: after the week of 2027-03-14, the forecast of the 33 wells against the observed levels (error, against the persistence of the last anomaly; low levels caught and missed). The forecast file is committed now
+      (`docs/warning_sheet/`), so it cannot change.

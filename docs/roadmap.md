@@ -1,5 +1,7 @@
 # Roadmap: from data foundation to thesis and paper
 
+> **Superseded.** Kept as history. The work followed `docs/v5_plan.md` from 2026-11-25 and follows `docs/final_plan.md` since 2026-12-22.
+
 Written 2026-10-13. **Revised 2026-10-23**, after:
 - the critical review (`docs/feedback.md`)
 - the project review (`docs/review_2026-10-23.md`)

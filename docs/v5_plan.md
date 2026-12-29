@@ -1,5 +1,7 @@
 # v5 plan: carrying out the Gemini Neon review (started 2026-11-25)
 
+> **Superseded on 2026-12-22 by `docs/final_plan.md`**, which reorders what was left. Kept as history. The AGROVOC gold set it mentions was dropped by Assil on 2026-12-29.
+
 **Source:** `gemini_neon_review.md` (repository root; Gemini 4 Neon, 2026-11-25). **Decision (Assil,
 2026-11-25):** "we will do all the changes it gave us". **Where:** git branch `master_2026_fixes`
 (branched from `main` at `2950148`). `main` and `results/v4/` keep the frozen v4 / Phase 4 v1 work

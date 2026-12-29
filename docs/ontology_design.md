@@ -31,7 +31,7 @@ probability. See the [review note](notes/step12c_competency_review.md).
 | `geo:` | `http://www.opengis.net/ont/geosparql#` | geometry, spatial relations | OGC GeoSPARQL 1.1 |
 | `hyf:` | `https://www.opengis.net/def/schema/hy_features/hyf/` | rivers | prefix checked (SAWGraph); **class names to check** in the hyf Turtle |
 | HILUCS | `http://inspire.ec.europa.eu/codelist/HILUCSValue` | land use | value IRIs checked 2026-11-16 in the registry's code list (`HILUCSValue.en.json`, 98 values, all Valid; snapshot `data/raw/inspire_hilucs/2026-11-16`, pinned); local copies of `1_1_1_CommercialAgriculturalProduction` and its parents in `ontology/imports/inspire_terms.ttl`; the crop classes point to it by `skos:broadMatch` (`configs/lu_hilucs.csv`, `src/kg/landuse.py`) |
-| `agrovoc:` | `http://aims.fao.org/aos/agrovoc/` | crops | concept IRIs found while building the gold set |
+| `agrovoc:` | `http://aims.fao.org/aos/agrovoc/` | crops, greenhouses, irrigation methods | the 12 concepts our farm terms are aligned to by hand, read in the snapshot of 2026-10-26 (`ontology/alignments/lulcw-agrovoc.ttl`) |
 | `inspirefc:` | `http://inspire.ec.europa.eu/featureconcept/` | INSPIRE feature concepts of hydrogeology (register items, not OWL classes): HydrogeologicalUnit, Aquifer, AquiferSystem, Aquitard, Aquiclude, GroundWaterBody, ActiveWell | checked 2026-11-10: each record read (`<id>/<name>.en.json`, status Valid), a made-up name returns 404; local copies in `ontology/imports/inspire_terms.ttl` |
 
 GWML2 itself has no official OWL (OGC 16-032r2 is UML + GML/XML; Brodaric et
@@ -293,7 +293,7 @@ and never overwrite observed facts (CQ10/CQ16).
    `src/kg/cq.py`) for CQ1, CQ2, CQ3, CQ7, CQ8, CQ11 and CQ12, each with a status
    query; CQ10 and CQ15 wait for their inputs, the SHOULD/COULD contracts for their
    modules.
-6. **Alignment:** P/R/F1 recorded for each run against the gold sets.
+6. **Alignment:** P/R/F1 of the matchers against EuroCrops' own mapping (`docs/alignment_hcat_v5.md`). The AGROVOC gold set was dropped on 2026-12-29.
 7. **Equivalence test** (task 12.8): the edge list exported by SPARQL equals
    the one built by pandas rules from the same tables. The ontology is
    credited with traceability, consistency and reuse; accuracy gains belong

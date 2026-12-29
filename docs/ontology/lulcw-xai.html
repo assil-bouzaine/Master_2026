@@ -646,14 +646,14 @@
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionIRI" title="The property that identifies the version IRI of an ontology. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Iri</a>
             </dt>
             <dd>
-              <a href="https://w3id.org/lulcw/xai/0.14.0">https://w3id.org/lulcw/xai/0.14.0</a>
+              <a href="https://w3id.org/lulcw/xai/0.15.0">https://w3id.org/lulcw/xai/0.15.0</a>
             </dd>
           </div>
           <div>
             <dt>
               <a class="hover_property" href="http://www.w3.org/2002/07/owl#versionInfo" title="The annotation property that provides version information for an ontology or another OWL construct. Defined in The OWL 2 Schema vocabulary (OWL 2)">Version Info</a>
             </dt>
-            <dd><p>0.14.0</p></dd>
+            <dd><p>0.15.0</p></dd>
           </div>
           <div>
             <dt>
@@ -761,6 +761,12 @@
             </li>
             <li>
               <a href="#ReferenceCondition">reference condition</a>
+            </li>
+            <li>
+              <a href="#RegionalCropResult">regional crop result</a>
+            </li>
+            <li>
+              <a href="#RegionalCropScenario">regional crop scenario</a>
             </li>
             <li>
               <a href="#ScenarioAssumption">scenario assumption</a>
@@ -957,12 +963,6 @@
               </th>
               <td>
                 <ul class="pylodelitlist">
-                  <li>
-                    <span>
-                      <a href="https://w3id.org/lulcw#alternativeCropClass">alternative crop class</a>
-                      <sup class="sup-op" title="OWL Object Property">op</sup>
-                    </span>
-                  </li>
                   <li>
                     <span>
                       <a href="https://w3id.org/lulcw#baselineCropClass">baseline crop class</a>
@@ -1519,6 +1519,155 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="RegionalCropResult">
+          <h3>regional crop resultrésultat de scénario régional
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RegionalCropResult</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The water one groundwater body would keep (or lose, when negative) in an average year if a regional crop scenario were applied in one commune, with its range over every combination of the stated assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Entity">Entity</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <ul class="pylodelitlist">
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#regionalScenario">result of the regional scenario</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#resultAquifer">groundwater body of the result</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#resultArea">area of the result</a>
+                      <sup class="sup-op" title="OWL Object Property">op</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#robustFirstChoice">robust first choice</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterGainHighM3Yr">water kept, highest (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterGainLowM3Yr">water kept, lowest (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <a href="https://w3id.org/lulcw#waterGainM3Yr">water kept (m³/yr)</a>
+                      <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                    </span>
+                  </li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="RegionalCropScenario">
+          <h3>regional crop scenarioscénario de culture régional
+            <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#RegionalCropScenario</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The same share of the irrigated land of every commune of a region changed to one other crop, judged by a soil-water balance and stated estimates of farm pumping, without a groundwater model. A description under assumptions, never advice.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#subClassOf" title="The subject is a subclass of a class. Defined in The RDF Schema vocabulary (RDFS)">Sub Class Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="http://www.w3.org/ns/prov#Plan">Plan</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inDomainOf" title="Inverse of rdfs:domain. Defined in Ontology Documentation Profile">In Domain Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#changedLandShare">changed share of the irrigated land</a>
+                  <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://linked.data.gov.au/def/ontpub/inRangeOf" title="Inverse of rdfs:range. Defined in Ontology Documentation Profile">In Range Of</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#regionalScenario">result of the regional scenario</a>
+                  <sup class="sup-op" title="OWL Object Property">op</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="ScenarioAssumption">
           <h3>scenario assumptionhypothèse de scénario
             <sup class="sup-c" title="OWL/RDFS Class">c</sup>
@@ -1968,6 +2117,9 @@
               <a href="#alternativeCropClass">alternative crop class</a>
             </li>
             <li>
+              <a href="#resultArea">area of the result</a>
+            </li>
+            <li>
               <a href="#baselineCropClass">baseline crop class</a>
             </li>
             <li>
@@ -1986,6 +2138,9 @@
               <a href="#explains">explains</a>
             </li>
             <li>
+              <a href="#resultAquifer">groundwater body of the result</a>
+            </li>
+            <li>
               <a href="#assumptionKind">has assumption kind</a>
             </li>
             <li>
@@ -2002,6 +2157,9 @@
             </li>
             <li>
               <a href="#statementStatus">has statement status</a>
+            </li>
+            <li>
+              <a href="#regionalScenario">result of the regional scenario</a>
             </li>
             <li>
               <a href="#scenarioOf">scenario of</a>
@@ -2039,7 +2197,7 @@
               <th>
                 <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
               </th>
-              <td><p>The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass).</p></td>
+              <td><p>The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass) or in a regional crop scenario.</p></td>
             </tr>
             <tr>
               <th>
@@ -2048,6 +2206,11 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#CropChangeScenario">crop-change scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -2559,6 +2722,147 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="regionalScenario">
+          <h3>result of the regional scenariorésultat du scénario régional
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#regionalScenario</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The regional crop scenario a result belongs to.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="resultAquifer">
+          <h3>groundwater body of the resultmasse d'eau du résultat
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#resultAquifer</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The groundwater body whose water the result counts.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#GroundwaterBody">lulcw:GroundwaterBody</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="resultArea">
+          <h3>area of the resultterritoire du résultat
+            <sup class="sup-op" title="OWL Object Property">op</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#resultArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The commune where the crop change is applied.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="scenarioOf">
           <h3>scenario ofscénario de
             <sup class="sup-op" title="OWL Object Property">op</sup>
@@ -3049,6 +3353,52 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="changedshareoftheirrigatedland">
+          <h3>changed share of the irrigated landpart des terres irriguées changée
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#changedLandShare</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the irrigated land of each commune that changes crop, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
         <div class="property entity" id="drivercontribution(m)">
           <h3>driver contribution (m)contribution du forçage (m)
             <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
@@ -3497,6 +3847,52 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="robustfirstchoice">
+          <h3>robust first choicepremier choix robuste
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#robustFirstChoice</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the commune is among the ten with the largest gain for the groundwater body under each way of placing the farm pumping.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
               </td>
             </tr>
             <tr>
@@ -4061,6 +4457,144 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="waterkept,highest(m/yr)">
+          <h3>water kept, highest (m³/yr)eau conservée, maximum (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainHighM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of lulcw:waterGainM3Yr over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterkept,lowest(m/yr)">
+          <h3>water kept, lowest (m³/yr)eau conservée, minimum (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainLowM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of lulcw:waterGainM3Yr over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterkept(m/yr)">
+          <h3>water kept (m³/yr)eau conservée (m³/an)
+            <sup class="sup-dp" title="OWL Datatype Property">dp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean over the combinations of assumptions of the water the groundwater body keeps, in cubic metres a year; negative when it loses water.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
       </div>
       <div class="section" id="annotationproperties">
         <h2>Annotation Properties</h2>
@@ -4147,7 +4681,7 @@
               <th>
                 <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
               </th>
-              <td><p>The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass).</p></td>
+              <td><p>The replacement crop class proposed in a crop-change scenario (distinct from lulcw:baselineCropClass) or in a regional crop scenario.</p></td>
             </tr>
             <tr>
               <th>
@@ -4156,6 +4690,11 @@
               <td>
                 <span>
                   <a href="https://w3id.org/lulcw#CropChangeScenario">crop-change scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+                <span class="cardinality">or</span>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
                   <sup class="sup-c" title="OWL/RDFS Class">c</sup>
                 </span>
               </td>
@@ -4353,6 +4892,52 @@
               </th>
               <td>
                 <a href="https://w3id.org/lulcw#CropClass">lulcw:CropClass</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="changedshareoftheirrigatedland">
+          <h3>changed share of the irrigated landpart des terres irriguées changée
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#changedLandShare</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Share of the irrigated land of each commune that changes crop, between 0 and 1.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
               </td>
             </tr>
             <tr>
@@ -5112,6 +5697,193 @@
               </th>
               <td>
                 <a href="http://www.w3.org/2001/XMLSchema#string">xsd:string</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="regionalScenario">
+          <h3>result of the regional scenariorésultat du scénario régional
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#regionalScenario</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The regional crop scenario a result belongs to.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropScenario">regional crop scenario</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="resultAquifer">
+          <h3>groundwater body of the resultmasse d'eau du résultat
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#resultAquifer</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The groundwater body whose water the result counts.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#GroundwaterBody">lulcw:GroundwaterBody</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="resultArea">
+          <h3>area of the resultterritoire du résultat
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#resultArea</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>The commune where the crop change is applied.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw#AdministrativeArea">lulcw:AdministrativeArea</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="robustfirstchoice">
+          <h3>robust first choicepremier choix robuste
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#robustFirstChoice</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>True when the commune is among the ten with the largest gain for the groundwater body under each way of placing the farm pumping.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a>
               </td>
             </tr>
             <tr>
@@ -5979,6 +6751,144 @@
             </tr>
           </table>
         </div>
+        <div class="property entity" id="waterkept,highest(m/yr)">
+          <h3>water kept, highest (m³/yr)eau conservée, maximum (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainHighM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Highest value of lulcw:waterGainM3Yr over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterkept,lowest(m/yr)">
+          <h3>water kept, lowest (m³/yr)eau conservée, minimum (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainLowM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Lowest value of lulcw:waterGainM3Yr over the combinations of assumptions.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div class="property entity" id="waterkept(m/yr)">
+          <h3>water kept (m³/yr)eau conservée (m³/an)
+            <sup class="sup-fp" title="OWL Functional Property">fp</sup>
+          </h3>
+          <table>
+            <tr>
+              <th>IRI</th>
+              <td>
+                <code>https://w3id.org/lulcw#waterGainM3Yr</code>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://purl.org/dc/terms/description" title="An account of the resource. Defined in DCMI Metadata Terms">Description</a>
+              </th>
+              <td><p>Mean over the combinations of assumptions of the water the groundwater body keeps, in cubic metres a year; negative when it loses water.</p></td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#domain" title="A domain of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Domain</a>
+              </th>
+              <td>
+                <span>
+                  <a href="https://w3id.org/lulcw#RegionalCropResult">regional crop result</a>
+                  <sup class="sup-c" title="OWL/RDFS Class">c</sup>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="http://www.w3.org/2000/01/rdf-schema#range" title="A range of the subject property. Defined in The RDF Schema vocabulary (RDFS)">Range</a>
+              </th>
+              <td>
+                <a href="http://www.w3.org/2001/XMLSchema#double">xsd:double</a>
+              </td>
+            </tr>
+            <tr>
+              <th>
+                <a class="hover_property" href="https://w3id.org/lulcw#definedInModule" title="None. Defined in None">Defined In Module / Défini Dans Le Module</a>
+              </th>
+              <td>
+                <a href="https://w3id.org/lulcw/xai">LULC-Water explainable AI module</a>
+              </td>
+            </tr>
+          </table>
+        </div>
       </div>
       <div id="namespaces">
         <h2>Namespaces</h2>
@@ -6113,6 +7023,12 @@
               <a href="#ReferenceCondition">reference conditioncondition de référence</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#RegionalCropResult">regional crop resultrésultat de scénario régional</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#RegionalCropScenario">regional crop scenarioscénario de culture régional</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#ScenarioAssumption">scenario assumptionhypothèse de scénario</a>
             </li>
             <li style="margin-left:10px;">
@@ -6177,6 +7093,15 @@
               <a href="#referenceCondition">has reference conditiona pour condition de référence</a>
             </li>
             <li style="margin-left:10px;">
+              <a href="#regionalScenario">result of the regional scenariorésultat du scénario régional</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#resultAquifer">groundwater body of the resultmasse d'eau du résultat</a>
+            </li>
+            <li style="margin-left:10px;">
+              <a href="#resultArea">area of the resultterritoire du résultat</a>
+            </li>
+            <li style="margin-left:10px;">
               <a href="#scenarioOf">scenario ofscénario de</a>
             </li>
             <li style="margin-left:10px;">
@@ -6229,6 +7154,9 @@
               <a href="#assumptionvalue">assumption valuevaleur de l'hypothèse</a>
             </li>
             <li>
+              <a href="#changedshareoftheirrigatedland">changed share of the irrigated landpart des terres irriguées changée</a>
+            </li>
+            <li>
               <a href="#drivercontribution(m)">driver contribution (m)contribution du forçage (m)</a>
             </li>
             <li>
@@ -6259,6 +7187,9 @@
               <a href="#referenceperiodstart">reference period startdébut de la période de référence</a>
             </li>
             <li>
+              <a href="#robustfirstchoice">robust first choicepremier choix robuste</a>
+            </li>
+            <li>
               <a href="#runidentifier">run identifieridentifiant d'exécution</a>
             </li>
             <li>
@@ -6278,6 +7209,15 @@
             </li>
             <li>
               <a href="#substitutedarea(m)">substituted area (m²)surface substituée (m²)</a>
+            </li>
+            <li>
+              <a href="#waterkept(m/yr)">water kept (m³/yr)eau conservée (m³/an)</a>
+            </li>
+            <li>
+              <a href="#waterkept,highest(m/yr)">water kept, highest (m³/yr)eau conservée, maximum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#waterkept,lowest(m/yr)">water kept, lowest (m³/yr)eau conservée, minimum (m³/an)</a>
             </li>
           </ul>
         </li>
@@ -6339,6 +7279,9 @@
               <a href="#baselineCropClass">baseline crop classclasse de culture de référence</a>
             </li>
             <li>
+              <a href="#changedshareoftheirrigatedland">changed share of the irrigated landpart des terres irriguées changée</a>
+            </li>
+            <li>
               <a href="#citesContribution">cites contributioncite la contribution</a>
             </li>
             <li>
@@ -6387,6 +7330,18 @@
               <a href="#referenceperiodstart">reference period startdébut de la période de référence</a>
             </li>
             <li>
+              <a href="#regionalScenario">result of the regional scenariorésultat du scénario régional</a>
+            </li>
+            <li>
+              <a href="#resultAquifer">groundwater body of the resultmasse d'eau du résultat</a>
+            </li>
+            <li>
+              <a href="#resultArea">area of the resultterritoire du résultat</a>
+            </li>
+            <li>
+              <a href="#robustfirstchoice">robust first choicepremier choix robuste</a>
+            </li>
+            <li>
               <a href="#runidentifier">run identifieridentifiant d'exécution</a>
             </li>
             <li>
@@ -6424,6 +7379,15 @@
             </li>
             <li>
               <a href="#usesExportPolicy">uses export policyutilise la politique d'export</a>
+            </li>
+            <li>
+              <a href="#waterkept(m/yr)">water kept (m³/yr)eau conservée (m³/an)</a>
+            </li>
+            <li>
+              <a href="#waterkept,highest(m/yr)">water kept, highest (m³/yr)eau conservée, maximum (m³/an)</a>
+            </li>
+            <li>
+              <a href="#waterkept,lowest(m/yr)">water kept, lowest (m³/yr)eau conservée, minimum (m³/an)</a>
             </li>
           </ul>
         </li>
@@ -6469,7 +7433,7 @@
   
 <section>
 <h2>Terms not rendered by pyLODE</h2>
-<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-xai.ttl</code> (SHA-256 <code>c0e9fb553689</code>).</p>
+<p>pyLODE 3.6.1's ontology profile does not render SKOS concepts, concept schemes or observable-property individuals, so these entries are listed directly from <code>lulcw-xai.ttl</code> (SHA-256 <code>d0ffd48d8e07</code>).</p>
 <div class="property entity" id="AssumptionKindScheme">
 <h3>AssumptionKindScheme</h3>
 <table>

@@ -738,3 +738,10 @@ Pulled after the tag `final-model-frozen` (commit `e22c883`, tagged at 22:14 loc
 
 - The commune history (`vigieau_communes_66.parquet`) stops on 2026-11-26; a new order runs from 2026-12-04 to 2027-01-31. A sheet reads the state of its own day.
 - The state of a past day cannot be fetched again: the JSON files of the day are the only record.
+
+### Graph release of 2026-12-29 (ontology 0.15.0; final plan steps 7, 8 and 11)
+
+- `bash results/_kg_rebuild_2026-12-29/run.sh` (same steps as `scripts/rebuild_release.sh`): facts 845,379 triples (826,377 before; the new ones are the 984 squares, 83 communes, 144 mean volumes, 83 census records and
+  156 crop results), rules 332,034 more, 108 shapes, no violation (8 notes on missing investigation depths, as before).
+- The release of 2026-12-26, which the frozen model was exported from, is kept in `processed/kg/archive_v5_release_2026-12-26/`. The new exports have the same rows; the largest numeric difference is 2e-16.
+

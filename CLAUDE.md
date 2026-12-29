@@ -22,7 +22,8 @@ in the Mediterranean. Our instance of it:
 Scope is a **Master's, not a PhD**: one aquifer system (Roussillon plain) and
 one target (weekly groundwater level, plus its SGI drought class), built end to
 end. Every objective of the subject is covered, some in a small, measured
-version (§1b). Future work: nitrate, socio-economics, the full dashboard,
+version (§1b). Since 2026-12-22 (Assil,
+`docs/final_plan.md`) nitrates and farms are in, small and descriptive. Future work: the full dashboard,
 Spain. One qualitative transfer demo to the Manouba Living Lab at the end, if
 its data arrive by February.
 
@@ -77,16 +78,16 @@ its data arrive by February.
 
 ### 1b. How each objective of the subject is covered
 
-| Subject (`Documents/sujet.docx`) | Covered by | Status on 2026-10-25 (✅ done · 🔄 in progress · ⬜ not started) |
+| Subject (`Documents/sujet.docx`) | Covered by | Status on 2026-12-29 (✅ done · 🔄 in progress · ⬜ not started); every sentence of the subject: `docs/gate3_checklist.md` |
 |---|---|---|
-| LULC-Water meta-ontology in OWL | A network of reused ontologies plus our bridging module `lulcw:` (the WHOW-KG pattern), presented as the meta-ontology | 🔄 `lulcw:` 0.7.0 (2026-11-06; an alignment ledger with entailment tests): the MUST CQs' modules, the land-use module (CQ7), the recharge-related forcing (CQ4, recharge proxies) and rivers, gauges and canals (CQ5, CQ6), with SHACL shapes and SHACL-AF rules (12.6), local copies of the reused terms, quality gates pass; SHOULD/COULD modules to add |
-| SO1: fuse and align existing ontologies (SWEET, INSPIRE, AgroPortal) | Reuse and alignment axioms (§3); the RPG → AGROVOC alignment experiment (gold set + OntoAligner, P/R/F1) | 🔄 alignments to GWML2/HyFO and SWEET done; crop classes (LU-2) done; AGROVOC experiment 🔄 (12.9: snapshot, candidates and gold template on 2026-10-26; Assil's gold set next) |
-| SO2: semantic enrichment of remote sensing (rules) | One derived concept, `lulcw:ProbablyIrrigatedParcel`: Sentinel-2 summer NDVI + soil wetness, by a SHACL-AF rule (CQ15); checked against independent irrigation evidence, otherwise labelled a heuristic; one ablation row tests whether it adds information | ⬜ (12.10, needs the Earth Engine login); the census evidence on irrigated crops is in hand |
-| SO3: the ontology structures and constrains the model | Graph exported from the KG (SPARQL → HeteroData); response-sign constraints from the causal axioms | 🔄 factual KG built (12.5); rules derive the model's links and their sign eligibility, and dated land use (crop classes, class areas, high-demand categories), shapes validate them (12.6, 2026-10-25); recharge proxies (weather cell → well over the outcrop of its unit, with the pathways they omit) on 2026-10-27; river (pool gauge → well, on outcrop, over cover or documented lateral) and canal influences (where a return is documented) on 2026-11-06; export and constraints ⬜ (12.7–12.8, Phase 4); the land-use test (LU-4) found no detectable improvement from the demand index on 2026-10-26 (these models, settings, wells and drought period) |
-| SO4: explanations along the causal chain | Contributions → SPARQL chains → templates, with faithfulness tests | ⬜ (Phase 5) |
-| SO5: dashboard "semantic intelligence" queries | The competency-question queries plus one map page; one scenario query (CQ16) | ⬜ (12.7, Phase 5) |
-| Phase 1 of the subject: text extraction from articles | Small, measured version: 10–20 papers, local LLM, manual check, precision (thesis) | ⬜ (12.11) |
-| Risks: drought / pollution / use conflicts | Drought (head + SGI); use conflict as a framing and CQ12; pollution is future work | 🔄 drought scored in the baselines (head, SGI classes); CQ12 specified; pollution future work |
+| LULC-Water meta-ontology in OWL | A network of reused ontologies plus our bridging module `lulcw:` (the WHOW-KG pattern), presented as the meta-ontology | ✅ `lulcw:` 0.15.0 (2026-12-29): 676 terms in seven modules and three country profiles, 18 competency questions, SHACL-AF rules and shapes, functional zones defined by axioms; the quality gates pass |
+| SO1: fuse and align existing ontologies (SWEET, INSPIRE, AgroPortal) | Reuse and alignment axioms (§3); the RPG → AGROVOC alignment experiment (gold set + OntoAligner, P/R/F1) | 🔄 alignments to SWEET, INSPIRE, GWML2, HyFO, HY_Features, SAREF, ENVO and GEMET done, in a ledger with entailment tests; matchers measured on EuroCrops (best strict F1 0.39, `docs/alignment_hcat_v5.md`); the AGROVOC answers are stored blind and wait for Assil's gold set |
+| SO2: semantic enrichment of remote sensing (rules) | One derived concept, `lulcw:ProbablyIrrigatedParcel`: Sentinel-2 summer NDVI + soil wetness, by a SHACL-AF rule (CQ15); checked against independent irrigation evidence, otherwise labelled a heuristic; one ablation row tests whether it adds information | ✅ as a heuristic (CQ15, `docs/irrigation_s2.md`): it does not match the census in every crop group |
+| SO3: the ontology structures and constrains the model | Graph exported from the KG (SPARQL → HeteroData); response-sign constraints from the causal axioms | ✅ graph exported from the KG, signs as a penalty and by construction (`docs/rq2_signs_v5.md`); no gain in accuracy shown (`docs/results_final_arms_v5c.md`) |
+| SO4: explanations along the causal chain | Contributions → SPARQL chains → templates, with faithfulness tests | ✅ `docs/case_studies_v5/`, `docs/warning_sheet/` (a real forecast to mid-March 2027, one sheet with a cause, one that says the model does not know) |
+| SO5: dashboard "semantic intelligence" queries | The competency-question queries plus one map page; one scenario query (CQ16) | ✅ dashboard and offline page; the CQ16 card answers the subject's own question ("les zones où une transition vers des cultures moins exigeantes en eau…") with a table and a map |
+| Phase 1 of the subject: text extraction from articles | Small, measured version: 10–20 papers, local LLM, manual check, precision (thesis) | ✅ small and weak: precision 0.069, F1 0.113 (`docs/notes/step16_v5.md`) |
+| Risks: drought / pollution / use conflicts | Drought (head + SGI); use conflict as a framing, CQ12 and competing uses by commune (CQ17); nitrates in a small, descriptive version (Assil, 2026-12-22) | ✅ drought (level, SGI class, 12-week forecast); nitrates described, not predicted (`docs/results_nitrates.md`); competing uses in 8 communes (`docs/results_farms_and_uses.md`) |
 
 ---
 

@@ -669,6 +669,8 @@ per place and no pumping-to-recharge ratio had been computed:
       the real uncertainty. The rule stays as written. For the pumping zones the error is on the safe side: a commune that passes with too much recharge
       also passes with less. The communes that pass only with Météo-France's drainage are listed beside, under their own name. For the recharge zones only the order of
       the squares counts, and it follows towns and crops more than rain; the report says so.
+    - *In the graph* (2026-12-29, ontology 0.15.0). The same rule as SHACL-AF rules of orders 80 to 82 on stored estimates, and the zones as classes defined by axioms; the tables of this item are the oracle of
+      `tests/test_zones_kg.py`. The drainage class is empty, with its reason on the concept. The farm signs of item 21 are the rule of order 83, the crop results of item 20 are facts (CQ16).
 
 Written on 2026-12-29 (Claude), before any effect of a crop change is computed. Read to write it: the plan's volumes and maps, the areas of irrigated crops
 per commune, the declared pumping per management unit, and the published coefficients below:

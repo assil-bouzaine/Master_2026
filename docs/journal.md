@@ -510,3 +510,10 @@ failed part of it: its links from farm wells to the deep aquifer miss most of th
 *Farms and restrictions (step 11):* groundwater has been restricted every year since 2016. Small farms and irrigated land are not in the same communes, and replacing fruit trees by vines costs about 8,700 € of output per hectare.
 *The warning sheet (step 9):* the choice was to forecast the real future, not the past. The forecast to mid-March 2027 was committed alone before anything was written about it. The rule then picked a well where our model is wrong today. We could have changed the
 rule; we kept the well and wrote "the model does not know" on its sheet, and added a second well where it does. The spring check was coded and tested before the outcome.
+*The zones inside the graph (second half of step 7):* ontology 0.15.0. The choice was how to define a zone. A rule alone would have been enough for the map; we wrote the definition as an axiom as well ("a place whose assessment has this role"), because the subject
+asks for an ontology that classifies, and we checked with a reasoner that both give the same places. Drainage stays an empty class with its reason, and a shape refuses anyone who would fill it without a map. The subject's own dashboard question ("les zones où
+une transition vers des cultures moins exigeantes en eau aurait l'impact le plus fort sur la recharge de la nappe X") is now one query, with a table and a map in the dashboard.
+*Gate 3 checklist* (`docs/gate3_checklist.md`): going through the subject sentence by sentence showed a hole we had not seen. Its first example, the olive grove that becomes an intensive greenhouse, was never treated. The data exist (the IGN maps 1,554 greenhouses in the
+box of the plain). Assil decides whether we do it in a small version or write it as a limit.
+*What we took back:* the first count of low wells (19 of 32) included a well not measured since June 2025; the right count is 18 of 31.
+

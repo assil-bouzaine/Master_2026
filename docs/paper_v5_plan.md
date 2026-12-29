@@ -50,21 +50,19 @@ log RMSE ratio, below 0 favours the first arm):
 
 ## 4. Generators (every table and figure from a script, CLAUDE.md §6 rule 10)
 
-| Item | Tool | Work |
+| Item | Tool | State on 2026-12-29 |
 |---|---|---|
-| data tables, `data_numbers` | `paper/tools/data_tables.py` | add `--dataset` (v4 kept for §6.8), run on v5 |
-| KG tables, `kg_numbers` | `paper/tools/kg_tables.py` | a `--dataset` switch (v4 stays valid: `grouped_classes` refuses a listed class the release lacks, so the groups must depend on the version); v5's 9 new fact classes (`AdministrativeArea`, `RestrictionOrder`, `RestrictionPeriod`; `WellPair`, `HeadDifferenceSummary`; `RegisteredParcel`, `ParcelZoneOverlap`, `SatelliteIndexObservation`, `Observation`) and 3 export relations (`recharge_leakage`; `monitors` and `overlies`, unit relations, not per-well drivers); rows for modules, profiles and alignments; `tests/test_kg_tables.py` per version (checked 2026-12-18) |
-| baseline tables, `baselines_numbers` | `paper/tools/baseline_tables.py` | `--dataset v5`; the black-box rows when pulled |
-| twin figure and numbers | `fig_twin_map.py`, `twin_slices_numbers.py` | new v2 versions from `src.analysis.twin_v2_report` |
-| contrast table and figure (M1–M4, controls, ladder) | new, from `arms_report`'s saved report | new |
-| sign table | new, from `rq2_signs_v5` | new |
-| benchmark table | new, from `r5_xai`'s outputs | new, both halves |
-| case-study figure (C2-1 canal; the 2023 Pliocene rises) | new, from `docs/case_studies_v5/` and `src.analysis.r5_river_shortcut` | new |
-| post-freeze table | new, from `post_freeze`'s outputs | after R7.1 |
-| study area, periods, influence figures | existing | rerun on v5 (periods: v5's dates) |
+| data tables and numbers | `data_tables.py --dataset v5c` | ✅ both datasets, tested |
+| knowledge-graph tables and numbers | `kg_tables.py --graph v5` | ✅ both releases, tested; the table of all 77 classes is for the supplement |
+| study area, periods | `fig_study_area.py --graph v5`, `fig_periods.py --dataset v5c` | ✅ both versions, tested |
+| one influence record | `fig_influence.py` | ✅ reads the released graph |
+| **twin** | `fig_twin_v2.py` → `figures/twin_v2`, `tables/twin_v2_numbers.tex` | ✅ new, tested: the level hardly changes, the pumping effect is recovered better in 30 of 30 |
+| **accuracy on the real aquifer** | `fig_contrasts.py` → `figures/contrasts`, `tables/contrasts_numbers.tex` | ✅ new, tested: links, facts, sign rules, black box and unseen weeks, with the kind of evidence of each row |
+| **scores of every model** | `scores_table.py` → `tables/scores.tex`, `tables/scores_numbers.tex` | ✅ new, tested: 13 models on one page, the four that were fitted before the correction of the data are marked. `baseline_tables.py` stays as the record of the first round |
+| wrong signs, land cover, explanations | new | ⬜ with the text that uses them |
+| case studies (the canal well, the 2023 rises) | new, from `docs/case_studies_v5/` and `r5_river_shortcut` | ⬜ with §6.5 |
 
-The switch asked for in this table is now `--dataset v5c` (v5 for the GPU models), and the arms, land-cover and post-freeze tables read `docs/results_final_arms_v5c.md`'s saved outputs. Claude does this work alone, each tool with a
-test that its numbers equal the source tables.
+The files in `paper/tables/` and the two old figures are still those of the first round, because the text still describes it. They are made again when the text moves (§5). The tools without an option write the final version.
 
 ## 5. Points for Assil (to decide before the text is written)
 
